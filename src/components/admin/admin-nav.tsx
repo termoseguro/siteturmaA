@@ -2,34 +2,47 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CalendarRange, Home, Ticket, Users, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-const tabs = [
-  { href: "/admin", label: "Início" },
-  { href: "/admin/alunos", label: "Alunos" },
-  { href: "/admin/convites", label: "Convites" },
-  { href: "/admin/semestres", label: "Semestres" },
+const tabs: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "/admin", label: "Visão geral", icon: Home },
+  { href: "/admin/alunos", label: "Alunos", icon: Users },
+  { href: "/admin/convites", label: "Convites", icon: Ticket },
+  { href: "/admin/semestres", label: "Semestres e grupos", icon: CalendarRange },
 ];
 
-export function AdminNav() {
+export function AdminNav({ pendingCount = 0 }: { pendingCount?: number }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Seções do painel" className="mx-auto max-w-3xl overflow-x-auto px-2">
+    <nav aria-label="Seções do painel" className="mx-auto max-w-4xl overflow-x-auto px-2">
       <ul className="flex gap-1">
         {tabs.map((t) => {
           const active = t.href === "/admin" ? pathname === "/admin" : pathname.startsWith(t.href);
+          const Icon = t.icon;
           return (
             <li key={t.href}>
               <Link
                 href={t.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-block border-b-2 px-3 py-2 text-sm whitespace-nowrap",
-                  active ? "border-primary text-foreground font-medium" : "text-muted-foreground border-transparent",
+                  "inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors",
+                  active
+                    ? "border-primary text-foreground font-medium"
+                    : "text-muted-foreground hover:text-foreground border-transparent",
                 )}
               >
+                <Icon className="size-4" aria-hidden />
                 {t.label}
+                {t.href === "/admin/alunos" && pendingCount > 0 ? (
+                  <span
+                    className="bg-primary text-primary-foreground rounded-full px-1.5 text-[11px] leading-5 font-semibold tabular-nums"
+                    aria-label={`${pendingCount} pendentes`}
+                  >
+                    {pendingCount}
+                  </span>
+                ) : null}
               </Link>
             </li>
           );

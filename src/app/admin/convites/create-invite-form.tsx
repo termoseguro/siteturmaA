@@ -1,18 +1,28 @@
 "use client";
 
-import { useActionState } from "react";
-
 import { Field } from "@/components/forms/field";
 import { FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { initialActionState } from "@/lib/forms";
+import { CopyButton } from "@/components/admin/copy-button";
+import { useIdempotentAction } from "@/components/admin/use-idempotent-action";
 import { createInvite } from "@/server/actions/admin";
 
-export function CreateInviteForm({ semesterId, groups }: { semesterId: string; groups: { id: string; name: string }[] }) {
-  const [state, action] = useActionState(createInvite, initialActionState);
+export function CreateInviteForm({
+  semesterId,
+  groups,
+  signupUrl,
+}: {
+  semesterId: string;
+  groups: { id: string; name: string }[];
+  signupUrl: string;
+}) {
+  // Chave de idempotência: clique duplo não gera dois códigos.
+  const [state, action] = useIdempotentAction(createInvite);
   const err = state.fieldErrors ?? {};
+  const code = state.ok ? state.message?.match(/([A-Z2-9]{6,32})$/)?.[1] : undefined;
+
   return (
     <form action={action} className="grid gap-3 sm:grid-cols-3">
       <input type="hidden" name="semester_id" value={semesterId} />
@@ -37,7 +47,28 @@ export function CreateInviteForm({ semesterId, groups }: { semesterId: string; g
         Liberar acesso na hora (sem aprovação manual)
       </label>
       <div className="flex flex-col gap-2 sm:col-span-3">
-        <FormMessage state={state} />
+        {code ? (
+          <div
+            role="status"
+            className="bg-secondary text-secondary-foreground flex flex-col gap-3 rounded-lg border border-dashed p-4 sm:flex-row sm:items-center"
+          >
+            <div className="flex-1">
+              <p className="text-xs font-medium tracking-[0.14em] uppercase opacity-70">Convite pronto</p>
+              <p className="font-mono text-2xl font-semibold tracking-[0.2em]">{code}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <CopyButton text={code} label="Código" toastTitle="Código copiado" />
+              <CopyButton
+                text={`Pessoal, o portal da turma está no ar! Cadastre-se em ${signupUrl} com o código ${code}`}
+                label="Mensagem para o grupo"
+                toastTitle="Mensagem copiada — cole no WhatsApp"
+                variant="default"
+              />
+            </div>
+          </div>
+        ) : (
+          <FormMessage state={state} />
+        )}
         <SubmitButton pendingText="Gerando...">Gerar código</SubmitButton>
       </div>
     </form>

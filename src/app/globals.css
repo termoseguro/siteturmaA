@@ -3,11 +3,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Identidade "Anuário da turma": papel quente, tinta escura, verde-turma
+ * e um toque de mostarda (use com parcimônia: destaque, marca-texto, selo).
+ */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -20,65 +22,269 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-hand: var(--font-caveat), "Segoe Print", "Bradley Hand", cursive;
+
+  /* Cantos contínuos: raios generosos e sempre derivados de --radius. */
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 14px);
+
+  /* Sombra de papel: uma borda de luz em cima e uma sombra curta e quente. */
+  --shadow-paper: var(--paper-shadow);
+  --shadow-paper-lg: var(--paper-shadow-lg);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
-  --radius: 0.75rem;
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  /* Azul da turma: troque aqui para mudar a cor principal do portal */
-  --primary: oklch(0.48 0.17 255);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.96 0.01 255);
-  --secondary-foreground: oklch(0.25 0.05 255);
-  --muted: oklch(0.96 0 0);
-  --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.95 0.02 255);
-  --accent-foreground: oklch(0.25 0.05 255);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.91 0 0);
-  --input: oklch(0.91 0 0);
-  --ring: oklch(0.6 0.15 255);
+  --radius: 0.875rem;
+
+  /* Papel creme e tinta azul-escura */
+  --background: oklch(0.975 0.012 85);
+  --foreground: oklch(0.23 0.03 260);
+  --card: oklch(0.99 0.007 85);
+  --card-foreground: oklch(0.23 0.03 260);
+  --popover: oklch(0.99 0.007 85);
+  --popover-foreground: oklch(0.23 0.03 260);
+
+  /* Verde "turma": troque aqui para mudar a cor principal do portal */
+  --primary: oklch(0.42 0.09 165);
+  --primary-foreground: oklch(0.985 0.01 85);
+  --secondary: oklch(0.93 0.03 160);
+  --secondary-foreground: oklch(0.3 0.06 165);
+  --muted: oklch(0.945 0.016 82);
+  --muted-foreground: oklch(0.47 0.025 260);
+  /* accent = fundo de hover (papel um pouco mais escuro), não a mostarda */
+  --accent: oklch(0.935 0.02 82);
+  --accent-foreground: oklch(0.23 0.03 260);
+  /* Mostarda/dourado: selos, marca-texto e o número do destaque */
+  --highlight: oklch(0.8 0.13 80);
+  --highlight-foreground: oklch(0.25 0.04 70);
+  --destructive: oklch(0.52 0.18 30);
+  --border: oklch(0.885 0.022 80);
+  --input: oklch(0.86 0.024 80);
+  --ring: oklch(0.42 0.09 165);
+
+  --paper-shadow: 0 1px 0 0 oklch(1 0 0 / 70%) inset, 0 1px 2px oklch(0.35 0.04 70 / 8%),
+    0 6px 18px -10px oklch(0.35 0.05 70 / 22%);
+  --paper-shadow-lg: 0 1px 0 0 oklch(1 0 0 / 70%) inset, 0 2px 4px oklch(0.35 0.04 70 / 8%),
+    0 18px 40px -18px oklch(0.35 0.05 70 / 35%);
+  --paper-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .38 0 0 0 0 .3 0 0 0 0 .18 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper-glow: oklch(0.99 0.02 90 / 70%);
+  --tape: oklch(0.88 0.06 85 / 70%);
 }
 
+/* Papel noturno: azul-tinta profundo, letras em creme. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.68 0.15 255);
-  --primary-foreground: oklch(0.145 0 0);
-  --secondary: oklch(0.27 0.02 255);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.27 0.02 255);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: oklch(0.19 0.022 255);
+  --foreground: oklch(0.93 0.015 85);
+  --card: oklch(0.225 0.024 255);
+  --card-foreground: oklch(0.93 0.015 85);
+  --popover: oklch(0.24 0.024 255);
+  --popover-foreground: oklch(0.93 0.015 85);
+  --primary: oklch(0.76 0.1 165);
+  --primary-foreground: oklch(0.2 0.03 200);
+  --secondary: oklch(0.3 0.04 170);
+  --secondary-foreground: oklch(0.92 0.03 165);
+  --muted: oklch(0.26 0.022 255);
+  --muted-foreground: oklch(0.74 0.02 85);
+  --accent: oklch(0.28 0.025 255);
+  --accent-foreground: oklch(0.93 0.015 85);
+  --highlight: oklch(0.8 0.13 80);
+  --highlight-foreground: oklch(0.24 0.04 70);
+  --destructive: oklch(0.7 0.16 30);
+  --border: oklch(0.93 0.015 85 / 13%);
+  --input: oklch(0.93 0.015 85 / 18%);
+  --ring: oklch(0.76 0.1 165);
+
+  --paper-shadow: 0 1px 0 0 oklch(1 0 0 / 5%) inset, 0 8px 22px -12px oklch(0 0 0 / 60%);
+  --paper-shadow-lg: 0 1px 0 0 oklch(1 0 0 / 6%) inset, 0 20px 44px -18px oklch(0 0 0 / 70%);
+  --paper-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .88 0 0 0 0 .8 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper-glow: oklch(0.3 0.04 255 / 50%);
+  --tape: oklch(0.8 0.08 85 / 35%);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-top: calc(4.5rem + env(safe-area-inset-top));
+  }
+
   body {
     @apply bg-background text-foreground;
+    /* Textura de papel: ruído leve + uma luz quente no topo. */
+    background-image:
+      radial-gradient(120% 60% at 50% -10%, var(--paper-glow), transparent 70%), var(--paper-noise);
+    background-size:
+      100% 100%,
+      180px 180px;
+    background-repeat: no-repeat, repeat;
+    font-feature-settings: "ss01";
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Títulos editoriais: Fraunces com tamanho óptico e quebra equilibrada. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Números que se alinham (datas, contagens, horários). */
+  time,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--highlight) 55%, transparent);
+    color: var(--foreground);
+  }
+}
+
+/* Cantos contínuos (squircle) onde o navegador suporta; nos demais, o raio normal. */
+@utility squircle {
+  @supports (corner-shape: squircle) {
+    corner-shape: squircle;
+  }
+}
+
+/* Superfície de papel reutilizável (cartões, recortes, notas). */
+@utility paper {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--paper-shadow);
+  border: 1px solid var(--border);
+}
+
+/* Marca-texto mostarda atrás de uma palavra. */
+@utility highlighter {
+  background-image: linear-gradient(
+    100deg,
+    transparent 0.2em,
+    color-mix(in oklch, var(--highlight) 55%, transparent) 0.3em,
+    color-mix(in oklch, var(--highlight) 45%, transparent) calc(100% - 0.3em),
+    transparent calc(100% - 0.15em)
+  );
+  background-size: 100% 0.5em;
+  background-position: 0 88%;
+  background-repeat: no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding-inline: 0.12em;
+}
+
+/* Pauta de caderno (linhas finas) para fundos de seção. */
+@utility ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.75rem - 1px),
+    color-mix(in oklch, var(--border) 70%, transparent) calc(1.75rem - 1px),
+    color-mix(in oklch, var(--border) 70%, transparent) 1.75rem
+  );
+}
+
+/* Safe areas (iPhone com notch / barra de gestos). Requer viewport-fit=cover. */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility px-safe {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+/* ------------------------------------------------------------------ */
+/* Transições entre páginas (React <ViewTransition>, sem flag no Next 16) */
+/* ------------------------------------------------------------------ */
+
+/* Cabeçalho e navegação ficam parados enquanto o conteúdo troca. */
+::view-transition-group(site-header),
+::view-transition-group(bottom-nav) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header),
+::view-transition-old(bottom-nav) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(bottom-nav) {
+  animation: none;
+}
+
+/* Cliques durante a transição chegam à página nova. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.page) {
+  animation: 140ms ease-in both page-fade reverse;
+}
+::view-transition-new(.page) {
+  animation:
+    220ms var(--ease-out-soft) 90ms both page-fade,
+    320ms var(--ease-out-soft) both page-rise;
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes page-rise {
+  from {
+    translate: 0 8px;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+/* Movimento reduzido: sem deslocamento, só troca imediata. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

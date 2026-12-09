@@ -3,10 +3,13 @@ import type { Metadata } from "next";
 import { EmptyState } from "@/components/common/empty-state";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CopyButton } from "@/components/admin/copy-button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { formatDate } from "@/lib/dates";
+import { publicEnv } from "@/lib/env";
 import { getActiveSemester } from "@/lib/semesters";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 import { revokeInvite } from "@/server/actions/admin";
 import { CreateInviteForm } from "./create-invite-form";
 
@@ -27,19 +30,28 @@ export default async function ConvitesPage() {
   ]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-col gap-1">
+        <h1 className="font-serif text-2xl font-semibold tracking-tight">Convites</h1>
+        <p className="text-muted-foreground text-sm">
+          Quem se cadastra com o código entra direto, sem esperar aprovação. Mande no grupo da turma e revogue
+          depois que todos entrarem.
+        </p>
+      </header>
+
+      <Card id="novo-convite" className="scroll-mt-32">
         <CardHeader>
-          <CardTitle>Novo convite</CardTitle>
-          <p className="text-muted-foreground text-sm">
-            Quem se cadastra com o código entra direto, sem esperar aprovação. Mande no grupo da turma e revogue
-            depois que todos entrarem.
-          </p>
+          <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">{semester.label}</p>
+          <h2 className="font-serif text-lg font-semibold">Novo convite</h2>
         </CardHeader>
         <CardContent>
-          <CreateInviteForm semesterId={semester.id} groups={groups ?? []} />
+          <CreateInviteForm semesterId={semester.id} groups={groups ?? []} signupUrl={publicEnv.NEXT_PUBLIC_APP_URL} />
         </CardContent>
       </Card>
+
+      {(invites ?? []).length > 0 ? (
+        <h2 className="text-muted-foreground -mb-2 text-xs font-medium tracking-[0.14em] uppercase">Códigos gerados</h2>
+      ) : null}
 
       {(invites ?? []).length === 0 ? (
         <EmptyState title="Nenhum convite criado" />
@@ -51,10 +63,17 @@ export default async function ConvitesPage() {
             const active = !i.revoked_at && !expired && !full;
             return (
               <li key={i.id}>
-                <Card className="py-3">
+                <Card className={cn("py-3", !active && "bg-muted/40 shadow-none")}>
                   <CardContent className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-mono text-lg font-semibold tracking-wider">{i.code}</p>
+                      <p
+                        className={cn(
+                          "font-mono text-lg font-semibold tracking-[0.18em]",
+                          !active && "text-muted-foreground line-through decoration-1",
+                        )}
+                      >
+                        {i.code}
+                      </p>
                       <p className="text-muted-foreground text-xs">
                         {i.uses}
                         {i.max_uses ? `/${i.max_uses}` : ""} usos
@@ -64,12 +83,15 @@ export default async function ConvitesPage() {
                       </p>
                     </div>
                     {active ? (
+                      <div className="flex shrink-0 items-center gap-2">
+                      <CopyButton text={i.code} label="Copiar" toastTitle="Código copiado" variant="ghost" />
                       <form action={revokeInvite}>
                         <input type="hidden" name="invite_id" value={i.id} />
                         <SubmitButton size="sm" variant="outline">
                           Revogar
                         </SubmitButton>
                       </form>
+                      </div>
                     ) : (
                       <Badge variant="secondary">{i.revoked_at ? "Revogado" : expired ? "Expirado" : "Esgotado"}</Badge>
                     )}

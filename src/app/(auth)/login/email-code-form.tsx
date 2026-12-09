@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { Mail } from "lucide-react";
 
 import { Field } from "@/components/forms/field";
 import { FormMessage } from "@/components/forms/form-message";
@@ -11,6 +12,8 @@ import { requestEmailCode } from "@/server/actions/auth";
 
 export function EmailCodeForm({ next }: { next: string }) {
   const [state, action] = useActionState(requestEmailCode, initialActionState);
+  // Controlado: se o servidor recusar, o e-mail digitado não some.
+  const [email, setEmail] = useState("");
 
   return (
     <form action={action} className="flex flex-col gap-3">
@@ -22,14 +25,18 @@ export function EmailCodeForm({ next }: { next: string }) {
           type="email"
           inputMode="email"
           autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
           placeholder="voce@exemplo.com"
           required
-          aria-invalid={Boolean(state.fieldErrors?.email)}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="h-12"
         />
       </Field>
       <FormMessage state={state} />
-      <SubmitButton className="w-full" pendingText="Enviando...">
-        Enviar código
+      <SubmitButton size="lg" className="h-12 w-full text-base" pendingText="Enviando...">
+        <Mail aria-hidden /> Enviar código
       </SubmitButton>
     </form>
   );

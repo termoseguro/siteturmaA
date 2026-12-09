@@ -1,70 +1,91 @@
 import type { Metadata } from "next";
-import { Trash2 } from "lucide-react";
 
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { formatDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
-import { activateSemester, removeGroup } from "@/server/actions/admin";
-import { AddGroupForm, CreateSemesterForm } from "./forms";
+import { cn } from "@/lib/utils";
+import { activateSemester } from "@/server/actions/admin";
+import { CreateSemesterForm } from "./forms";
+import { GroupManager } from "./group-manager";
 
-export const metadata: Metadata = { title: "Semestres" };
+export const metadata: Metadata = { title: "Semestres e grupos" };
 
 export default async function SemestresPage() {
   const supabase = await createClient();
-  const { data: semesters } = await supabase
-    .from("semesters")
-    .select("id, code, label, starts_on, ends_on, is_active, practical_groups(id, name, sort_order)")
-    .order("starts_on", { ascending: false });
+  const [{ data: semesters }, { data: members }] = await Promise.all([
+    supabase
+      .from("semesters")
+      .select("id, code, label, starts_on, ends_on, is_active, practical_groups(id, name, sort_order)")
+      .order("starts_on", { ascending: false }),
+    supabase.from("semester_members").select("practical_group_id").not("practical_group_id", "is", null),
+  ]);
+
+  const membersPerGroup = new Map<string, number>();
+  for (const m of members ?? []) {
+    if (m.practical_group_id) membersPerGroup.set(m.practical_group_id, (membersPerGroup.get(m.practical_group_id) ?? 0) + 1);
+  }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-col gap-1">
+        <h1 className="font-serif text-2xl font-semibold tracking-tight">Semestres e grupos</h1>
+        <p className="text-muted-foreground text-sm">
+          Cada semestre vira uma página do portal (/1a, /2a…). Os grupos práticos dividem a turma nas aulas de
+          laboratório — clique no nome para renomear.
+        </p>
+      </header>
+
       {(semesters ?? []).map((s) => (
-        <Card key={s.id}>
-          <CardHeader className="flex-row items-start justify-between gap-2">
-            <div className="flex flex-col gap-1">
-              <CardTitle className="flex items-center gap-2">
-                /{s.code} {s.is_active ? <Badge>Ativo</Badge> : null}
-              </CardTitle>
-              <p className="text-muted-foreground text-sm">
-                {s.label} · {formatDate(s.starts_on)} a {formatDate(s.ends_on)}
-              </p>
+        <Card key={s.id} className={cn(s.is_active && "border-primary/50 shadow-md")}>
+          <CardHeader className="flex-row items-start justify-between gap-3">
+            <div className="flex items-start gap-4">
+              <span
+                className={cn(
+                  "flex h-14 min-w-14 items-center justify-center rounded-lg border px-2 font-serif text-2xl font-semibold",
+                  s.is_active ? "bg-primary text-primary-foreground border-primary" : "bg-muted",
+                )}
+              >
+                {s.code}
+              </span>
+              <div className="flex flex-col gap-1">
+                <p className="flex flex-wrap items-center gap-2 font-serif text-lg leading-tight font-semibold">
+                  {s.label}
+                  {s.is_active ? <Badge>Ativo</Badge> : null}
+                </p>
+                <p className="text-muted-foreground text-sm">
+                  {formatDate(s.starts_on)} a {formatDate(s.ends_on)} · <span className="font-mono">/{s.code}</span>
+                </p>
+              </div>
             </div>
             {!s.is_active ? (
               <form action={activateSemester}>
                 <input type="hidden" name="semester_id" value={s.id} />
-                <SubmitButton size="sm" variant="outline">
+                <SubmitButton size="sm" variant="outline" pendingText="Ativando…">
                   Tornar ativo
                 </SubmitButton>
               </form>
             ) : null}
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <p className="text-sm font-medium">Grupos práticos</p>
-            <ul className="flex flex-wrap gap-2">
-              {[...s.practical_groups]
+            <p className="text-muted-foreground border-t border-dashed pt-4 text-xs font-medium tracking-[0.14em] uppercase">
+              Grupos práticos
+            </p>
+            <GroupManager
+              semesterId={s.id}
+              groups={[...s.practical_groups]
                 .sort((a, b) => a.sort_order - b.sort_order)
-                .map((g) => (
-                  <li key={g.id} className="flex items-center gap-1 rounded-full border py-1 pr-1 pl-3 text-sm">
-                    {g.name}
-                    <form action={removeGroup}>
-                      <input type="hidden" name="group_id" value={g.id} />
-                      <button type="submit" className="hover:bg-accent rounded-full p-1" aria-label={`Remover ${g.name}`}>
-                        <Trash2 className="size-3.5" aria-hidden />
-                      </button>
-                    </form>
-                  </li>
-                ))}
-            </ul>
-            <AddGroupForm semesterId={s.id} />
+                .map((g) => ({ ...g, members: membersPerGroup.get(g.id) ?? 0 }))}
+            />
           </CardContent>
         </Card>
       ))}
 
-      <Card>
+      <Card id="novo-semestre" className="scroll-mt-32">
         <CardHeader>
-          <CardTitle>Novo semestre</CardTitle>
+          <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">Próxima página</p>
+          <h2 className="font-serif text-lg font-semibold">Novo semestre</h2>
         </CardHeader>
         <CardContent>
           <CreateSemesterForm />

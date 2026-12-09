@@ -12,11 +12,16 @@ export function PhoneInput({
   defaultCountry = "BR",
   invalid,
   describedBy,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: {
   id: string;
   defaultCountry?: PhoneCountry;
   invalid?: boolean;
   describedBy?: string;
+  /** Preenchidos automaticamente quando usado dentro de <Field>. */
+  "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
 }) {
   const [country, setCountry] = useState<PhoneCountry>(defaultCountry);
   const current = PHONE_COUNTRIES.find((c) => c.code === country)!;
@@ -28,7 +33,7 @@ export function PhoneInput({
         value={country}
         onChange={(e) => setCountry(e.target.value as PhoneCountry)}
         aria-label="País do número"
-        className="w-28 shrink-0"
+        className="w-[7.5rem] shrink-0 tabular-nums"
       >
         {PHONE_COUNTRIES.map((c) => (
           <option key={c.code} value={c.code}>
@@ -44,8 +49,9 @@ export function PhoneInput({
         autoComplete="tel-national"
         placeholder={current.placeholder}
         required
-        aria-invalid={invalid}
-        aria-describedby={describedBy}
+        className="h-11 tabular-nums"
+        aria-invalid={invalid ?? ariaInvalid}
+        aria-describedby={describedBy ?? ariaDescribedBy}
       />
     </div>
   );

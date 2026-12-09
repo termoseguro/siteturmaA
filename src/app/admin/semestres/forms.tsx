@@ -1,16 +1,16 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { Field } from "@/components/forms/field";
 import { FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
-import { initialActionState } from "@/lib/forms";
+import { useIdempotentAction } from "@/components/admin/use-idempotent-action";
 import { addGroup, createSemester } from "@/server/actions/admin";
 
 export function CreateSemesterForm() {
-  const [state, action] = useActionState(createSemester, initialActionState);
+  const [state, action] = useIdempotentAction(createSemester);
   const err = state.fieldErrors ?? {};
   return (
     <form action={action} className="grid gap-3 sm:grid-cols-2">
@@ -35,7 +35,7 @@ export function CreateSemesterForm() {
 }
 
 export function AddGroupForm({ semesterId }: { semesterId: string }) {
-  const [state, action] = useActionState(addGroup, initialActionState);
+  const [state, action] = useIdempotentAction(addGroup);
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) ref.current?.reset();
@@ -44,7 +44,7 @@ export function AddGroupForm({ semesterId }: { semesterId: string }) {
     <form ref={ref} action={action} className="flex flex-col gap-1">
       <input type="hidden" name="semester_id" value={semesterId} />
       <div className="flex gap-2">
-        <Input name="name" placeholder="Novo grupo, ex.: Grupo 3" aria-label="Nome do grupo" className="h-9" />
+        <Input name="name" placeholder="Nome do grupo, ex.: Grupo 3" aria-label="Nome do grupo" className="h-9" />
         <SubmitButton size="sm" variant="outline">
           Adicionar
         </SubmitButton>
