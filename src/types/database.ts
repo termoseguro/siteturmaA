@@ -1,0 +1,2137 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      absences: {
+        Row: {
+          created_at: string;
+          id: string;
+          note: string | null;
+          occurred_on: string;
+          quantity: number;
+          student_id: string;
+          subject_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          occurred_on: string;
+          quantity?: number;
+          student_id: string;
+          subject_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          occurred_on?: string;
+          quantity?: number;
+          student_id?: string;
+          subject_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "absences_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "absences_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "absence_summary";
+            referencedColumns: ["subject_id"];
+          },
+          {
+            foreignKeyName: "absences_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "subjects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      announcement_deliveries: {
+        Row: {
+          announcement_id: string;
+          attempts: number;
+          channel: Database["public"]["Enums"]["delivery_channel"];
+          created_at: string;
+          id: string;
+          last_error: string | null;
+          provider_message_id: string | null;
+          sent_at: string | null;
+          status: Database["public"]["Enums"]["delivery_status"];
+          student_id: string | null;
+          target: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          announcement_id: string;
+          attempts?: number;
+          channel: Database["public"]["Enums"]["delivery_channel"];
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          provider_message_id?: string | null;
+          sent_at?: string | null;
+          status?: Database["public"]["Enums"]["delivery_status"];
+          student_id?: string | null;
+          target: string;
+        };
+        Update: {
+          announcement_id?: string;
+          attempts?: number;
+          channel?: Database["public"]["Enums"]["delivery_channel"];
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          provider_message_id?: string | null;
+          sent_at?: string | null;
+          status?: Database["public"]["Enums"]["delivery_status"];
+          student_id?: string | null;
+          target?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "announcement_deliveries_announcement_id_fkey";
+            columns: ["announcement_id"];
+            isOneToOne: false;
+            referencedRelation: "announcements";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "announcement_deliveries_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      announcement_groups: {
+        Row: {
+          announcement_id: string;
+          practical_group_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          announcement_id: string;
+          practical_group_id: string;
+        };
+        Update: {
+          announcement_id?: string;
+          practical_group_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "announcement_groups_announcement_id_fkey";
+            columns: ["announcement_id"];
+            isOneToOne: false;
+            referencedRelation: "announcements";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "announcement_groups_practical_group_id_fkey";
+            columns: ["practical_group_id"];
+            isOneToOne: false;
+            referencedRelation: "practical_groups";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      announcements: {
+        Row: {
+          audience: Database["public"]["Enums"]["announcement_audience"];
+          body_md: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_official: boolean;
+          is_urgent: boolean;
+          pinned: boolean;
+          published_at: string | null;
+          semester_id: string;
+          send_email: boolean;
+          send_whatsapp: boolean;
+          status: Database["public"]["Enums"]["publish_status"];
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audience?: Database["public"]["Enums"]["announcement_audience"];
+          body_md: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_official?: boolean;
+          is_urgent?: boolean;
+          pinned?: boolean;
+          published_at?: string | null;
+          semester_id: string;
+          send_email?: boolean;
+          send_whatsapp?: boolean;
+          status?: Database["public"]["Enums"]["publish_status"];
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          audience?: Database["public"]["Enums"]["announcement_audience"];
+          body_md?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_official?: boolean;
+          is_urgent?: boolean;
+          pinned?: boolean;
+          published_at?: string | null;
+          semester_id?: string;
+          send_email?: boolean;
+          send_whatsapp?: boolean;
+          status?: Database["public"]["Enums"]["publish_status"];
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "announcements_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "announcements_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      app_settings: {
+        Row: {
+          key: string;
+          updated_at: string;
+          value: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          key: string;
+          updated_at?: string;
+          value: NonNullable<Json>;
+        };
+        Update: {
+          key?: string;
+          updated_at?: string;
+          value?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
+      audit_log: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          data: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          data?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: never;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          data?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: never;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      birthday_greetings: {
+        Row: {
+          sent_at: string;
+          student_id: string;
+          year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          sent_at?: string;
+          student_id: string;
+          year: number;
+        };
+        Update: {
+          sent_at?: string;
+          student_id?: string;
+          year?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "birthday_greetings_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      board_interests: {
+        Row: {
+          created_at: string;
+          note: string | null;
+          post_id: string;
+          quantity: number;
+          student_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          note?: string | null;
+          post_id: string;
+          quantity?: number;
+          student_id: string;
+        };
+        Update: {
+          created_at?: string;
+          note?: string | null;
+          post_id?: string;
+          quantity?: number;
+          student_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "board_interests_post_id_fkey";
+            columns: ["post_id"];
+            isOneToOne: false;
+            referencedRelation: "board_posts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "board_interests_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      board_posts: {
+        Row: {
+          author_id: string;
+          created_at: string;
+          deadline: string | null;
+          departure_info: string | null;
+          description: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["board_kind"];
+          min_quantity: number | null;
+          neighborhood: string | null;
+          seats: number | null;
+          semester_id: string;
+          status: Database["public"]["Enums"]["board_status"];
+          title: string;
+          unit_price: number | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          created_at?: string;
+          deadline?: string | null;
+          departure_info?: string | null;
+          description?: string | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["board_kind"];
+          min_quantity?: number | null;
+          neighborhood?: string | null;
+          seats?: number | null;
+          semester_id: string;
+          status?: Database["public"]["Enums"]["board_status"];
+          title: string;
+          unit_price?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          author_id?: string;
+          created_at?: string;
+          deadline?: string | null;
+          departure_info?: string | null;
+          description?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["board_kind"];
+          min_quantity?: number | null;
+          neighborhood?: string | null;
+          seats?: number | null;
+          semester_id?: string;
+          status?: Database["public"]["Enums"]["board_status"];
+          title?: string;
+          unit_price?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "board_posts_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "board_posts_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      bot_messages: {
+        Row: {
+          body: string | null;
+          created_at: string;
+          direction: Database["public"]["Enums"]["message_direction"];
+          id: string;
+          kind: string;
+          phone: string;
+          student_id: string | null;
+          zapi_message_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string | null;
+          created_at?: string;
+          direction: Database["public"]["Enums"]["message_direction"];
+          id?: string;
+          kind?: string;
+          phone: string;
+          student_id?: string | null;
+          zapi_message_id?: string | null;
+        };
+        Update: {
+          body?: string | null;
+          created_at?: string;
+          direction?: Database["public"]["Enums"]["message_direction"];
+          id?: string;
+          kind?: string;
+          phone?: string;
+          student_id?: string | null;
+          zapi_message_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bot_messages_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      bot_sessions: {
+        Row: {
+          context: NonNullable<Json>;
+          last_message_at: string;
+          phone: string;
+          state: string;
+          student_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          context?: NonNullable<Json>;
+          last_message_at?: string;
+          phone: string;
+          state?: string;
+          student_id?: string | null;
+        };
+        Update: {
+          context?: NonNullable<Json>;
+          last_message_at?: string;
+          phone?: string;
+          state?: string;
+          student_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bot_sessions_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_events: {
+        Row: {
+          all_day: boolean;
+          canceled_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          ends_at: string | null;
+          ics_sequence: number;
+          id: string;
+          kind: Database["public"]["Enums"]["event_kind"];
+          location: string | null;
+          practical_group_id: string | null;
+          semester_id: string;
+          starts_at: string;
+          subject_id: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          all_day?: boolean;
+          canceled_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          ends_at?: string | null;
+          ics_sequence?: number;
+          id?: string;
+          kind: Database["public"]["Enums"]["event_kind"];
+          location?: string | null;
+          practical_group_id?: string | null;
+          semester_id: string;
+          starts_at: string;
+          subject_id?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          all_day?: boolean;
+          canceled_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          ends_at?: string | null;
+          ics_sequence?: number;
+          id?: string;
+          kind?: Database["public"]["Enums"]["event_kind"];
+          location?: string | null;
+          practical_group_id?: string | null;
+          semester_id?: string;
+          starts_at?: string;
+          subject_id?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_events_practical_group_id_fkey";
+            columns: ["practical_group_id"];
+            isOneToOne: false;
+            referencedRelation: "practical_groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_events_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_events_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "absence_summary";
+            referencedColumns: ["subject_id"];
+          },
+          {
+            foreignKeyName: "calendar_events_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "subjects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      class_schedule: {
+        Row: {
+          ends_at: string;
+          id: string;
+          notes: string | null;
+          practical_group_id: string | null;
+          room: string | null;
+          starts_at: string;
+          subject_id: string;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          ends_at: string;
+          id?: string;
+          notes?: string | null;
+          practical_group_id?: string | null;
+          room?: string | null;
+          starts_at: string;
+          subject_id: string;
+          weekday: number;
+        };
+        Update: {
+          ends_at?: string;
+          id?: string;
+          notes?: string | null;
+          practical_group_id?: string | null;
+          room?: string | null;
+          starts_at?: string;
+          subject_id?: string;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "class_schedule_practical_group_id_fkey";
+            columns: ["practical_group_id"];
+            isOneToOne: false;
+            referencedRelation: "practical_groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_schedule_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "absence_summary";
+            referencedColumns: ["subject_id"];
+          },
+          {
+            foreignKeyName: "class_schedule_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "subjects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      delegate_questions: {
+        Row: {
+          add_to_kb: boolean;
+          answer: string | null;
+          answered_at: string | null;
+          answered_by: string | null;
+          created_at: string;
+          id: string;
+          phone: string;
+          question: string;
+          status: Database["public"]["Enums"]["question_status"];
+          student_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          add_to_kb?: boolean;
+          answer?: string | null;
+          answered_at?: string | null;
+          answered_by?: string | null;
+          created_at?: string;
+          id?: string;
+          phone: string;
+          question: string;
+          status?: Database["public"]["Enums"]["question_status"];
+          student_id?: string | null;
+        };
+        Update: {
+          add_to_kb?: boolean;
+          answer?: string | null;
+          answered_at?: string | null;
+          answered_by?: string | null;
+          created_at?: string;
+          id?: string;
+          phone?: string;
+          question?: string;
+          status?: Database["public"]["Enums"]["question_status"];
+          student_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "delegate_questions_answered_by_fkey";
+            columns: ["answered_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "delegate_questions_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      demand_status_history: {
+        Row: {
+          changed_at: string;
+          changed_by: string | null;
+          demand_id: string;
+          id: string;
+          note: string | null;
+          status: Database["public"]["Enums"]["demand_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          changed_at?: string;
+          changed_by?: string | null;
+          demand_id: string;
+          id?: string;
+          note?: string | null;
+          status: Database["public"]["Enums"]["demand_status"];
+        };
+        Update: {
+          changed_at?: string;
+          changed_by?: string | null;
+          demand_id?: string;
+          id?: string;
+          note?: string | null;
+          status?: Database["public"]["Enums"]["demand_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "demand_status_history_changed_by_fkey";
+            columns: ["changed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "demand_status_history_demand_id_fkey";
+            columns: ["demand_id"];
+            isOneToOne: false;
+            referencedRelation: "demands";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      demands: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          id: string;
+          is_public: boolean;
+          semester_id: string;
+          status: Database["public"]["Enums"]["demand_status"];
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          is_public?: boolean;
+          semester_id: string;
+          status?: Database["public"]["Enums"]["demand_status"];
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          is_public?: boolean;
+          semester_id?: string;
+          status?: Database["public"]["Enums"]["demand_status"];
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "demands_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "demands_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      feedback_rate_limits: {
+        Row: {
+          count: number;
+          day: string;
+          student_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          count?: number;
+          day: string;
+          student_id: string;
+        };
+        Update: {
+          count?: number;
+          day?: string;
+          student_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "feedback_rate_limits_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      feedback_tickets: {
+        Row: {
+          body: string;
+          category: string;
+          created_at: string;
+          demand_id: string | null;
+          id: string;
+          semester_id: string;
+          staff_notes: string | null;
+          status: Database["public"]["Enums"]["feedback_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          category?: string;
+          created_at?: string;
+          demand_id?: string | null;
+          id?: string;
+          semester_id: string;
+          staff_notes?: string | null;
+          status?: Database["public"]["Enums"]["feedback_status"];
+        };
+        Update: {
+          body?: string;
+          category?: string;
+          created_at?: string;
+          demand_id?: string | null;
+          id?: string;
+          semester_id?: string;
+          staff_notes?: string | null;
+          status?: Database["public"]["Enums"]["feedback_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "feedback_tickets_demand_id_fkey";
+            columns: ["demand_id"];
+            isOneToOne: false;
+            referencedRelation: "demands";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "feedback_tickets_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      invite_codes: {
+        Row: {
+          auto_approve: boolean;
+          code: string;
+          created_at: string;
+          created_by: string | null;
+          expires_at: string | null;
+          id: string;
+          max_uses: number | null;
+          practical_group_id: string | null;
+          revoked_at: string | null;
+          semester_id: string;
+          uses: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          auto_approve?: boolean;
+          code: string;
+          created_at?: string;
+          created_by?: string | null;
+          expires_at?: string | null;
+          id?: string;
+          max_uses?: number | null;
+          practical_group_id?: string | null;
+          revoked_at?: string | null;
+          semester_id: string;
+          uses?: number;
+        };
+        Update: {
+          auto_approve?: boolean;
+          code?: string;
+          created_at?: string;
+          created_by?: string | null;
+          expires_at?: string | null;
+          id?: string;
+          max_uses?: number | null;
+          practical_group_id?: string | null;
+          revoked_at?: string | null;
+          semester_id?: string;
+          uses?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "invite_codes_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invite_codes_practical_group_id_fkey";
+            columns: ["practical_group_id"];
+            isOneToOne: false;
+            referencedRelation: "practical_groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invite_codes_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      kb_chunks: {
+        Row: {
+          chunk_index: number;
+          content: string;
+          created_at: string;
+          document_id: string;
+          embedding: string | null;
+          fts: unknown;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          chunk_index: number;
+          content: string;
+          created_at?: string;
+          document_id: string;
+          embedding?: string | null;
+          fts?: never;
+          id?: string;
+        };
+        Update: {
+          chunk_index?: number;
+          content?: string;
+          created_at?: string;
+          document_id?: string;
+          embedding?: string | null;
+          fts?: never;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "kb_chunks_document_id_fkey";
+            columns: ["document_id"];
+            isOneToOne: false;
+            referencedRelation: "kb_documents";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      kb_documents: {
+        Row: {
+          content: string;
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          semester_id: string | null;
+          source_id: string | null;
+          source_type: Database["public"]["Enums"]["kb_source_type"];
+          title: string;
+          updated_at: string;
+          url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          content: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          semester_id?: string | null;
+          source_id?: string | null;
+          source_type: Database["public"]["Enums"]["kb_source_type"];
+          title: string;
+          updated_at?: string;
+          url?: string | null;
+        };
+        Update: {
+          content?: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          semester_id?: string | null;
+          source_id?: string | null;
+          source_type?: Database["public"]["Enums"]["kb_source_type"];
+          title?: string;
+          updated_at?: string;
+          url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "kb_documents_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      partners: {
+        Row: {
+          address: string | null;
+          category: string;
+          coupon_code: string | null;
+          created_at: string;
+          description: string | null;
+          discount: string;
+          id: string;
+          instagram: string | null;
+          is_active: boolean;
+          logo_path: string | null;
+          name: string;
+          url: string | null;
+          valid_until: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          category: string;
+          coupon_code?: string | null;
+          created_at?: string;
+          description?: string | null;
+          discount: string;
+          id?: string;
+          instagram?: string | null;
+          is_active?: boolean;
+          logo_path?: string | null;
+          name: string;
+          url?: string | null;
+          valid_until?: string | null;
+        };
+        Update: {
+          address?: string | null;
+          category?: string;
+          coupon_code?: string | null;
+          created_at?: string;
+          description?: string | null;
+          discount?: string;
+          id?: string;
+          instagram?: string | null;
+          is_active?: boolean;
+          logo_path?: string | null;
+          name?: string;
+          url?: string | null;
+          valid_until?: string | null;
+        };
+        Relationships: [];
+      };
+      poll_alert_rules: {
+        Row: {
+          id: string;
+          option_id: string;
+          poll_id: string;
+          threshold: number;
+          triggered_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          option_id: string;
+          poll_id: string;
+          threshold: number;
+          triggered_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          option_id?: string;
+          poll_id?: string;
+          threshold?: number;
+          triggered_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "poll_alert_rules_option_id_fkey";
+            columns: ["option_id"];
+            isOneToOne: false;
+            referencedRelation: "poll_option_tally";
+            referencedColumns: ["option_id"];
+          },
+          {
+            foreignKeyName: "poll_alert_rules_option_id_fkey";
+            columns: ["option_id"];
+            isOneToOne: false;
+            referencedRelation: "poll_options";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "poll_alert_rules_poll_id_fkey";
+            columns: ["poll_id"];
+            isOneToOne: false;
+            referencedRelation: "polls";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      poll_dossiers: {
+        Row: {
+          content_md: string;
+          generated_at: string;
+          generated_by: string | null;
+          pdf_path: string | null;
+          poll_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content_md: string;
+          generated_at?: string;
+          generated_by?: string | null;
+          pdf_path?: string | null;
+          poll_id: string;
+        };
+        Update: {
+          content_md?: string;
+          generated_at?: string;
+          generated_by?: string | null;
+          pdf_path?: string | null;
+          poll_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "poll_dossiers_generated_by_fkey";
+            columns: ["generated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "poll_dossiers_poll_id_fkey";
+            columns: ["poll_id"];
+            isOneToOne: true;
+            referencedRelation: "polls";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      poll_options: {
+        Row: {
+          id: string;
+          label: string;
+          poll_id: string;
+          position: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          label: string;
+          poll_id: string;
+          position: number;
+        };
+        Update: {
+          id?: string;
+          label?: string;
+          poll_id?: string;
+          position?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "poll_options_poll_id_fkey";
+            columns: ["poll_id"];
+            isOneToOne: false;
+            referencedRelation: "polls";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      poll_topics: {
+        Row: {
+          category: Database["public"]["Enums"]["poll_category"];
+          cooldown_minutes: number;
+          default_alert_votes: number | null;
+          default_duration_min: number;
+          is_active: boolean;
+          key: string;
+          label: string;
+          last_published_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: Database["public"]["Enums"]["poll_category"];
+          cooldown_minutes?: number;
+          default_alert_votes?: number | null;
+          default_duration_min?: number;
+          is_active?: boolean;
+          key: string;
+          label: string;
+          last_published_at?: string | null;
+        };
+        Update: {
+          category?: Database["public"]["Enums"]["poll_category"];
+          cooldown_minutes?: number;
+          default_alert_votes?: number | null;
+          default_duration_min?: number;
+          is_active?: boolean;
+          key?: string;
+          label?: string;
+          last_published_at?: string | null;
+        };
+        Relationships: [];
+      };
+      poll_votes: {
+        Row: {
+          poll_id: string;
+          selected_option_ids: string[];
+          student_id: string | null;
+          voted_at: string;
+          voter_phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          poll_id: string;
+          selected_option_ids?: string[];
+          student_id?: string | null;
+          voted_at?: string;
+          voter_phone: string;
+        };
+        Update: {
+          poll_id?: string;
+          selected_option_ids?: string[];
+          student_id?: string | null;
+          voted_at?: string;
+          voter_phone?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "poll_votes_poll_id_fkey";
+            columns: ["poll_id"];
+            isOneToOne: false;
+            referencedRelation: "polls";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "poll_votes_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      polls: {
+        Row: {
+          ai_metadata: NonNullable<Json>;
+          approved_at: string | null;
+          approved_by: string | null;
+          category: Database["public"]["Enums"]["poll_category"];
+          closed_at: string | null;
+          closes_at: string | null;
+          created_at: string;
+          duplicate_of: string | null;
+          id: string;
+          opens_at: string | null;
+          question: string;
+          quorum_base: number | null;
+          quorum_pct: number;
+          quorum_reached: boolean | null;
+          quorum_target: number | null;
+          rejected_reason: string | null;
+          reminder_sent_at: string | null;
+          request_source: Database["public"]["Enums"]["request_source"];
+          request_text: string | null;
+          requested_by_student_id: string | null;
+          selectable_count: number;
+          semester_id: string;
+          short_code: number;
+          status: Database["public"]["Enums"]["poll_status"];
+          summary_text: string | null;
+          topic_key: string | null;
+          total_votes: number | null;
+          zapi_group_id: string | null;
+          zapi_message_id: string | null;
+          zapi_zaap_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ai_metadata?: NonNullable<Json>;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          category: Database["public"]["Enums"]["poll_category"];
+          closed_at?: string | null;
+          closes_at?: string | null;
+          created_at?: string;
+          duplicate_of?: string | null;
+          id?: string;
+          opens_at?: string | null;
+          question: string;
+          quorum_base?: number | null;
+          quorum_pct?: number;
+          quorum_reached?: boolean | null;
+          quorum_target?: never;
+          rejected_reason?: string | null;
+          reminder_sent_at?: string | null;
+          request_source?: Database["public"]["Enums"]["request_source"];
+          request_text?: string | null;
+          requested_by_student_id?: string | null;
+          selectable_count?: number;
+          semester_id: string;
+          short_code?: never;
+          status?: Database["public"]["Enums"]["poll_status"];
+          summary_text?: string | null;
+          topic_key?: string | null;
+          total_votes?: number | null;
+          zapi_group_id?: string | null;
+          zapi_message_id?: string | null;
+          zapi_zaap_id?: string | null;
+        };
+        Update: {
+          ai_metadata?: NonNullable<Json>;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          category?: Database["public"]["Enums"]["poll_category"];
+          closed_at?: string | null;
+          closes_at?: string | null;
+          created_at?: string;
+          duplicate_of?: string | null;
+          id?: string;
+          opens_at?: string | null;
+          question?: string;
+          quorum_base?: number | null;
+          quorum_pct?: number;
+          quorum_reached?: boolean | null;
+          quorum_target?: never;
+          rejected_reason?: string | null;
+          reminder_sent_at?: string | null;
+          request_source?: Database["public"]["Enums"]["request_source"];
+          request_text?: string | null;
+          requested_by_student_id?: string | null;
+          selectable_count?: number;
+          semester_id?: string;
+          short_code?: never;
+          status?: Database["public"]["Enums"]["poll_status"];
+          summary_text?: string | null;
+          topic_key?: string | null;
+          total_votes?: number | null;
+          zapi_group_id?: string | null;
+          zapi_message_id?: string | null;
+          zapi_zaap_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "polls_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "polls_duplicate_of_fkey";
+            columns: ["duplicate_of"];
+            isOneToOne: false;
+            referencedRelation: "polls";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "polls_requested_by_student_id_fkey";
+            columns: ["requested_by_student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "polls_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "polls_topic_key_fkey";
+            columns: ["topic_key"];
+            isOneToOne: false;
+            referencedRelation: "poll_topics";
+            referencedColumns: ["key"];
+          },
+        ];
+      };
+      practical_groups: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          semester_id: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          semester_id: string;
+          sort_order?: number;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          semester_id?: string;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "practical_groups_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          avatar_path: string | null;
+          calendar_token: string;
+          consent_at: string | null;
+          created_at: string;
+          display_name: string | null;
+          full_name: string;
+          hide_contact: boolean;
+          id: string;
+          is_tutor: boolean;
+          neighborhood: string | null;
+          role: Database["public"]["Enums"]["user_role"];
+          status: Database["public"]["Enums"]["profile_status"];
+          tags: string[];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          avatar_path?: string | null;
+          calendar_token?: string;
+          consent_at?: string | null;
+          created_at?: string;
+          display_name?: string | null;
+          full_name?: string;
+          hide_contact?: boolean;
+          id: string;
+          is_tutor?: boolean;
+          neighborhood?: string | null;
+          role?: Database["public"]["Enums"]["user_role"];
+          status?: Database["public"]["Enums"]["profile_status"];
+          tags?: string[];
+          updated_at?: string;
+        };
+        Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          avatar_path?: string | null;
+          calendar_token?: string;
+          consent_at?: string | null;
+          created_at?: string;
+          display_name?: string | null;
+          full_name?: string;
+          hide_contact?: boolean;
+          id?: string;
+          is_tutor?: boolean;
+          neighborhood?: string | null;
+          role?: Database["public"]["Enums"]["user_role"];
+          status?: Database["public"]["Enums"]["profile_status"];
+          tags?: string[];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profiles_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      quick_links: {
+        Row: {
+          body_md: string | null;
+          category: Database["public"]["Enums"]["link_category"];
+          created_at: string;
+          id: string;
+          include_in_kb: boolean;
+          is_published: boolean;
+          semester_id: string | null;
+          sort_order: number;
+          title: string;
+          updated_at: string;
+          url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          body_md?: string | null;
+          category: Database["public"]["Enums"]["link_category"];
+          created_at?: string;
+          id?: string;
+          include_in_kb?: boolean;
+          is_published?: boolean;
+          semester_id?: string | null;
+          sort_order?: number;
+          title: string;
+          updated_at?: string;
+          url?: string | null;
+        };
+        Update: {
+          body_md?: string | null;
+          category?: Database["public"]["Enums"]["link_category"];
+          created_at?: string;
+          id?: string;
+          include_in_kb?: boolean;
+          is_published?: boolean;
+          semester_id?: string | null;
+          sort_order?: number;
+          title?: string;
+          updated_at?: string;
+          url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quick_links_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      semester_members: {
+        Row: {
+          joined_at: string;
+          practical_group_id: string | null;
+          semester_id: string;
+          student_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          joined_at?: string;
+          practical_group_id?: string | null;
+          semester_id: string;
+          student_id: string;
+        };
+        Update: {
+          joined_at?: string;
+          practical_group_id?: string | null;
+          semester_id?: string;
+          student_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "semester_members_practical_group_id_fkey";
+            columns: ["practical_group_id"];
+            isOneToOne: false;
+            referencedRelation: "practical_groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "semester_members_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "semester_members_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      semesters: {
+        Row: {
+          code: string;
+          created_at: string;
+          ends_on: string;
+          id: string;
+          is_active: boolean;
+          label: string;
+          starts_on: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          ends_on: string;
+          id?: string;
+          is_active?: boolean;
+          label: string;
+          starts_on: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          ends_on?: string;
+          id?: string;
+          is_active?: boolean;
+          label?: string;
+          starts_on?: string;
+        };
+        Relationships: [];
+      };
+      student_private: {
+        Row: {
+          birth_date: string | null;
+          email: string | null;
+          phone_e164: string | null;
+          student_id: string;
+          updated_at: string;
+          whatsapp_lid: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          birth_date?: string | null;
+          email?: string | null;
+          phone_e164?: string | null;
+          student_id: string;
+          updated_at?: string;
+          whatsapp_lid?: string | null;
+        };
+        Update: {
+          birth_date?: string | null;
+          email?: string | null;
+          phone_e164?: string | null;
+          student_id?: string;
+          updated_at?: string;
+          whatsapp_lid?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "student_private_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      subjects: {
+        Row: {
+          code: string | null;
+          created_at: string;
+          id: string;
+          max_absence_pct: number;
+          max_absences: number | null;
+          name: string;
+          professor: string | null;
+          semester_id: string;
+          total_classes: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          code?: string | null;
+          created_at?: string;
+          id?: string;
+          max_absence_pct?: number;
+          max_absences?: never;
+          name: string;
+          professor?: string | null;
+          semester_id: string;
+          total_classes: number;
+        };
+        Update: {
+          code?: string | null;
+          created_at?: string;
+          id?: string;
+          max_absence_pct?: number;
+          max_absences?: never;
+          name?: string;
+          professor?: string | null;
+          semester_id?: string;
+          total_classes?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subjects_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      whatsapp_groups: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          kind: Database["public"]["Enums"]["wa_group_kind"];
+          name: string;
+          practical_group_id: string | null;
+          semester_id: string;
+          zapi_group_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          kind?: Database["public"]["Enums"]["wa_group_kind"];
+          name: string;
+          practical_group_id?: string | null;
+          semester_id: string;
+          zapi_group_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          kind?: Database["public"]["Enums"]["wa_group_kind"];
+          name?: string;
+          practical_group_id?: string | null;
+          semester_id?: string;
+          zapi_group_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_groups_practical_group_id_fkey";
+            columns: ["practical_group_id"];
+            isOneToOne: false;
+            referencedRelation: "practical_groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "whatsapp_groups_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      whatsapp_outbox: {
+        Row: {
+          attempts: number;
+          created_at: string;
+          id: string;
+          is_reply: boolean;
+          kind: string;
+          last_error: string | null;
+          not_before: string;
+          payload: NonNullable<Json>;
+          priority: number;
+          sent_at: string | null;
+          source: string | null;
+          status: Database["public"]["Enums"]["delivery_status"];
+          to_id: string;
+          zapi_message_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          created_at?: string;
+          id?: string;
+          is_reply?: boolean;
+          kind?: string;
+          last_error?: string | null;
+          not_before?: string;
+          payload: NonNullable<Json>;
+          priority?: number;
+          sent_at?: string | null;
+          source?: string | null;
+          status?: Database["public"]["Enums"]["delivery_status"];
+          to_id: string;
+          zapi_message_id?: string | null;
+        };
+        Update: {
+          attempts?: number;
+          created_at?: string;
+          id?: string;
+          is_reply?: boolean;
+          kind?: string;
+          last_error?: string | null;
+          not_before?: string;
+          payload?: NonNullable<Json>;
+          priority?: number;
+          sent_at?: string | null;
+          source?: string | null;
+          status?: Database["public"]["Enums"]["delivery_status"];
+          to_id?: string;
+          zapi_message_id?: string | null;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      absence_summary: {
+        Row: {
+          max_absences: number | null;
+          remaining: number | null;
+          semester_id: string;
+          student_id: string;
+          subject_id: string;
+          subject_name: string;
+          used: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "absences_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "subjects_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      poll_option_tally: {
+        Row: {
+          label: string;
+          option_id: string;
+          poll_id: string;
+          position: number;
+          votes: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "poll_options_poll_id_fkey";
+            columns: ["poll_id"];
+            isOneToOne: false;
+            referencedRelation: "polls";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Functions: {
+      active_semester_id: { Args: Record<PropertyKey, never>; Returns: string };
+      approved_member_count: {
+        Args: { p_semester_id: string };
+        Returns: number;
+      };
+      get_decisions: {
+        Args: { p_semester_id: string };
+        Returns: {
+          category: Database["public"]["Enums"]["poll_category"];
+          closed_at: string;
+          options: Json;
+          poll_id: string;
+          question: string;
+          quorum_reached: boolean;
+          quorum_target: number;
+          total_votes: number;
+        }[];
+      };
+      get_directory: {
+        Args: { p_semester_id: string };
+        Returns: {
+          avatar_path: string;
+          birthday_day_month: string;
+          display_name: string;
+          email: string;
+          full_name: string;
+          is_tutor: boolean;
+          neighborhood: string;
+          phone_e164: string;
+          practical_group: string;
+          practical_group_id: string;
+          student_id: string;
+          tags: string[];
+        }[];
+      };
+      is_approved: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
+      match_kb_chunks: {
+        Args: { p_embedding: string; p_limit?: number };
+        Returns: {
+          chunk_id: string;
+          content: string;
+          document_id: string;
+          similarity: number;
+          title: string;
+          url: string;
+        }[];
+      };
+      search_kb: {
+        Args: { p_limit?: number; p_query: string };
+        Returns: {
+          chunk_id: string;
+          content: string;
+          document_id: string;
+          rank: number;
+          title: string;
+          url: string;
+        }[];
+      };
+    };
+    Enums: {
+      announcement_audience: "all" | "groups";
+      board_kind: "compra_coletiva" | "carona";
+      board_status: "open" | "closed" | "canceled";
+      delivery_channel: "whatsapp" | "email";
+      delivery_status: "pending" | "sent" | "failed" | "skipped";
+      demand_status:
+        | "enviado_coordenacao"
+        | "em_analise"
+        | "resolvido"
+        | "recusado";
+      event_kind: "prova" | "entrega" | "feriado" | "aula_extra" | "outro";
+      feedback_status: "new" | "triaged" | "converted" | "dismissed";
+      kb_source_type:
+        | "announcement"
+        | "link"
+        | "event"
+        | "schedule"
+        | "faq"
+        | "document"
+        | "decision";
+      link_category:
+        | "secretaria"
+        | "atestado"
+        | "financeiro"
+        | "materiais"
+        | "mapa_salas"
+        | "outro";
+      message_direction: "in" | "out";
+      poll_category: "clima_sala" | "oficial_academica";
+      poll_status:
+        | "draft"
+        | "pending_approval"
+        | "open"
+        | "closed"
+        | "rejected"
+        | "canceled";
+      profile_status: "pending" | "approved" | "rejected" | "blocked";
+      publish_status: "draft" | "published" | "archived";
+      question_status: "open" | "answered" | "closed";
+      request_source: "text" | "audio" | "admin";
+      user_role: "student" | "delegate" | "admin";
+      wa_group_kind: "general" | "practical";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  "public"
+>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      announcement_audience: ["all", "groups"],
+      board_kind: ["compra_coletiva", "carona"],
+      board_status: ["open", "closed", "canceled"],
+      delivery_channel: ["whatsapp", "email"],
+      delivery_status: ["pending", "sent", "failed", "skipped"],
+      demand_status: [
+        "enviado_coordenacao",
+        "em_analise",
+        "resolvido",
+        "recusado",
+      ],
+      event_kind: ["prova", "entrega", "feriado", "aula_extra", "outro"],
+      feedback_status: ["new", "triaged", "converted", "dismissed"],
+      kb_source_type: [
+        "announcement",
+        "link",
+        "event",
+        "schedule",
+        "faq",
+        "document",
+        "decision",
+      ],
+      link_category: [
+        "secretaria",
+        "atestado",
+        "financeiro",
+        "materiais",
+        "mapa_salas",
+        "outro",
+      ],
+      message_direction: ["in", "out"],
+      poll_category: ["clima_sala", "oficial_academica"],
+      poll_status: [
+        "draft",
+        "pending_approval",
+        "open",
+        "closed",
+        "rejected",
+        "canceled",
+      ],
+      profile_status: ["pending", "approved", "rejected", "blocked"],
+      publish_status: ["draft", "published", "archived"],
+      question_status: ["open", "answered", "closed"],
+      request_source: ["text", "audio", "admin"],
+      user_role: ["student", "delegate", "admin"],
+      wa_group_kind: ["general", "practical"],
+    },
+  },
+} as const;
