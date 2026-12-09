@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireStudent } from "@/lib/auth/guards";
-import { formatPhoneBR } from "@/lib/phone";
+import { formatPhone } from "@/lib/phone";
 import { signedAvatarUrls } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/server/actions/auth";
@@ -45,7 +45,7 @@ export default async function PerfilPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-2 text-sm">
           <p>
-            <span className="text-muted-foreground">WhatsApp:</span> {formatPhoneBR(priv?.phone_e164)}
+            <span className="text-muted-foreground">WhatsApp:</span> {formatPhone(priv?.phone_e164)}
           </p>
           <p>
             <span className="text-muted-foreground">E-mail:</span> {priv?.email}

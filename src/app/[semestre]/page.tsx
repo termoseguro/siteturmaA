@@ -2,12 +2,14 @@ import Link from "next/link";
 import { CalendarDays, Megaphone } from "lucide-react";
 
 import { EmptyState } from "@/components/common/empty-state";
+import { CompleteProfileCard } from "@/components/students/complete-profile-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentProfile } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/dates";
 import { getSemesterByCode } from "@/lib/semesters";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 
 const EVENT_LABEL: Record<string, string> = {
   prova: "Prova",
@@ -24,7 +26,8 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
   const profile = await getCurrentProfile();
   const supabase = await createClient();
 
-  const [{ data: events }, { data: announcements }] = await Promise.all([
+  const service = createServiceClient();
+  const [{ data: events }, { data: announcements }, { data: groups }, { data: membership }] = await Promise.all([
     supabase
       .from("calendar_events")
       .select("id, kind, title, starts_at, all_day, location")
@@ -41,7 +44,18 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
       .order("pinned", { ascending: false })
       .order("published_at", { ascending: false })
       .limit(3),
+    // Leituras não sensíveis: grupos do semestre e o grupo do próprio aluno.
+    service.from("practical_groups").select("id, name").eq("semester_id", semester.id).order("sort_order"),
+    profile
+      ? service
+          .from("semester_members")
+          .select("practical_group_id")
+          .eq("semester_id", semester.id)
+          .eq("student_id", profile.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  const needsGroup = !!membership && !membership.practical_group_id && (groups?.length ?? 0) > 0;
 
   const firstName = profile?.display_name || profile?.full_name.split(" ")[0] || "";
 
@@ -51,6 +65,8 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
         <p className="text-muted-foreground text-sm">{semester.label}</p>
         <h1 className="text-2xl font-semibold">Olá{firstName ? `, ${firstName}` : ""}!</h1>
       </section>
+
+      {needsGroup ? <CompleteProfileCard groups={groups ?? []} /> : null}
 
       <Card>
         <CardHeader className="flex-row items-center justify-between">

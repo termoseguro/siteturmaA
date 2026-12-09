@@ -16,13 +16,6 @@ export default async function CadastroPage() {
 
   const supabase = await createClient();
   const [semester, { data: auth }] = await Promise.all([getActiveSemester(), supabase.auth.getUser()]);
-  const { data: groups } = semester
-    ? await supabase
-        .from("practical_groups")
-        .select("id, name")
-        .eq("semester_id", semester.id)
-        .order("sort_order")
-    : { data: [] };
 
   const googleAvatar = auth.user?.user_metadata?.avatar_url;
 
@@ -40,7 +33,6 @@ export default async function CadastroPage() {
             userId={profile.id}
             defaultName={profile.full_name}
             googleAvatarUrl={typeof googleAvatar === "string" ? googleAvatar : null}
-            groups={groups ?? []}
           />
         </CardContent>
       </Card>

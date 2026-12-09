@@ -1442,6 +1442,8 @@ export type Database = {
           id: string;
           is_tutor: boolean;
           neighborhood: string | null;
+          city: string | null;
+          carpool: boolean;
           role: Database["public"]["Enums"]["user_role"];
           status: Database["public"]["Enums"]["profile_status"];
           tags: string[];
@@ -1461,6 +1463,8 @@ export type Database = {
           id: string;
           is_tutor?: boolean;
           neighborhood?: string | null;
+          city?: string | null;
+          carpool?: boolean;
           role?: Database["public"]["Enums"]["user_role"];
           status?: Database["public"]["Enums"]["profile_status"];
           tags?: string[];
@@ -1479,6 +1483,8 @@ export type Database = {
           id?: string;
           is_tutor?: boolean;
           neighborhood?: string | null;
+          city?: string | null;
+          carpool?: boolean;
           role?: Database["public"]["Enums"]["user_role"];
           status?: Database["public"]["Enums"]["profile_status"];
           tags?: string[];

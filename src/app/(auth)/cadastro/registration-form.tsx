@@ -1,30 +1,29 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { Field } from "@/components/forms/field";
 import { FormMessage } from "@/components/forms/form-message";
+import { PhoneInput } from "@/components/forms/phone-input";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { AvatarUpload } from "@/components/students/avatar-upload";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { BRIDGE_CITY, CITIES } from "@/lib/cities";
 import { initialActionState } from "@/lib/forms";
 import { completeRegistration } from "@/server/actions/onboarding";
-
-type Group = { id: string; name: string };
 
 export function RegistrationForm({
   userId,
   defaultName,
   googleAvatarUrl,
-  groups,
 }: {
   userId: string;
   defaultName: string;
   googleAvatarUrl: string | null;
-  groups: Group[];
 }) {
   const [state, action] = useActionState(completeRegistration, initialActionState);
+  const [city, setCity] = useState("");
   const err = state.fieldErrors ?? {};
 
   return (
@@ -39,30 +38,36 @@ export function RegistrationForm({
         <Input id="display_name" name="display_name" autoComplete="nickname" placeholder="Ex.: Rafa" />
       </Field>
 
-      <Field id="phone" label="WhatsApp" hint="Com DDD. Usado pelo bot e pelo carômetro." error={err.phone}>
-        <Input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(11) 99999-9999" required aria-invalid={!!err.phone} />
+      <Field id="phone" label="WhatsApp" hint="Escolha o país e digite o número. O bot usa este número." error={err.phone}>
+        <PhoneInput id="phone" invalid={!!err.phone} />
       </Field>
 
       <Field id="birth_date" label="Data de nascimento" hint="A turma vê só o dia e o mês." error={err.birth_date}>
         <Input id="birth_date" name="birth_date" type="date" autoComplete="bday" required aria-invalid={!!err.birth_date} />
       </Field>
 
-      <Field id="practical_group_id" label="Grupo prático" error={err.practical_group_id}>
-        <NativeSelect id="practical_group_id" name="practical_group_id" defaultValue="" required aria-invalid={!!err.practical_group_id}>
+      <Field id="city" label="Cidade onde mora" hint="Ajuda a organizar caronas e avisos de trânsito na ponte." error={err.city}>
+        <NativeSelect id="city" name="city" value={city} onChange={(e) => setCity(e.target.value)} required aria-invalid={!!err.city}>
           <option value="" disabled>
             Escolha...
           </option>
-          {groups.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.name}
+          {CITIES.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
             </option>
           ))}
         </NativeSelect>
       </Field>
 
-      <Field id="neighborhood" label="Bairro (opcional)" hint="Ajuda a combinar caronas." error={err.neighborhood}>
-        <Input id="neighborhood" name="neighborhood" autoComplete="address-level3" />
-      </Field>
+      {city === BRIDGE_CITY ? (
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" name="carpool" className="accent-primary mt-0.5 size-4" />
+          <span>
+            Quero dividir carona para atravessar a ponte
+            <span className="text-muted-foreground block text-xs">Depois mostramos quem também marcou, para vocês combinarem.</span>
+          </span>
+        </label>
+      ) : null}
 
       <Field id="invite_code" label="Código de convite (opcional)" hint="Se o delegado te passou um código, o acesso é liberado na hora." error={err.invite_code}>
         <Input id="invite_code" name="invite_code" autoCapitalize="characters" className="uppercase" aria-invalid={!!err.invite_code} />

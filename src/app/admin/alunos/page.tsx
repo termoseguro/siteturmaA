@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { NativeSelect } from "@/components/ui/native-select";
 import { formatDate } from "@/lib/dates";
-import { formatPhoneBR, whatsappLink } from "@/lib/phone";
+import { cityLabel } from "@/lib/cities";
+import { formatPhone, phoneFlag, whatsappLink } from "@/lib/phone";
 import { getActiveSemester } from "@/lib/semesters";
 import { signedAvatarUrls } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
@@ -34,7 +35,7 @@ export default async function AlunosPage({ searchParams }: PageProps<"/admin/alu
     supabase
       .from("profiles")
       .select(
-        "id, full_name, display_name, avatar_path, status, role, created_at, student_private(phone_e164, email), semester_members(semester_id, practical_group_id)",
+        "id, full_name, display_name, avatar_path, status, role, created_at, city, carpool, student_private(phone_e164, email), semester_members(semester_id, practical_group_id)",
       )
       .eq("status", filter === "rejected" ? "rejected" : filter)
       .not("consent_at", "is", null)
@@ -90,7 +91,11 @@ export default async function AlunosPage({ searchParams }: PageProps<"/admin/alu
                           {membership?.practical_group_id ? groupName.get(membership.practical_group_id) : "Sem grupo"} ·{" "}
                           {priv?.email}
                         </p>
-                        <p className="text-muted-foreground text-xs">Cadastro em {formatDate(s.created_at)}</p>
+                        <p className="text-muted-foreground text-xs">
+                          {priv?.phone_e164 ? `${phoneFlag(priv.phone_e164)} ${formatPhone(priv.phone_e164)} · ` : ""}
+                          {s.city ? `${cityLabel(s.city)}${s.carpool ? " (carona)" : ""} · ` : ""}
+                          Cadastro em {formatDate(s.created_at)}
+                        </p>
                       </div>
                       {priv?.phone_e164 ? (
                         <a
@@ -98,7 +103,7 @@ export default async function AlunosPage({ searchParams }: PageProps<"/admin/alu
                           target="_blank"
                           rel="noreferrer"
                           className="hover:bg-accent rounded-md p-2"
-                          aria-label={`WhatsApp ${formatPhoneBR(priv.phone_e164)}`}
+                          aria-label={`WhatsApp ${formatPhone(priv.phone_e164)}`}
                         >
                           <MessageCircle className="size-5" aria-hidden />
                         </a>

@@ -1,28 +1,39 @@
+import { parsePhoneNumberFromString } from "libphonenumber-js/max";
+
+import { PHONE_COUNTRIES, type PhoneCountry } from "./phone-countries";
+
+export { PHONE_COUNTRIES, isPhoneCountry, type PhoneCountry } from "./phone-countries";
+
 /**
- * Normaliza telefone brasileiro para E.164 (+5511999999999).
- * Aceita "(11) 99999-9999", "11999999999", "+55 11 99999-9999"...
- * Retorna null se não parecer um celular/fixo válido.
+ * Normaliza um celular para E.164 (+5545999999999, +595981123456...).
+ * Se o número começar com "+", o país vem dele; senão, usa o país escolhido.
+ * Retorna null se não for um celular válido (o bot do WhatsApp precisa de celular).
  */
-export function toE164BR(input: string): string | null {
-  const digits = input.replace(/\D/g, "");
-  let national = digits;
-  if (digits.length >= 12 && digits.startsWith("55")) national = digits.slice(2);
-  if (national.length !== 10 && national.length !== 11) return null;
-  if (national.startsWith("0")) return null;
-  if (national.length === 11 && national[2] !== "9") return null; // celular começa com 9
-  return `+55${national}`;
+export function toE164(input: string, country: PhoneCountry): string | null {
+  const raw = input.trim();
+  if (!raw) return null;
+  const parsed = parsePhoneNumberFromString(raw, raw.startsWith("+") ? undefined : country);
+  if (!parsed?.isValid()) return null;
+  const type = parsed.getType();
+  if (type && type !== "MOBILE" && type !== "FIXED_LINE_OR_MOBILE") return null;
+  return parsed.number;
 }
 
-/** Formata +5511999999999 → (11) 99999-9999 para exibição. */
-export function formatPhoneBR(e164: string | null | undefined): string {
+/** Formata para exibição: Brasil no formato nacional, outros países no internacional. */
+export function formatPhone(e164: string | null | undefined): string {
   if (!e164) return "";
-  const n = e164.replace(/^\+55/, "");
-  if (n.length === 11) return `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`;
-  if (n.length === 10) return `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}`;
-  return e164;
+  const parsed = parsePhoneNumberFromString(e164);
+  if (!parsed) return e164;
+  return parsed.country === "BR" ? parsed.formatNational() : parsed.formatInternational();
 }
 
-/** Link wa.me (só dígitos). */
+/** Bandeira do país do número, para mostrar ao lado do telefone. */
+export function phoneFlag(e164: string | null | undefined): string {
+  const country = e164 ? parsePhoneNumberFromString(e164)?.country : undefined;
+  return PHONE_COUNTRIES.find((c) => c.code === country)?.flag ?? "🌐";
+}
+
+/** Link wa.me (só dígitos, com código do país). */
 export function whatsappLink(e164: string): string {
   return `https://wa.me/${e164.replace(/\D/g, "")}`;
 }

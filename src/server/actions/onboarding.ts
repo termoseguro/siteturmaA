@@ -1,10 +1,12 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { fieldErrorsFrom, type ActionState } from "@/lib/forms";
-import { toE164BR } from "@/lib/phone";
+import { CITIES } from "@/lib/cities";
+import { isPhoneCountry, toE164 } from "@/lib/phone";
 import { getActiveSemester } from "@/lib/semesters";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -19,21 +21,15 @@ const optionalText = (max: number) =>
 const schema = z.object({
   full_name: z.string().trim().min(3, "Digite seu nome completo.").max(120),
   display_name: optionalText(40),
-  phone: z.string().transform((v, ctx) => {
-    const e164 = toE164BR(v);
-    if (!e164) {
-      ctx.addIssue({ code: "custom", message: "Digite um celular com DDD, ex.: (11) 99999-9999." });
-      return z.NEVER;
-    }
-    return e164;
-  }),
+  phone_country: z.string().refine(isPhoneCountry, "Escolha o país do número."),
+  phone: z.string().trim().min(1, "Digite seu WhatsApp."),
   birth_date: z.iso.date("Informe sua data de nascimento.").refine((d) => {
     const age = (Date.now() - new Date(d).getTime()) / (365.25 * 24 * 3600 * 1000);
     return age >= 14 && age <= 90;
   }, "Confira a data de nascimento."),
-  practical_group_id: z.uuid("Escolha seu grupo prático."),
   invite_code: optionalText(32),
-  neighborhood: optionalText(60),
+  city: z.enum(CITIES.map((c) => c.value) as [string, ...string[]], "Escolha a cidade onde mora."),
+  carpool: z.boolean(),
   is_tutor: z.boolean(),
   hide_contact: z.boolean(),
   consent: z.literal(true, "Para continuar, aceite o termo de uso dos dados."),
@@ -71,9 +67,10 @@ export async function completeRegistration(_prev: ActionState, formData: FormDat
     display_name: formData.get("display_name") ?? "",
     phone: formData.get("phone") ?? "",
     birth_date: formData.get("birth_date") ?? "",
-    practical_group_id: formData.get("practical_group_id") ?? "",
+    phone_country: formData.get("phone_country") ?? "BR",
     invite_code: formData.get("invite_code") ?? "",
-    neighborhood: formData.get("neighborhood") ?? "",
+    city: formData.get("city") ?? "",
+    carpool: formData.get("carpool") === "on",
     is_tutor: formData.get("is_tutor") === "on",
     hide_contact: formData.get("hide_contact") === "on",
     consent: formData.get("consent") === "on",
@@ -84,6 +81,12 @@ export async function completeRegistration(_prev: ActionState, formData: FormDat
   }
   const input = parsed.data;
 
+  // Celular com código do país, no formato que o bot do WhatsApp usa (+55..., +595...).
+  const phoneE164 = toE164(input.phone, input.phone_country as Parameters<typeof toE164>[1]);
+  if (!phoneE164) {
+    return { message: "Confira os campos destacados.", fieldErrors: { phone: "Número inválido. Confira o país e o celular com DDD." } };
+  }
+
   // A foto enviada precisa estar na pasta do próprio aluno.
   if (input.avatar_path && !input.avatar_path.startsWith(`${user.id}/`)) {
     return { message: "Foto inválida. Envie de novo." };
@@ -93,15 +96,6 @@ export async function completeRegistration(_prev: ActionState, formData: FormDat
   if (!semester) return { message: "O delegado ainda não abriu o semestre. Tente mais tarde." };
 
   const service = createServiceClient();
-
-  // Grupo precisa ser do semestre ativo.
-  const { data: group } = await service
-    .from("practical_groups")
-    .select("id")
-    .eq("id", input.practical_group_id)
-    .eq("semester_id", semester.id)
-    .maybeSingle();
-  if (!group) return { fieldErrors: { practical_group_id: "Escolha um grupo da lista." } };
 
   // Código de convite (opcional, ou obrigatório se INVITE_CODE_REQUIRED=true).
   let invite: { id: string; auto_approve: boolean; practical_group_id: string | null; uses: number } | null = null;
@@ -131,7 +125,8 @@ export async function completeRegistration(_prev: ActionState, formData: FormDat
     .update({
       full_name: input.full_name,
       display_name: input.display_name,
-      neighborhood: input.neighborhood,
+      city: input.city,
+      carpool: input.city === "foz_do_iguacu" && input.carpool,
       is_tutor: input.is_tutor,
       hide_contact: input.hide_contact,
       consent_at: new Date().toISOString(),
@@ -143,7 +138,7 @@ export async function completeRegistration(_prev: ActionState, formData: FormDat
   // Dados sensíveis (só o aluno e o delegado veem).
   const { error: privateError } = await supabase
     .from("student_private")
-    .upsert({ student_id: user.id, phone_e164: input.phone, birth_date: input.birth_date, email: user.email ?? null });
+    .upsert({ student_id: user.id, phone_e164: phoneE164, birth_date: input.birth_date, email: user.email ?? null });
   if (privateError) {
     if (privateError.code === "23505") return { fieldErrors: { phone: "Este telefone já está cadastrado." } };
     return { message: "Não foi possível salvar seus dados. Tente de novo." };
@@ -153,7 +148,8 @@ export async function completeRegistration(_prev: ActionState, formData: FormDat
   const { error: memberError } = await service.from("semester_members").upsert({
     semester_id: semester.id,
     student_id: user.id,
-    practical_group_id: invite?.practical_group_id ?? input.practical_group_id,
+    // Grupo prático é escolhido depois ("Complete seu cadastro"), a não ser que o convite já defina.
+    practical_group_id: invite?.practical_group_id ?? null,
   });
   if (memberError) return { message: "Não foi possível concluir a matrícula. Tente de novo." };
 
@@ -170,4 +166,39 @@ export async function completeRegistration(_prev: ActionState, formData: FormDat
   }
 
   redirect("/aguardando");
+}
+
+/** "Complete seu cadastro": o aluno escolhe o grupo prático quando o delegado já criou os grupos. */
+export async function choosePracticalGroup(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect("/login");
+
+  const groupId = z.uuid().safeParse(formData.get("practical_group_id"));
+  if (!groupId.success) return { fieldErrors: { practical_group_id: "Escolha seu grupo." } };
+
+  const semester = await getActiveSemester();
+  if (!semester) return { message: "Nenhum semestre ativo." };
+
+  const service = createServiceClient();
+  const { data: group } = await service
+    .from("practical_groups")
+    .select("id")
+    .eq("id", groupId.data)
+    .eq("semester_id", semester.id)
+    .maybeSingle();
+  if (!group) return { fieldErrors: { practical_group_id: "Escolha um grupo da lista." } };
+
+  // Só define se ainda não tiver grupo (trocar de grupo depois é com o delegado).
+  const { data: updated, error } = await service
+    .from("semester_members")
+    .update({ practical_group_id: group.id })
+    .eq("semester_id", semester.id)
+    .eq("student_id", auth.user.id)
+    .is("practical_group_id", null)
+    .select("student_id");
+  if (error || !updated?.length) return { message: "Não foi possível salvar. Fale com o delegado." };
+
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Grupo salvo!" };
 }
