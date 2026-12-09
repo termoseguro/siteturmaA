@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -47,6 +48,18 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </div>
 
           <EmailCodeForm next={next} />
+
+          <p className="text-muted-foreground text-center text-xs">
+            Ao entrar, você concorda com os{" "}
+            <Link href="/termos" className="underline">
+              termos de uso
+            </Link>{" "}
+            e a{" "}
+            <Link href="/privacidade" className="underline">
+              política de privacidade
+            </Link>
+            .
+          </p>
         </CardContent>
       </Card>
     </main>
