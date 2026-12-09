@@ -10,6 +10,7 @@ const PUBLIC_PATHS = [
   "/api/webhooks",
   "/api/cron",
   "/api/calendar.ics",
+  "/api/health",
 ];
 
 function isPublic(pathname: string) {

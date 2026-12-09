@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Shield } from "lucide-react";
+import { CircleUser, Shield } from "lucide-react";
 
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { SemesterSwitcher } from "@/components/layout/semester-switcher";
@@ -29,6 +29,9 @@ export default async function SemesterLayout({ children, params }: LayoutProps<"
               </Link>
             ) : null}
             <SemesterSwitcher current={semester} semesters={semesters} />
+            <Link href="/perfil" className="hover:bg-accent rounded-md p-2" aria-label="Meu perfil">
+              <CircleUser className="size-5" aria-hidden />
+            </Link>
           </div>
         </div>
       </header>
