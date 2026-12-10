@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CalendarRange,
   Home,
+  Inbox,
   Link2,
   Megaphone,
   MessageCircle,
@@ -20,6 +21,7 @@ import { cn } from "@/lib/utils";
 const tabs: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin", label: "Visão geral", icon: Home },
   { href: "/admin/alunos", label: "Alunos", icon: Users },
+  { href: "/admin/contato", label: "Caixa de entrada", icon: Inbox },
   { href: "/admin/avisos", label: "Avisos", icon: Megaphone },
   { href: "/admin/calendario", label: "Calendário", icon: CalendarDays },
   { href: "/admin/materias", label: "Matérias e horários", icon: BookOpen },
@@ -29,7 +31,7 @@ const tabs: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/semestres", label: "Semestres e grupos", icon: CalendarRange },
 ];
 
-export function AdminNav({ pendingCount = 0 }: { pendingCount?: number }) {
+export function AdminNav({ pendingCount = 0, inboxCount = 0 }: { pendingCount?: number; inboxCount?: number }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Seções do painel" className="mx-auto max-w-4xl overflow-x-auto px-2">
@@ -51,6 +53,14 @@ export function AdminNav({ pendingCount = 0 }: { pendingCount?: number }) {
               >
                 <Icon className="size-4" aria-hidden />
                 {t.label}
+                {t.href === "/admin/contato" && inboxCount > 0 ? (
+                  <span
+                    className="bg-primary text-primary-foreground rounded-full px-1.5 text-[11px] leading-5 font-semibold tabular-nums"
+                    aria-label={`${inboxCount} para ver`}
+                  >
+                    {inboxCount}
+                  </span>
+                ) : null}
                 {t.href === "/admin/alunos" && pendingCount > 0 ? (
                   <span
                     className="bg-primary text-primary-foreground rounded-full px-1.5 text-[11px] leading-5 font-semibold tabular-nums"

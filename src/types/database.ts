@@ -7,6 +7,11 @@ export type Json =
   | Json[];
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1";
+  };
   public: {
     Tables: {
       absences: {
@@ -641,6 +646,113 @@ export type Database = {
           },
         ];
       };
+      classified_reports: {
+        Row: {
+          classified_id: string;
+          created_at: string;
+          reason: string;
+          reporter_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          classified_id: string;
+          created_at?: string;
+          reason: string;
+          reporter_id: string;
+        };
+        Update: {
+          classified_id?: string;
+          created_at?: string;
+          reason?: string;
+          reporter_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "classified_reports_classified_id_fkey";
+            columns: ["classified_id"];
+            isOneToOne: false;
+            referencedRelation: "classifieds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "classified_reports_reporter_id_fkey";
+            columns: ["reporter_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      classifieds: {
+        Row: {
+          author_id: string;
+          body: string;
+          category: Database["public"]["Enums"]["classified_category"];
+          created_at: string;
+          currency: string | null;
+          expires_at: string;
+          hidden_by: string | null;
+          hidden_reason: string | null;
+          id: string;
+          photo_path: string | null;
+          price: number | null;
+          report_count: number;
+          status: Database["public"]["Enums"]["classified_status"];
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          body?: string;
+          category: Database["public"]["Enums"]["classified_category"];
+          created_at?: string;
+          currency?: string | null;
+          expires_at?: string;
+          hidden_by?: string | null;
+          hidden_reason?: string | null;
+          id?: string;
+          photo_path?: string | null;
+          price?: number | null;
+          report_count?: number;
+          status?: Database["public"]["Enums"]["classified_status"];
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          author_id?: string;
+          body?: string;
+          category?: Database["public"]["Enums"]["classified_category"];
+          created_at?: string;
+          currency?: string | null;
+          expires_at?: string;
+          hidden_by?: string | null;
+          hidden_reason?: string | null;
+          id?: string;
+          photo_path?: string | null;
+          price?: number | null;
+          report_count?: number;
+          status?: Database["public"]["Enums"]["classified_status"];
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "classifieds_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "classifieds_hidden_by_fkey";
+            columns: ["hidden_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       delegate_questions: {
         Row: {
           add_to_kb: boolean;
@@ -649,10 +761,12 @@ export type Database = {
           answered_by: string | null;
           created_at: string;
           id: string;
-          phone: string;
+          phone: string | null;
           question: string;
+          source: string;
           status: Database["public"]["Enums"]["question_status"];
           student_id: string | null;
+          topic: string;
         };
         ComputedFields: never;
         Insert: {
@@ -662,10 +776,12 @@ export type Database = {
           answered_by?: string | null;
           created_at?: string;
           id?: string;
-          phone: string;
+          phone?: string | null;
           question: string;
+          source?: string;
           status?: Database["public"]["Enums"]["question_status"];
           student_id?: string | null;
+          topic?: string;
         };
         Update: {
           add_to_kb?: boolean;
@@ -674,10 +790,12 @@ export type Database = {
           answered_by?: string | null;
           created_at?: string;
           id?: string;
-          phone?: string;
+          phone?: string | null;
           question?: string;
+          source?: string;
           status?: Database["public"]["Enums"]["question_status"];
           student_id?: string | null;
+          topic?: string;
         };
         Relationships: [
           {
@@ -1434,6 +1552,8 @@ export type Database = {
           approved_by: string | null;
           avatar_path: string | null;
           calendar_token: string;
+          carpool: boolean;
+          city: string | null;
           consent_at: string | null;
           created_at: string;
           display_name: string | null;
@@ -1442,8 +1562,6 @@ export type Database = {
           id: string;
           is_tutor: boolean;
           neighborhood: string | null;
-          city: string | null;
-          carpool: boolean;
           role: Database["public"]["Enums"]["user_role"];
           status: Database["public"]["Enums"]["profile_status"];
           tags: string[];
@@ -1455,6 +1573,8 @@ export type Database = {
           approved_by?: string | null;
           avatar_path?: string | null;
           calendar_token?: string;
+          carpool?: boolean;
+          city?: string | null;
           consent_at?: string | null;
           created_at?: string;
           display_name?: string | null;
@@ -1463,8 +1583,6 @@ export type Database = {
           id: string;
           is_tutor?: boolean;
           neighborhood?: string | null;
-          city?: string | null;
-          carpool?: boolean;
           role?: Database["public"]["Enums"]["user_role"];
           status?: Database["public"]["Enums"]["profile_status"];
           tags?: string[];
@@ -1475,6 +1593,8 @@ export type Database = {
           approved_by?: string | null;
           avatar_path?: string | null;
           calendar_token?: string;
+          carpool?: boolean;
+          city?: string | null;
           consent_at?: string | null;
           created_at?: string;
           display_name?: string | null;
@@ -1483,8 +1603,6 @@ export type Database = {
           id?: string;
           is_tutor?: boolean;
           neighborhood?: string | null;
-          city?: string | null;
-          carpool?: boolean;
           role?: Database["public"]["Enums"]["user_role"];
           status?: Database["public"]["Enums"]["profile_status"];
           tags?: string[];
@@ -1820,10 +1938,10 @@ export type Database = {
         Row: {
           max_absences: number | null;
           remaining: number | null;
-          semester_id: string;
-          student_id: string;
-          subject_id: string;
-          subject_name: string;
+          semester_id: string | null;
+          student_id: string | null;
+          subject_id: string | null;
+          subject_name: string | null;
           used: number | null;
         };
         ComputedFields: never;
@@ -1846,10 +1964,10 @@ export type Database = {
       };
       poll_option_tally: {
         Row: {
-          label: string;
-          option_id: string;
-          poll_id: string;
-          position: number;
+          label: string | null;
+          option_id: string | null;
+          poll_id: string | null;
+          position: number | null;
           votes: number | null;
         };
         ComputedFields: never;
@@ -1865,6 +1983,11 @@ export type Database = {
       };
     };
     Functions: {
+      active_semester_id: { Args: Record<PropertyKey, never>; Returns: string };
+      approved_member_count: {
+        Args: { p_semester_id: string };
+        Returns: number;
+      };
       claim_whatsapp_outbox: {
         Args: {
           p_lease_seconds?: number;
@@ -1890,11 +2013,12 @@ export type Database = {
           to_id: string;
           zapi_message_id: string | null;
         }[];
-      };
-      active_semester_id: { Args: Record<PropertyKey, never>; Returns: string };
-      approved_member_count: {
-        Args: { p_semester_id: string };
-        Returns: number;
+        SetofOptions: {
+          from: "*";
+          to: "whatsapp_outbox";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       get_decisions: {
         Args: { p_semester_id: string };
@@ -1955,6 +2079,15 @@ export type Database = {
       announcement_audience: "all" | "groups";
       board_kind: "compra_coletiva" | "carona";
       board_status: "open" | "closed" | "canceled";
+      classified_category:
+        | "venda"
+        | "procura"
+        | "servico"
+        | "moradia"
+        | "carona"
+        | "achados"
+        | "outro";
+      classified_status: "active" | "closed" | "hidden";
       delivery_channel: "whatsapp" | "email";
       delivery_status: "pending" | "sent" | "failed" | "skipped";
       demand_status:
@@ -2127,6 +2260,16 @@ export const Constants = {
       announcement_audience: ["all", "groups"],
       board_kind: ["compra_coletiva", "carona"],
       board_status: ["open", "closed", "canceled"],
+      classified_category: [
+        "venda",
+        "procura",
+        "servico",
+        "moradia",
+        "carona",
+        "achados",
+        "outro",
+      ],
+      classified_status: ["active", "closed", "hidden"],
       delivery_channel: ["whatsapp", "email"],
       delivery_status: ["pending", "sent", "failed", "skipped"],
       demand_status: [

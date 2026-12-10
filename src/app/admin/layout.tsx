@@ -11,13 +11,15 @@ import { createClient } from "@/lib/supabase/server";
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const staff = await requireStaff();
   const supabase = await createClient();
-  const [semester, { count: pending }] = await Promise.all([
+  const [semester, { count: pending }, { count: openQuestions }, { count: newFeedback }] = await Promise.all([
     getActiveSemester(),
     supabase
       .from("profiles")
       .select("id", { count: "exact", head: true })
       .eq("status", "pending")
       .not("consent_at", "is", null),
+    supabase.from("delegate_questions").select("id", { count: "exact", head: true }).eq("status", "open"),
+    supabase.from("feedback_tickets").select("id", { count: "exact", head: true }).eq("status", "new"),
   ]);
   const firstName = staff.display_name || staff.full_name.split(" ")[0];
 
@@ -41,7 +43,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           </div>
           <CommandMenu />
         </div>
-        <AdminNav pendingCount={pending ?? 0} />
+        <AdminNav pendingCount={pending ?? 0} inboxCount={(openQuestions ?? 0) + (newFeedback ?? 0)} />
       </header>
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 pt-6 pb-16">{children}</main>
       <Toaster />

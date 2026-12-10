@@ -1,5 +1,17 @@
 import Link from "next/link";
-import { CalendarClock, CalendarDays, ChevronRight, ClipboardCheck, Link2, MapPin, Megaphone, TriangleAlert, Users } from "lucide-react";
+import {
+  CalendarClock,
+  CalendarDays,
+  ChevronRight,
+  ClipboardCheck,
+  Link2,
+  MapPin,
+  Megaphone,
+  MessageSquareText,
+  ShoppingBag,
+  TriangleAlert,
+  Users,
+} from "lucide-react";
 
 import { HeroCard, HeroInset } from "@/components/brand/hero-card";
 import { PageTransition } from "@/components/brand/page-transition";
@@ -256,6 +268,13 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
           <QuickAction href={`${base}/utilidades`} label="Links" tone="green" icon={<Link2 aria-hidden />} />
           <QuickAction href={`${base}/horarios`} label="Horários" tone="amber" icon={<CalendarClock aria-hidden />} />
           <QuickAction href={`${base}/faltas`} label="Faltas" tone="pink" icon={<ClipboardCheck aria-hidden />} />
+          <QuickAction
+            href={`${base}/classificados`}
+            label="Classificados"
+            tone="coral"
+            icon={<ShoppingBag aria-hidden />}
+          />
+          <QuickAction href={`${base}/contato`} label="Contato" tone="violet" icon={<MessageSquareText aria-hidden />} />
         </QuickActionGrid>
 
         {profile ? <NowNextCard semester={semester} studentId={profile.id} href={`${base}/horarios`} /> : null}
