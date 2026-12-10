@@ -11,6 +11,7 @@ import { CITIES, cityLabel } from "@/lib/cities";
 import { APP_TIMEZONE } from "@/lib/env";
 import { formatPhone, whatsappLink } from "@/lib/phone";
 import { getSemesterByCode } from "@/lib/semesters";
+import { TurmaTabs } from "@/components/mural/turma-tabs";
 import { LANGUAGE_LABEL, type Language } from "@/lib/social";
 import { signedAvatarUrls } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
@@ -125,6 +126,7 @@ export default async function CarometroPage({ params }: PageProps<"/[semestre]/c
         needsHelp: extra?.needs_help ?? [],
         interests: extra?.interests ?? [],
       },
+      kudosHref: isMe ? null : `/${semestre}/mural?elogiar=${r.student_id}`,
       // Busca também por "quem ajuda com", hobbies, origem e idiomas.
       search: normalize(
         [
@@ -153,6 +155,7 @@ export default async function CarometroPage({ params }: PageProps<"/[semestre]/c
   return (
     <PageTransition>
       <div className="flex flex-col gap-5">
+        <TurmaTabs base={`/${semestre}`} active="carometro" />
         <PageHeader
           title="Carômetro"
           note={classmates.length ? `${classmates.length} na turma` : undefined}

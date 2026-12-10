@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Cake, Car, GraduationCap, Lock, Mail, MapPin, MessageCircle, Phone, UserRound, Users, X } from "lucide-react";
+import { Cake, Car, GraduationCap, Lock, Mail, MapPin, MessageCircle, PartyPopper, Phone, UserRound, Users, X } from "lucide-react";
 
 import { SocialDetails } from "@/components/social/social-details";
 import { Avatar } from "@/components/ui/avatar";
@@ -149,6 +149,14 @@ export function PersonSheet({ person, onClose }: { person: Classmate | null; onC
               <p className="bg-muted text-muted-foreground rounded-xl px-3.5 py-3 text-sm text-pretty">
                 Ainda não cadastrou um contato.
               </p>
+            ) : null}
+            {p.kudosHref ? (
+              <Button asChild variant="ghost" className="text-primary w-full">
+                <Link href={p.kudosHref}>
+                  <PartyPopper aria-hidden />
+                  Elogiar {p.shortName.split(" ")[0]} no mural
+                </Link>
+              </Button>
             ) : null}
             {p.isMe ? (
               <Button asChild variant="ghost" className="w-full">

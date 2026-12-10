@@ -31,6 +31,8 @@ export type Classmate = {
   email: string | null;
   /** Bio, ajuda, hobbies, idiomas, origem e Instagram (perfil social). */
   social: SocialInfo;
+  /** Link para elogiar no mural (null para a própria pessoa). */
+  kudosHref: string | null;
   /** Texto normalizado (sem acento, minúsculo) para a busca. */
   search: string;
 };

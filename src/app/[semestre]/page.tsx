@@ -20,6 +20,7 @@ import { SectionHeading } from "@/components/brand/section-heading";
 import { EmptyState } from "@/components/common/empty-state";
 import { NowNextCard } from "@/components/schedule/now-next";
 import { getMyAvatarUrl } from "@/components/layout/my-avatar";
+import { BirthdaysWeek, type BirthdayItem } from "@/components/social/birthdays-week";
 import { ProfileCompletionCard } from "@/components/social/profile-completion-card";
 import { CompleteProfileCard } from "@/components/students/complete-profile-card";
 import { Avatar } from "@/components/ui/avatar";
@@ -31,6 +32,7 @@ import { APP_TIMEZONE } from "@/lib/env";
 import { getSemesterByCode, type Semester } from "@/lib/semesters";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { signedAvatarUrls } from "@/lib/storage";
 import { profileCompletion } from "@/lib/social";
 import { cn } from "@/lib/utils";
 
@@ -102,6 +104,40 @@ function splitLabel(label: string) {
   return { title: first, period: rest.join(" — ") };
 }
 
+const weekdayDay = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+
+/** Aniversariantes de hoje até daqui a 6 dias, no fuso da turma. */
+async function upcomingBirthdays(
+  rows: { student_id: string; full_name: string; display_name: string | null; avatar_path: string | null; birthday_day_month: string | null }[],
+  now: Date,
+  meId: string | null,
+): Promise<BirthdayItem[]> {
+  const today = dayValue(isoDay.format(now));
+  const year = new Date(today).getUTCFullYear();
+  const found: (Omit<BirthdayItem, "avatarUrl"> & { avatarPath: string | null })[] = [];
+  for (const r of rows) {
+    const m = r.birthday_day_month?.match(/^(\d{2})\/(\d{2})$/);
+    if (!m) continue;
+    const day = Number(m[1]);
+    const month = Number(m[2]) - 1;
+    let when = Date.UTC(year, month, day);
+    if (when < today) when = Date.UTC(year + 1, month, day);
+    const inDays = Math.round((when - today) / DAY_MS);
+    if (inDays > 6) continue;
+    found.push({
+      id: r.student_id,
+      name: r.display_name?.trim() || r.full_name,
+      avatarPath: r.avatar_path,
+      inDays,
+      label: clean(weekdayDay.format(when)),
+      isMe: r.student_id === meId,
+    });
+  }
+  found.sort((a, b) => a.inDays - b.inDays || a.name.localeCompare(b.name, "pt-BR"));
+  const urls = await signedAvatarUrls(found.map((f) => f.avatarPath));
+  return found.map(({ avatarPath, ...f }) => ({ ...f, avatarUrl: avatarPath ? (urls[avatarPath] ?? null) : null }));
+}
+
 export default async function SemesterHome({ params }: PageProps<"/[semestre]">) {
   const { semestre } = await params;
   // O layout já validou o semestre e o login; aqui só buscamos os dados.
@@ -111,7 +147,7 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
   const now = new Date();
 
   const service = createServiceClient();
-  const [{ data: events }, { data: announcements }, { data: groups }, { data: membership }] = await Promise.all([
+  const [{ data: events }, { data: announcements }, { data: groups }, { data: membership }, { data: directory }] = await Promise.all([
     supabase
       .from("calendar_events")
       .select("id, kind, title, starts_at, all_day, location")
@@ -138,6 +174,8 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
           .eq("student_id", profile.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    // Aniversários: get_directory() devolve só "DD/MM" (nunca o ano).
+    supabase.rpc("get_directory", { p_semester_id: semester.id }),
   ]);
   const needsGroup = !!membership && !membership.practical_group_id && (groups?.length ?? 0) > 0;
 
@@ -150,6 +188,7 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
   const avatarUrl = await getMyAvatarUrl(profile?.avatar_path);
   const today = longToday.format(now);
   const completion = profile ? profileCompletion(profile) : null;
+  const birthdays = await upcomingBirthdays(directory ?? [], now, profile?.id ?? null);
 
   return (
     <PageTransition>
@@ -260,7 +299,7 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
 
         {/* Atalhos rápidos */}
         <QuickActionGrid aria-label="Atalhos" className="-mt-1">
-          <QuickAction href={`${base}/carometro`} label="Carômetro" tone="violet" icon={<Users aria-hidden />} />
+          <QuickAction href={`${base}/mural`} label="Mural" tone="violet" icon={<Users aria-hidden />} />
           <QuickAction href={`${base}/avisos`} label="Avisos" tone="coral" icon={<Megaphone aria-hidden />} />
           <QuickAction
             href={`${base}/calendario`}
@@ -285,6 +324,8 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
         {needsGroup ? <CompleteProfileCard groups={groups ?? []} /> : null}
 
         {completion ? <ProfileCompletionCard percent={completion.percent} missing={completion.missing} /> : null}
+
+        <BirthdaysWeek items={birthdays} base={base} />
 
         {/* Avisos recentes */}
         <section className="flex flex-col gap-3">

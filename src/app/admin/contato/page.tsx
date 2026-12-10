@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Caixa de entrada" };
 const TABS = [
   { key: "mensagens", label: "Mensagens", icon: MessageSquareText },
   { key: "ouvidoria", label: "Ouvidoria", icon: ShieldCheck },
-  { key: "anuncios", label: "Anúncios", icon: Flag },
+  { key: "anuncios", label: "Denúncias", icon: Flag },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
@@ -30,18 +30,19 @@ export default async function AdminContatoPage({ searchParams }: PageProps<"/adm
   const supabase = await createClient();
   const semester = await getActiveSemester();
 
-  const [openQuestions, newFeedback, flagged] = await Promise.all([
+  const [openQuestions, newFeedback, flagged, flaggedPosts] = await Promise.all([
     supabase.from("delegate_questions").select("id", { count: "exact", head: true }).eq("status", "open"),
     supabase.from("feedback_tickets").select("id", { count: "exact", head: true }).eq("status", "new"),
     supabase
       .from("classifieds")
       .select("id", { count: "exact", head: true })
       .or("status.eq.hidden,report_count.gt.0"),
+    supabase.from("posts").select("id", { count: "exact", head: true }).or("status.eq.hidden,report_count.gt.0"),
   ]);
   const counts: Record<Tab, number> = {
     mensagens: openQuestions.count ?? 0,
     ouvidoria: newFeedback.count ?? 0,
-    anuncios: flagged.count ?? 0,
+    anuncios: (flagged.count ?? 0) + (flaggedPosts.count ?? 0),
   };
 
   return (
@@ -49,7 +50,7 @@ export default async function AdminContatoPage({ searchParams }: PageProps<"/adm
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold tracking-[-0.02em]">Caixa de entrada</h1>
         <p className="text-muted-foreground text-sm text-pretty">
-          Mensagens dos alunos, ouvidoria anônima e anúncios denunciados, num lugar só.
+          Mensagens dos alunos, ouvidoria anônima e denúncias do mural e dos classificados, num lugar só.
         </p>
       </header>
 
@@ -186,6 +187,14 @@ async function Feedback({ showAll, semesterId }: { showAll: boolean; semesterId:
 
 async function Flagged() {
   const supabase = await createClient();
+  const { data: posts } = await supabase
+    .from("posts")
+    .select(
+      "id, kind, body, status, hidden_reason, report_count, created_at, author:profiles!posts_author_id_fkey(full_name), reports:post_reports(reason, created_at)",
+    )
+    .or("status.eq.hidden,report_count.gt.0")
+    .order("updated_at", { ascending: false })
+    .limit(50);
   const { data } = await supabase
     .from("classifieds")
     .select(
@@ -195,8 +204,43 @@ async function Flagged() {
     .order("updated_at", { ascending: false })
     .limit(50);
 
+  const empty = !(data && data.length) && !(posts && posts.length);
+
   return (
     <section className="flex flex-col gap-3">
+      {posts && posts.length > 0 ? (
+        <>
+          <h2 className="text-lg font-bold tracking-[-0.02em]">Mural</h2>
+          <ul className="flex flex-col gap-3">
+            {posts.map((p) => (
+              <li key={p.id} className="squircle bg-card flex flex-col gap-2 rounded-2xl border p-4">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-muted-foreground font-semibold">{p.kind === "kudos" ? "Elogio" : "Post"}</span>
+                  <span className="text-muted-foreground">· {p.author?.full_name}</span>
+                  <Badge variant={p.status === "hidden" ? "danger" : "warning"} className="ml-auto">
+                    {p.status === "hidden" ? "Oculto" : `${p.report_count} denúncia${p.report_count === 1 ? "" : "s"}`}
+                  </Badge>
+                </div>
+                <p className="line-clamp-4 text-sm whitespace-pre-line">{p.body}</p>
+                {p.hidden_reason ? <p className="text-destructive text-xs font-medium">{p.hidden_reason}</p> : null}
+                {p.reports && p.reports.length > 0 ? (
+                  <ul className="bg-muted flex flex-col gap-1 rounded-xl px-3.5 py-2.5 text-sm">
+                    {p.reports.map((r, i) => (
+                      <li key={i}>“{r.reason}”</li>
+                    ))}
+                  </ul>
+                ) : null}
+                <div className="self-start">
+                  <ModerationActions id={p.id} hidden={p.status === "hidden"} target="post" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {data && data.length > 0 ? (
+        <h2 className="text-lg font-bold tracking-[-0.02em]">Classificados</h2>
+      ) : null}
       {data && data.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {data.map((c) => (
@@ -224,9 +268,10 @@ async function Flagged() {
             </li>
           ))}
         </ul>
-      ) : (
-        <EmptyState icon={<Flag aria-hidden />} title="Nenhum anúncio denunciado" description="Os classificados estão tranquilos." />
-      )}
+      ) : null}
+      {empty ? (
+        <EmptyState icon={<Flag aria-hidden />} title="Nenhuma denúncia" description="Mural e classificados estão tranquilos." />
+      ) : null}
     </section>
   );
 }

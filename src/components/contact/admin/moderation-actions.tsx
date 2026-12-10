@@ -6,8 +6,17 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import { moderateClassified } from "@/server/actions/classifieds";
+import { moderatePost } from "@/server/actions/mural";
 
-export function ModerationActions({ id, hidden }: { id: string; hidden: boolean }) {
+export function ModerationActions({
+  id,
+  hidden,
+  target = "classified",
+}: {
+  id: string;
+  hidden: boolean;
+  target?: "classified" | "post";
+}) {
   const [pending, startTransition] = useTransition();
   return (
     <Button
@@ -16,7 +25,7 @@ export function ModerationActions({ id, hidden }: { id: string; hidden: boolean 
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
-          const res = await moderateClassified(id, !hidden);
+          const res = target === "post" ? await moderatePost(id, !hidden) : await moderateClassified(id, !hidden);
           if (res.ok) toast.success(res.message ?? "Feito.");
           else toast.error(res.message ?? "Não deu certo.");
         })

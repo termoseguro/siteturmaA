@@ -32,3 +32,16 @@ export async function signedClassifiedUrls(paths: (string | null | undefined)[])
   }
   return out;
 }
+
+/** URLs temporárias (1h) das fotos do mural (bucket privado; RLS: só aprovados). */
+export async function signedPostUrls(paths: (string | null | undefined)[]): Promise<Record<string, string>> {
+  const unique = [...new Set(paths.filter((p): p is string => Boolean(p)))];
+  if (unique.length === 0) return {};
+  const supabase = await createClient();
+  const { data } = await supabase.storage.from("posts").createSignedUrls(unique, 3600);
+  const out: Record<string, string> = {};
+  for (const item of data ?? []) {
+    if (item.path && item.signedUrl) out[item.path] = item.signedUrl;
+  }
+  return out;
+}

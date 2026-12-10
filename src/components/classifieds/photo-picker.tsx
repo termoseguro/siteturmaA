@@ -22,10 +22,22 @@ async function toJpeg(file: File): Promise<Blob> {
 }
 
 /**
- * Uma foto para o anúncio: câmera ou galeria. Sobe direto para o Storage, na pasta
+ * Uma foto (anúncio ou post do mural): câmera ou galeria. Sobe direto para o Storage, na pasta
  * do próprio aluno (RLS), e devolve o caminho em <input hidden name="photo_path">.
  */
-export function PhotoPicker({ userId, initialUrl }: { userId: string; initialUrl?: string | null }) {
+export function PhotoPicker({
+  userId,
+  initialUrl,
+  bucket = "classifieds",
+  compact = false,
+}: {
+  userId: string;
+  initialUrl?: string | null;
+  /** Bucket privado do Storage (pasta do próprio aluno). */
+  bucket?: "classifieds" | "posts";
+  /** Sem o rótulo "Foto (opcional)" e com botões menores (ex.: compositor do mural). */
+  compact?: boolean;
+}) {
   const galleryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(initialUrl ?? null);
@@ -46,7 +58,7 @@ export function PhotoPicker({ userId, initialUrl }: { userId: string; initialUrl
       const blob = await toJpeg(file);
       const objectPath = `${userId}/${crypto.randomUUID()}.jpg`;
       const { error } = await createClient()
-        .storage.from("classifieds")
+        .storage.from(bucket)
         .upload(objectPath, blob, { contentType: "image/jpeg" });
       if (error) throw error;
       setPreview(URL.createObjectURL(blob));
@@ -68,9 +80,11 @@ export function PhotoPicker({ userId, initialUrl }: { userId: string; initialUrl
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-foreground/90 text-sm font-semibold">
-        Foto <span className="text-muted-foreground text-xs font-normal">(opcional)</span>
-      </span>
+      {compact ? null : (
+        <span className="text-foreground/90 text-sm font-semibold">
+          Foto <span className="text-muted-foreground text-xs font-normal">(opcional)</span>
+        </span>
+      )}
       <input type="hidden" name="photo_path" value={path} />
       {removed ? <input type="hidden" name="remove_photo" value="on" /> : null}
 
@@ -92,12 +106,12 @@ export function PhotoPicker({ userId, initialUrl }: { userId: string; initialUrl
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2">
-        <Button type="button" variant="outline" disabled={busy} onClick={() => cameraRef.current?.click()}>
+      <div className={compact ? "flex gap-2" : "grid grid-cols-2 gap-2"}>
+        <Button type="button" variant="outline" size={compact ? "sm" : "default"} disabled={busy} onClick={() => cameraRef.current?.click()}>
           {busy ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Camera aria-hidden />}
           Câmera
         </Button>
-        <Button type="button" variant="outline" disabled={busy} onClick={() => galleryRef.current?.click()}>
+        <Button type="button" variant="outline" size={compact ? "sm" : "default"} disabled={busy} onClick={() => galleryRef.current?.click()}>
           <ImagePlus aria-hidden />
           {preview ? "Trocar foto" : "Galeria"}
         </Button>

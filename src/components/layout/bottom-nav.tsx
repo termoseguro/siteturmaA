@@ -7,11 +7,11 @@ import { CalendarDays, House, LayoutGrid, Megaphone, Users } from "lucide-react"
 import { cn } from "@/lib/utils";
 
 const items = [
-  { href: "", label: "Início", icon: House },
-  { href: "/avisos", label: "Avisos", icon: Megaphone },
-  { href: "/carometro", label: "Turma", icon: Users },
-  { href: "/calendario", label: "Agenda", icon: CalendarDays },
-  { href: "/utilidades", label: "Mais", icon: LayoutGrid },
+  { href: "", label: "Início", icon: House, also: null },
+  { href: "/avisos", label: "Avisos", icon: Megaphone, also: null },
+  { href: "/mural", label: "Turma", icon: Users, also: "/carometro" },
+  { href: "/calendario", label: "Agenda", icon: CalendarDays, also: null },
+  { href: "/utilidades", label: "Mais", icon: LayoutGrid, also: null },
 ] as const;
 
 /**
@@ -30,9 +30,10 @@ export function BottomNav({ semesterCode }: { semesterCode: string }) {
       className="glass fixed inset-x-0 bottom-0 z-40 border-t pb-safe px-safe"
     >
       <ul className="mx-auto grid max-w-2xl grid-cols-5">
-        {items.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon, also }) => {
           const target = `${base}${href}`;
-          const active = href === "" ? pathname === base : pathname.startsWith(target);
+          const active =
+            href === "" ? pathname === base : pathname.startsWith(target) || (also !== null && pathname.startsWith(`${base}${also}`));
           return (
             <li key={label}>
               <Link

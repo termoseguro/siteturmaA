@@ -10,11 +10,22 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { reportClassified } from "@/server/actions/classifieds";
+import { reportPost } from "@/server/actions/mural";
 
-/** "Denunciar anúncio": abre um campo curto de motivo. Com 3 denúncias o anúncio sai do ar. */
-export function ReportForm({ id }: { id: string }) {
-  const [open, setOpen] = useState(false);
-  const [state, action, pending] = useIdempotentAction(reportClassified);
+/** "Denunciar": abre um campo curto de motivo. Com 3 denúncias o anúncio/post sai do ar. */
+export function ReportForm({
+  id,
+  kind = "classified",
+  startOpen = false,
+  onCancel,
+}: {
+  id: string;
+  kind?: "classified" | "post";
+  startOpen?: boolean;
+  onCancel?: () => void;
+}) {
+  const [open, setOpen] = useState(startOpen);
+  const [state, action, pending] = useIdempotentAction(kind === "post" ? reportPost : reportClassified);
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -27,7 +38,7 @@ export function ReportForm({ id }: { id: string }) {
   if (!open) {
     return (
       <Button variant="ghost" size="sm" className="text-muted-foreground self-center" onClick={() => setOpen(true)}>
-        <Flag aria-hidden /> Denunciar anúncio
+        <Flag aria-hidden /> {kind === "post" ? "Denunciar post" : "Denunciar anúncio"}
       </Button>
     );
   }
@@ -35,15 +46,22 @@ export function ReportForm({ id }: { id: string }) {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-2xl border p-4">
       <input type="hidden" name="id" value={id} />
-      <Field id="reason" label="O que há de errado?" error={state.fieldErrors?.reason}>
-        <Input id="reason" name="reason" maxLength={300} placeholder="Ex.: golpe, item proibido, ofensivo" autoFocus required />
+      <Field id={`reason-${id}`} label="O que há de errado?" error={state.fieldErrors?.reason}>
+        <Input id={`reason-${id}`} name="reason" maxLength={300} placeholder="Ex.: golpe, item proibido, ofensivo" autoFocus required />
       </Field>
       <FormMessage state={state} />
       <div className="flex gap-2">
         <SubmitButton pending={pending} variant="destructive" pendingText="Enviando…">
           Enviar denúncia
         </SubmitButton>
-        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            setOpen(false);
+            onCancel?.();
+          }}
+        >
           Cancelar
         </Button>
       </div>
