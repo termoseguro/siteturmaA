@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
       <section aria-labelledby="abrir-album" className="flex flex-col gap-5">
         <div className="flex flex-col gap-1.5">
-          <h2 id="abrir-album" className="font-serif text-2xl text-balance">
+          <h2 id="abrir-album" className="font-display text-2xl text-balance">
             Abra o álbum
           </h2>
           <p className="text-muted-foreground text-sm text-pretty">
@@ -50,7 +50,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
         <div className="flex items-center gap-3" role="presentation">
           <span className="bg-border h-px flex-1" />
-          <span className="text-muted-foreground font-serif text-sm italic">ou receba um código no e-mail</span>
+          <span className="text-muted-foreground font-display text-sm italic">ou receba um código no e-mail</span>
           <span className="bg-border h-px flex-1" />
         </div>
 

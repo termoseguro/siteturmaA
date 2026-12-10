@@ -2,49 +2,24 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-const TILT = {
-  none: "",
-  left: "-rotate-[0.6deg]",
-  right: "rotate-[0.5deg]",
-} as const;
-
 /**
- * Recorte de papel: superfície com sombra quente, opcionalmente com um
- * pedaço de fita adesiva no topo (`tape`) e levemente torta (`tilt`).
- * A inclinação some ao passar o dedo/mouse (transição, interrompível).
+ * @deprecated Resquício do tema "anuário". Hoje é só uma superfície padrão
+ * (igual a `surface`): `tape` e `tilt` são ignorados. Em código novo use
+ * `Card` (src/components/ui/card.tsx) ou a utility `surface`.
  */
 export function PaperCard({
   className,
-  tape = false,
-  tilt = "none",
-  children,
+  tape: _tape,
+  tilt: _tilt,
   ...props
-}: React.ComponentProps<"div"> & { tape?: boolean; tilt?: keyof typeof TILT }) {
-  return (
-    <div
-      data-slot="paper-card"
-      className={cn(
-        "paper squircle relative rounded-2xl transition-transform duration-300 ease-(--ease-out-soft) hover:rotate-0",
-        TILT[tilt],
-        className,
-      )}
-      {...props}
-    >
-      {tape ? <Tape /> : null}
-      {children}
-    </div>
-  );
+}: React.ComponentProps<"div"> & { tape?: boolean; tilt?: "none" | "left" | "right" }) {
+  void _tape;
+  void _tilt;
+  return <div data-slot="paper-card" className={cn("surface squircle relative rounded-2xl", className)} {...props} />;
 }
 
-/** Pedaço de fita adesiva translúcida (decorativo). */
-export function Tape({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "pointer-events-none absolute -top-2.5 left-1/2 h-5 w-16 -translate-x-1/2 -rotate-2 rounded-[2px] bg-(--tape) shadow-[0_1px_1px_oklch(0.3_0.03_70/10%)]",
-        className,
-      )}
-    />
-  );
+/** @deprecated Não desenha mais nada (fita adesiva saiu da identidade). Pode remover o uso. */
+export function Tape(_props: { className?: string }) {
+  void _props;
+  return null;
 }

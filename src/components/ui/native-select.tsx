@@ -12,10 +12,10 @@ function NativeSelect({ className, ...props }: React.ComponentProps<"select">) {
     <select
       data-slot="native-select"
       className={cn(
-        "squircle border-input bg-card flex h-11 w-full appearance-none rounded-xl border pr-10 pl-3.5 text-base shadow-[inset_0_1px_2px_oklch(0.35_0.04_70/6%)] transition-[border-color,box-shadow] outline-none md:text-sm",
+        "squircle border-input bg-card flex h-11 w-full appearance-none rounded-xl border pr-10 pl-3.5 text-base transition-[border-color,box-shadow] outline-none md:text-sm",
         CHEVRON,
         "disabled:cursor-not-allowed disabled:opacity-50",
-        "focus-visible:border-ring focus-visible:ring-ring/25 focus-visible:ring-[3px] aria-invalid:border-destructive",
+        "focus-visible:border-ring focus-visible:ring-ring/20 focus-visible:ring-[3px] aria-invalid:border-destructive",
         className,
       )}
       {...props}

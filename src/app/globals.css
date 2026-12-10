@@ -1,12 +1,16 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
-
 /*
- * Identidade "Anuário da turma": papel quente, tinta escura, verde-turma
- * e um toque de mostarda (use com parcimônia: destaque, marca-texto, selo).
+ * Identidade "app da turma": base limpa de app moderno, uma cor de marca
+ * violeta vibrante (gradiente para rosa/coral nos destaques) e modo escuro
+ * profundo que segue o sistema (prefers-color-scheme).
+ * Regras de uso: docs/design.md.
  */
+
+/* `dark:` do Tailwind segue o sistema, igual aos tokens abaixo. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -22,99 +26,120 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  /* Coral: segunda cor da marca. Raro e intencional ("novo", "hoje", contadores). */
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
-  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
-  --font-hand: var(--font-caveat), "Segoe Print", "Bradley Hand", cursive;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Títulos usam a mesma família (pesos 700-800). Mantido para compatibilidade de classe. */
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  /* Cantos contínuos: raios generosos e sempre derivados de --radius. */
-  --radius-sm: calc(var(--radius) - 6px);
-  --radius-md: calc(var(--radius) - 3px);
+  /* Cantos contínuos: raios generosos, sempre derivados de --radius. */
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 14px);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 6px);
+  --radius-3xl: calc(var(--radius) + 12px);
 
-  /* Sombra de papel: uma borda de luz em cima e uma sombra curta e quente. */
-  --shadow-paper: var(--paper-shadow);
-  --shadow-paper-lg: var(--paper-shadow-lg);
+  --shadow-card: var(--elev-1);
+  --shadow-elevated: var(--elev-2);
+  --shadow-glow: var(--elev-glow);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 :root {
-  --radius: 0.875rem;
+  color-scheme: light dark;
+  --radius: 1rem;
 
-  /* Papel creme e tinta azul-escura */
-  --background: oklch(0.975 0.012 85);
-  --foreground: oklch(0.23 0.03 260);
-  --card: oklch(0.99 0.007 85);
-  --card-foreground: oklch(0.23 0.03 260);
-  --popover: oklch(0.99 0.007 85);
-  --popover-foreground: oklch(0.23 0.03 260);
+  /* Claro: quase branco frio, tinta azul-violeta escura */
+  --background: oklch(0.982 0.005 285);
+  --foreground: oklch(0.21 0.03 285);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.03 285);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.03 285);
 
-  /* Verde "turma": troque aqui para mudar a cor principal do portal */
-  --primary: oklch(0.42 0.09 165);
-  --primary-foreground: oklch(0.985 0.01 85);
-  --secondary: oklch(0.93 0.03 160);
-  --secondary-foreground: oklch(0.3 0.06 165);
-  --muted: oklch(0.945 0.016 82);
-  --muted-foreground: oklch(0.47 0.025 260);
-  /* accent = fundo de hover (papel um pouco mais escuro), não a mostarda */
-  --accent: oklch(0.935 0.02 82);
-  --accent-foreground: oklch(0.23 0.03 260);
-  /* Mostarda/dourado: selos, marca-texto e o número do destaque */
-  --highlight: oklch(0.8 0.13 80);
-  --highlight-foreground: oklch(0.25 0.04 70);
-  --destructive: oklch(0.52 0.18 30);
-  --border: oklch(0.885 0.022 80);
-  --input: oklch(0.86 0.024 80);
-  --ring: oklch(0.42 0.09 165);
+  /* Marca: troque aqui para mudar a cor do portal inteiro */
+  --primary: oklch(0.53 0.23 285);
+  --primary-foreground: oklch(0.99 0.005 285);
+  --secondary: oklch(0.95 0.03 290);
+  --secondary-foreground: oklch(0.42 0.2 285);
+  --muted: oklch(0.955 0.007 285);
+  --muted-foreground: oklch(0.5 0.025 285);
+  /* accent = fundo de hover/pressionado, neutro */
+  --accent: oklch(0.945 0.01 285);
+  --accent-foreground: oklch(0.21 0.03 285);
+  --highlight: oklch(0.7 0.19 15);
+  --highlight-foreground: oklch(0.2 0.05 15);
+  --success: oklch(0.52 0.14 155);
+  --warning: oklch(0.58 0.14 62);
+  --destructive: oklch(0.56 0.22 25);
+  --border: oklch(0.21 0.03 285 / 9%);
+  --input: oklch(0.21 0.03 285 / 14%);
+  --ring: oklch(0.53 0.23 285);
 
-  --paper-shadow: 0 1px 0 0 oklch(1 0 0 / 70%) inset, 0 1px 2px oklch(0.35 0.04 70 / 8%),
-    0 6px 18px -10px oklch(0.35 0.05 70 / 22%);
-  --paper-shadow-lg: 0 1px 0 0 oklch(1 0 0 / 70%) inset, 0 2px 4px oklch(0.35 0.04 70 / 8%),
-    0 18px 40px -18px oklch(0.35 0.05 70 / 35%);
-  --paper-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .38 0 0 0 0 .3 0 0 0 0 .18 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --paper-glow: oklch(0.99 0.02 90 / 70%);
-  --tape: oklch(0.88 0.06 85 / 70%);
+  /* Gradiente da marca: violeta → magenta → coral (heróis e destaques) */
+  --gradient-brand: linear-gradient(135deg, oklch(0.52 0.23 285) 0%, oklch(0.56 0.24 320) 55%, oklch(0.64 0.21 18) 100%);
+  --gradient-brand-soft: linear-gradient(
+    135deg,
+    oklch(0.53 0.23 285 / 12%),
+    oklch(0.56 0.24 320 / 8%) 55%,
+    oklch(0.64 0.21 18 / 10%)
+  );
+
+  --elev-1: 0 1px 2px oklch(0.25 0.04 285 / 5%), 0 6px 20px -10px oklch(0.25 0.04 285 / 14%);
+  --elev-2: 0 2px 6px oklch(0.25 0.04 285 / 6%), 0 24px 48px -20px oklch(0.25 0.04 285 / 28%);
+  --elev-glow: 0 14px 34px -14px oklch(0.53 0.23 300 / 60%);
 }
 
-/* Papel noturno: azul-tinta profundo, letras em creme. */
-.dark {
-  --background: oklch(0.19 0.022 255);
-  --foreground: oklch(0.93 0.015 85);
-  --card: oklch(0.225 0.024 255);
-  --card-foreground: oklch(0.93 0.015 85);
-  --popover: oklch(0.24 0.024 255);
-  --popover-foreground: oklch(0.93 0.015 85);
-  --primary: oklch(0.76 0.1 165);
-  --primary-foreground: oklch(0.2 0.03 200);
-  --secondary: oklch(0.3 0.04 170);
-  --secondary-foreground: oklch(0.92 0.03 165);
-  --muted: oklch(0.26 0.022 255);
-  --muted-foreground: oklch(0.74 0.02 85);
-  --accent: oklch(0.28 0.025 255);
-  --accent-foreground: oklch(0.93 0.015 85);
-  --highlight: oklch(0.8 0.13 80);
-  --highlight-foreground: oklch(0.24 0.04 70);
-  --destructive: oklch(0.7 0.16 30);
-  --border: oklch(0.93 0.015 85 / 13%);
-  --input: oklch(0.93 0.015 85 / 18%);
-  --ring: oklch(0.76 0.1 165);
+/* Escuro: azul-violeta profundo (não cinza chapado), superfícies em camadas. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.155 0.026 282);
+    --foreground: oklch(0.965 0.006 285);
+    --card: oklch(0.2 0.028 282);
+    --card-foreground: oklch(0.965 0.006 285);
+    --popover: oklch(0.235 0.03 282);
+    --popover-foreground: oklch(0.965 0.006 285);
 
-  --paper-shadow: 0 1px 0 0 oklch(1 0 0 / 5%) inset, 0 8px 22px -12px oklch(0 0 0 / 60%);
-  --paper-shadow-lg: 0 1px 0 0 oklch(1 0 0 / 6%) inset, 0 20px 44px -18px oklch(0 0 0 / 70%);
-  --paper-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .88 0 0 0 0 .8 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --paper-glow: oklch(0.3 0.04 255 / 50%);
-  --tape: oklch(0.8 0.08 85 / 35%);
+    --primary: oklch(0.72 0.18 290);
+    --primary-foreground: oklch(0.17 0.04 285);
+    --secondary: oklch(0.28 0.06 288);
+    --secondary-foreground: oklch(0.88 0.08 288);
+    --muted: oklch(0.235 0.02 282);
+    --muted-foreground: oklch(0.72 0.02 285);
+    --accent: oklch(0.26 0.022 282);
+    --accent-foreground: oklch(0.965 0.006 285);
+    --highlight: oklch(0.76 0.16 15);
+    --highlight-foreground: oklch(0.2 0.05 15);
+    --success: oklch(0.78 0.15 155);
+    --warning: oklch(0.83 0.14 78);
+    --destructive: oklch(0.71 0.19 22);
+    --border: oklch(1 0 0 / 9%);
+    --input: oklch(1 0 0 / 14%);
+    --ring: oklch(0.72 0.18 290);
+
+    --gradient-brand: linear-gradient(135deg, oklch(0.48 0.22 285) 0%, oklch(0.5 0.22 320) 55%, oklch(0.58 0.2 18) 100%);
+    --gradient-brand-soft: linear-gradient(
+      135deg,
+      oklch(0.72 0.17 288 / 14%),
+      oklch(0.6 0.22 320 / 9%) 55%,
+      oklch(0.7 0.19 18 / 10%)
+    );
+
+    --elev-1: 0 1px 0 oklch(1 0 0 / 4%) inset, 0 8px 24px -14px oklch(0 0 0 / 70%);
+    --elev-2: 0 1px 0 oklch(1 0 0 / 6%) inset, 0 28px 56px -22px oklch(0 0 0 / 80%);
+    --elev-glow: 0 16px 40px -16px oklch(0.55 0.24 300 / 55%);
+  }
 }
 
 @layer base {
@@ -130,25 +155,17 @@
 
   body {
     @apply bg-background text-foreground;
-    /* Textura de papel: ruído leve + uma luz quente no topo. */
-    background-image:
-      radial-gradient(120% 60% at 50% -10%, var(--paper-glow), transparent 70%), var(--paper-noise);
-    background-size:
-      100% 100%,
-      180px 180px;
-    background-repeat: no-repeat, repeat;
-    font-feature-settings: "ss01";
     text-rendering: optimizeLegibility;
   }
 
-  /* Títulos editoriais: Fraunces com tamanho óptico e quebra equilibrada. */
+  /* Títulos: Jakarta pesada, tracking levemente negativo, quebra equilibrada. */
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    font-optical-sizing: auto;
+    font-weight: 700;
     text-wrap: balance;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.022em;
   }
 
   p {
@@ -162,8 +179,7 @@
   }
 
   ::selection {
-    background: color-mix(in oklch, var(--highlight) 55%, transparent);
-    color: var(--foreground);
+    background: color-mix(in oklch, var(--primary) 28%, transparent);
   }
 }
 
@@ -174,40 +190,45 @@
   }
 }
 
-/* Superfície de papel reutilizável (cartões, recortes, notas). */
-@utility paper {
+/* Superfície padrão (cartões, listas agrupadas, painéis). */
+@utility surface {
   background-color: var(--card);
   color: var(--card-foreground);
-  box-shadow: var(--paper-shadow);
+  box-shadow: var(--elev-1);
   border: 1px solid var(--border);
 }
 
-/* Marca-texto mostarda atrás de uma palavra. */
-@utility highlighter {
-  background-image: linear-gradient(
-    100deg,
-    transparent 0.2em,
-    color-mix(in oklch, var(--highlight) 55%, transparent) 0.3em,
-    color-mix(in oklch, var(--highlight) 45%, transparent) calc(100% - 0.3em),
-    transparent calc(100% - 0.15em)
-  );
-  background-size: 100% 0.5em;
-  background-position: 0 88%;
-  background-repeat: no-repeat;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  padding-inline: 0.12em;
+/* Vidro fosco para barras fixas (header, bottom nav, menus). */
+@utility glass {
+  background-color: color-mix(in oklch, var(--background) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
 }
 
-/* Pauta de caderno (linhas finas) para fundos de seção. */
-@utility ruled {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent calc(1.75rem - 1px),
-    color-mix(in oklch, var(--border) 70%, transparent) calc(1.75rem - 1px),
-    color-mix(in oklch, var(--border) 70%, transparent) 1.75rem
-  );
+/* Fundo em gradiente da marca (heróis). Texto por cima: branco. */
+@utility bg-brand {
+  background-image: var(--gradient-brand);
+}
+@utility bg-brand-soft {
+  background-image: var(--gradient-brand-soft);
+}
+
+/* Texto em gradiente da marca (só títulos grandes, com moderação). */
+@utility text-brand {
+  background-image: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Toque com resposta física: encolhe um pouco ao pressionar (transição, interrompível). */
+@utility pressable {
+  transition-property: transform, background-color, box-shadow, opacity;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out-soft);
+  &:active {
+    transform: scale(0.97);
+  }
 }
 
 /* Safe areas (iPhone com notch / barra de gestos). Requer viewport-fit=cover. */
@@ -220,6 +241,26 @@
 @utility px-safe {
   padding-left: max(1rem, env(safe-area-inset-left));
   padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+/* ------------------------------------------------------------------ */
+/* Header que "solidifica" ao rolar (CSS scroll-driven, sem JS).        */
+/* Sem suporte: o header fica sempre em vidro fosco.                    */
+/* ------------------------------------------------------------------ */
+@supports (animation-timeline: scroll()) {
+  .app-header {
+    animation: header-solidify linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 56px;
+  }
+}
+@keyframes header-solidify {
+  from {
+    background-color: transparent;
+    border-bottom-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* ------------------------------------------------------------------ */

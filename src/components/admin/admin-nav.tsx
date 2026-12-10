@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarRange, Home, Ticket, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, CalendarRange, Home, Link2, Megaphone, Ticket, Users, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 const tabs: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin", label: "Visão geral", icon: Home },
   { href: "/admin/alunos", label: "Alunos", icon: Users },
+  { href: "/admin/avisos", label: "Avisos", icon: Megaphone },
+  { href: "/admin/calendario", label: "Calendário", icon: CalendarDays },
+  { href: "/admin/links", label: "Links", icon: Link2 },
   { href: "/admin/convites", label: "Convites", icon: Ticket },
   { href: "/admin/semestres", label: "Semestres e grupos", icon: CalendarRange },
 ];

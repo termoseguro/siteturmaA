@@ -2,29 +2,26 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Cartão de papel: fundo creme claro, borda suave e sombra quente. */
+/** Cartão padrão: superfície branca (claro) ou elevada (escuro), cantos generosos, sombra suave. */
 function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card"
-      className={cn(
-        "bg-card text-card-foreground shadow-paper squircle flex flex-col gap-4 rounded-2xl border py-5",
-        className,
-      )}
+      className={cn("surface squircle flex flex-col gap-4 rounded-2xl py-5", className)}
       {...props}
     />
   );
 }
 
 function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-header" className={cn("flex flex-col gap-1.5 px-5", className)} {...props} />;
+  return <div data-slot="card-header" className={cn("flex flex-col gap-1 px-5", className)} {...props} />;
 }
 
 function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-title"
-      className={cn("font-display text-lg leading-tight font-semibold tracking-tight text-balance", className)}
+      className={cn("text-[1.05rem] leading-tight font-bold tracking-[-0.015em] text-balance", className)}
       {...props}
     />
   );

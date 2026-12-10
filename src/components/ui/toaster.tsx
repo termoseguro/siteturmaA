@@ -17,7 +17,12 @@ export function Toaster() {
     <section
       aria-label="Notificações"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-end"
+      className={cn(
+        // Celular: no topo, como notificação do sistema (não briga com a bottom nav).
+        "pointer-events-none fixed inset-x-0 top-0 z-[60] flex flex-col items-center gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]",
+        // Telas maiores: canto inferior direito.
+        "sm:top-auto sm:bottom-0 sm:items-end sm:p-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))]",
+      )}
     >
       {/* Barra de tempo: keyframes locais para não depender do CSS global. */}
       <style>{`@keyframes toast-countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}`}</style>
@@ -59,18 +64,26 @@ function ToastItem({ toast }: { toast: Toast }) {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
       className={cn(
-        "bg-foreground text-background pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-lg shadow-lg",
-        "animate-in fade-in slide-in-from-bottom-2 duration-200",
+        "glass text-popover-foreground shadow-elevated pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-2xl border",
+        "animate-in fade-in zoom-in-95 slide-in-from-top-3 sm:slide-in-from-bottom-3 duration-300 ease-(--ease-out-soft) motion-reduce:animate-none",
       )}
     >
-      <div className="flex items-start gap-3 py-3 pr-2 pl-4">
-        <Icon
-          className={cn("mt-0.5 size-4 shrink-0", toast.variant === "error" ? "text-destructive" : "opacity-70")}
-          aria-hidden
-        />
+      <div className="flex items-start gap-3 py-3 pr-2 pl-3.5">
+        <span
+          className={cn(
+            "grid size-7 shrink-0 place-items-center rounded-full",
+            toast.variant === "error"
+              ? "bg-destructive/14 text-destructive"
+              : toast.variant === "success"
+                ? "bg-success/14 text-success"
+                : "bg-primary/12 text-primary",
+          )}
+        >
+          <Icon className="size-4" aria-hidden />
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{toast.title}</p>
-          {toast.description ? <p className="mt-0.5 text-xs opacity-75">{toast.description}</p> : null}
+          <p className="pt-1 text-sm font-semibold">{toast.title}</p>
+          {toast.description ? <p className="text-muted-foreground mt-0.5 text-xs">{toast.description}</p> : null}
         </div>
         {toast.action ? (
           <button
@@ -79,7 +92,7 @@ function ToastItem({ toast }: { toast: Toast }) {
               toast.action?.onClick();
               dismissToast(toast.id);
             }}
-            className="hover:bg-background/15 focus-visible:ring-background/50 -my-1 shrink-0 rounded-md px-2.5 py-1.5 text-sm font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-2"
+            className="text-primary hover:bg-primary/10 focus-visible:ring-ring/40 shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-semibold outline-none focus-visible:ring-2"
           >
             {toast.action.label}
           </button>
@@ -87,7 +100,7 @@ function ToastItem({ toast }: { toast: Toast }) {
         <button
           type="button"
           onClick={() => dismissToast(toast.id)}
-          className="hover:bg-background/15 -my-1 shrink-0 rounded-md p-1.5 opacity-70 hover:opacity-100"
+          className="text-muted-foreground hover:bg-accent hover:text-foreground grid size-8 shrink-0 place-items-center rounded-full transition-colors"
           aria-label="Fechar notificação"
         >
           <X className="size-4" aria-hidden />
@@ -96,7 +109,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       {toast.duration ? (
         <div
           aria-hidden
-          className="bg-background/40 absolute inset-x-0 bottom-0 h-0.5 origin-left"
+          className="bg-primary/40 absolute inset-x-0 bottom-0 h-0.5 origin-left"
           style={{
             animation: `toast-countdown ${toast.duration}ms linear forwards`,
             animationPlayState: paused ? "paused" : "running",

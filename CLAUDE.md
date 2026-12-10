@@ -13,3 +13,5 @@
 - Schema muda só por nova migration em `supabase/migrations/`; depois regenerar `src/types/database.ts`.
 - Cache Components está desligado de propósito (ver `next.config.ts`).
 - Antes de entregar: `npm run lint`, `npm run typecheck` e `npm run build`.
+
+- Design: antes de mexer em UI, siga as skills `.claude/skills/impeccable` e `.claude/skills/hallmark` e o `docs/design.md`.

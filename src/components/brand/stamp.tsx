@@ -3,31 +3,31 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Etiqueta de status em pílula suave (fundo tingido + texto colorido).
+ * Nome mantido por compatibilidade com o tema antigo; `tilt` é ignorado.
+ * Em código novo, prefira <Badge> (src/components/ui/badge.tsx).
+ * Ex.: <Stamp tone="destructive">Urgente</Stamp>
+ */
 const stampVariants = cva(
-  "inline-flex w-fit shrink-0 items-center gap-1 rounded-md border-[1.5px] px-1.5 py-0.5 font-sans text-[0.68rem] leading-none font-bold tracking-[0.12em] whitespace-nowrap uppercase [&>svg]:size-3",
+  "inline-flex w-fit shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.72rem] leading-5 font-semibold whitespace-nowrap [&>svg]:size-3",
   {
     variants: {
       tone: {
-        primary: "border-primary/70 text-primary",
-        destructive: "border-destructive/75 text-destructive",
-        highlight: "border-highlight-foreground/40 bg-highlight/70 text-highlight-foreground",
-        ink: "border-foreground/45 text-foreground/80",
-        muted: "border-muted-foreground/45 text-muted-foreground",
+        primary: "bg-primary/12 text-primary",
+        destructive: "bg-destructive/12 text-destructive",
+        highlight: "bg-highlight/18 text-highlight-foreground dark:text-highlight",
+        ink: "bg-foreground/8 text-foreground/85",
+        muted: "bg-muted text-muted-foreground",
+        success: "bg-success/12 text-success",
+        warning: "bg-warning/14 text-warning",
       },
-      tilt: {
-        none: "",
-        left: "-rotate-3",
-        right: "rotate-2",
-      },
+      tilt: { none: "", left: "", right: "" },
     },
     defaultVariants: { tone: "primary", tilt: "none" },
   },
 );
 
-/**
- * Carimbo: rótulo em caixa alta com borda de tinta, levemente torto se quiser.
- * Ex.: <Stamp tone="destructive" tilt="left">Urgente</Stamp>
- */
 export function Stamp({
   className,
   tone,

@@ -54,7 +54,7 @@ export default async function AlunosPage({ searchParams }: PageProps<"/admin/alu
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <h1 className="font-serif text-2xl font-semibold tracking-tight">{heading.title}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">{heading.title}</h1>
         <p className="text-muted-foreground text-sm">{heading.lead}</p>
       </header>
 

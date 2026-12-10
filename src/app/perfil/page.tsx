@@ -58,7 +58,7 @@ export default async function PerfilPage() {
       </Link>
 
       {/* Uma página do anuário */}
-      <article className="paper relative overflow-hidden rounded-sm px-6 pt-6 pb-8">
+      <article className="surface relative overflow-hidden rounded-sm px-6 pt-6 pb-8">
         <p className="text-muted-foreground flex items-center justify-between text-[0.7rem] font-medium tracking-[0.24em] uppercase">
           <span>Anuário</span>
           <span>{publicEnv.NEXT_PUBLIC_APP_NAME}</span>
@@ -78,7 +78,7 @@ export default async function PerfilPage() {
           <Tape className="z-10" />
         </div>
 
-        <h1 className="mt-8 text-center font-serif text-3xl leading-tight text-balance">{profile.full_name}</h1>
+        <h1 className="mt-8 text-center font-display text-3xl leading-tight text-balance">{profile.full_name}</h1>
 
         {profile.role !== "student" || profile.is_tutor ? (
           <div className="mt-3 flex flex-wrap justify-center gap-2">
@@ -92,14 +92,14 @@ export default async function PerfilPage() {
             {facts.map((f) => (
               <div key={f.label} className="flex flex-col gap-0.5">
                 <dt className="text-muted-foreground text-xs">{f.label}</dt>
-                <dd className="font-serif text-lg leading-snug first-letter:uppercase">{f.value}</dd>
+                <dd className="font-display text-lg leading-snug first-letter:uppercase">{f.value}</dd>
               </div>
             ))}
           </dl>
         ) : null}
 
         <section aria-labelledby="contato" className="mt-8 border-t border-dashed pt-6">
-          <h2 id="contato" className="flex items-center gap-2 font-serif text-lg">
+          <h2 id="contato" className="flex items-center gap-2 font-display text-lg">
             Seu contato
             {profile.hide_contact ? (
               <Stamp tone="muted" className="ml-auto">

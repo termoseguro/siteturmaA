@@ -36,7 +36,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             <p className="text-muted-foreground truncate text-[11px] font-medium tracking-[0.14em] uppercase">
               {semester ? semester.label : "Sem semestre ativo"}
             </p>
-            <p className="truncate font-serif text-xl leading-tight font-semibold">
+            <p className="truncate font-display text-xl leading-tight font-semibold">
               Sala do delegado
               <span className="text-muted-foreground hidden font-sans text-sm font-normal sm:inline">
                 {" "}

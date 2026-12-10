@@ -55,7 +55,7 @@ export default async function AguardandoPage() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <h1 className="font-serif text-3xl leading-tight text-balance">
+        <h1 className="font-display text-3xl leading-tight text-balance">
           {rejected ? "Sua página ficou de fora, por enquanto" : "Sua página está sendo colada no álbum"}
         </h1>
         <p className="text-muted-foreground text-pretty">

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, House, Megaphone, Menu, Users } from "lucide-react";
+import { CalendarDays, House, LayoutGrid, Megaphone, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -11,12 +11,12 @@ const items = [
   { href: "/avisos", label: "Avisos", icon: Megaphone },
   { href: "/carometro", label: "Turma", icon: Users },
   { href: "/calendario", label: "Agenda", icon: CalendarDays },
-  { href: "/utilidades", label: "Mais", icon: Menu },
+  { href: "/utilidades", label: "Mais", icon: LayoutGrid },
 ] as const;
 
 /**
- * Navegação inferior, pensada para o polegar no celular.
- * Alvos de 56px de altura (≥ 44px), respeita a barra de gestos (safe area)
+ * Tab bar estilo iOS: vidro fosco, ícone + rótulo, item ativo na cor da marca.
+ * Alvos de 52px (≥ 44px), respeita a barra de gestos (safe area)
  * e fica parada durante as transições de página (view-transition-name).
  */
 export function BottomNav({ semesterCode }: { semesterCode: string }) {
@@ -27,9 +27,9 @@ export function BottomNav({ semesterCode }: { semesterCode: string }) {
     <nav
       aria-label="Navegação principal"
       style={{ viewTransitionName: "bottom-nav" }}
-      className="bg-background/90 supports-backdrop-filter:bg-background/75 fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-md backdrop-saturate-150 pb-safe px-safe"
+      className="glass fixed inset-x-0 bottom-0 z-40 border-t pb-safe px-safe"
     >
-      <ul className="mx-auto grid max-w-2xl grid-cols-5 gap-1 py-1.5">
+      <ul className="mx-auto grid max-w-2xl grid-cols-5">
         {items.map(({ href, label, icon: Icon }) => {
           const target = `${base}${href}`;
           const active = href === "" ? pathname === base : pathname.startsWith(target);
@@ -39,20 +39,23 @@ export function BottomNav({ semesterCode }: { semesterCode: string }) {
                 href={target}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[0.7rem] font-medium transition-colors duration-200",
-                  "focus-visible:ring-ring/40 outline-none focus-visible:ring-[3px]",
-                  active ? "text-primary" : "text-muted-foreground hover:text-foreground active:text-foreground",
+                  "group flex min-h-13 flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-[0.68rem] font-semibold tracking-[-0.005em] transition-colors duration-200",
+                  "focus-visible:ring-ring/40 rounded-xl outline-none focus-visible:ring-[3px]",
+                  active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <span
-                  className={cn(
-                    "squircle grid h-8 w-14 place-items-center rounded-full transition-[background-color,transform] duration-300 ease-(--ease-out-soft) group-active:scale-90",
-                    active ? "bg-secondary" : "group-hover:bg-accent",
-                  )}
-                >
-                  <Icon className="size-5" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+                <span className="relative grid h-7 w-12 place-items-center transition-transform duration-200 ease-(--ease-out-soft) group-active:scale-88">
+                  {/* Brilho atrás do ícone ativo (sutil, na cor da marca). */}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "bg-primary/14 absolute inset-0 rounded-full transition-[opacity,transform] duration-300 ease-(--ease-out-soft)",
+                      active ? "scale-100 opacity-100" : "scale-75 opacity-0",
+                    )}
+                  />
+                  <Icon className="relative size-[1.35rem]" strokeWidth={active ? 2.4 : 1.9} aria-hidden />
                 </span>
-                <span className={cn(active && "font-semibold")}>{label}</span>
+                <span>{label}</span>
               </Link>
             </li>
           );

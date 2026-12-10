@@ -10,8 +10,7 @@ export default function NotFound() {
       <PaperCard tape tilt="right" className="flex w-full flex-col items-center gap-3 px-6 pt-10 pb-8">
         <p
           data-numeric
-          className="font-display text-primary text-8xl leading-none font-semibold tracking-tight"
-          style={{ fontVariationSettings: '"opsz" 144, "SOFT" 100' }}
+          className="text-brand text-8xl leading-none font-extrabold tracking-[-0.05em]"
         >
           404
         </p>

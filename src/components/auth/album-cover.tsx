@@ -20,8 +20,8 @@ export function AlbumCover({
   return (
     <div className={cn("relative mr-3", className)}>
       {/* Páginas do álbum aparecendo pela borda */}
-      <div aria-hidden className="paper absolute inset-y-3 -right-3 left-6 rounded-r-2xl" />
-      <div aria-hidden className="paper absolute inset-y-1.5 -right-1.5 left-3 rounded-r-2xl" />
+      <div aria-hidden className="surface absolute inset-y-3 -right-3 left-6 rounded-r-2xl" />
+      <div aria-hidden className="surface absolute inset-y-1.5 -right-1.5 left-3 rounded-r-2xl" />
 
       <div
         className={cn(
@@ -44,10 +44,10 @@ export function AlbumCover({
 
         <div className="relative pl-2">
           <p className="text-[0.7rem] font-medium tracking-[0.32em] uppercase opacity-80">Álbum da turma</p>
-          <h1 className={cn("font-serif leading-[0.95] text-balance", compact ? "mt-3 text-4xl" : "mt-8 text-6xl")}>{name}</h1>
+          <h1 className={cn("font-display leading-[0.95] text-balance", compact ? "mt-3 text-4xl" : "mt-8 text-6xl")}>{name}</h1>
           <div className="mt-4 flex items-center gap-3">
             <span aria-hidden className="h-0.5 w-10 rounded-full bg-highlight" />
-            <p className="font-serif text-lg italic opacity-90">
+            <p className="font-display text-lg italic opacity-90">
               desde <span className="tabular-nums not-italic">{since}</span>
             </p>
           </div>
@@ -77,7 +77,7 @@ function Seal({ top, bottom, className }: { top: string; bottom: string; classNa
     >
       <span className="text-[0.6rem] font-semibold tracking-[0.2em] uppercase">{top}</span>
       <span className="my-1 h-px w-10 bg-current opacity-60" />
-      <span className="font-serif text-sm italic">{bottom}</span>
+      <span className="font-display text-sm italic">{bottom}</span>
     </span>
   );
 }

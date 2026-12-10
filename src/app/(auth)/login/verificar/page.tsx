@@ -28,10 +28,10 @@ export default async function VerifyPage({ searchParams }: PageProps<"/login/ver
 
       <div className="flex flex-1 flex-col gap-8 sm:flex-none">
         {/* Bilhete colado na página */}
-        <div className="paper relative rotate-[-1deg] rounded-sm px-6 pt-8 pb-6">
+        <div className="surface relative rotate-[-1deg] rounded-sm px-6 pt-8 pb-6">
           <Tape className="left-14 -rotate-6" />
           <Stamp className="absolute top-4 right-4 rotate-6">Correio da turma</Stamp>
-          <h1 className="mt-4 font-serif text-3xl leading-tight text-balance">Confira seu e-mail</h1>
+          <h1 className="mt-4 font-display text-3xl leading-tight text-balance">Confira seu e-mail</h1>
           <p className="text-muted-foreground mt-2 text-sm text-pretty">
             Mandamos um código de 6 números
             {email ? (

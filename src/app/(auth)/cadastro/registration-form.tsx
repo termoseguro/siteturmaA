@@ -273,14 +273,14 @@ function Section({
   return (
     <section
       aria-labelledby={headingId}
-      className={cn("flex scroll-mt-24 flex-col gap-5", !plain && "paper squircle rounded-2xl p-5")}
+      className={cn("flex scroll-mt-24 flex-col gap-5", !plain && "surface squircle rounded-2xl p-5")}
     >
       <header className="flex items-start gap-3">
-        <span aria-hidden className="text-primary/60 pt-0.5 font-serif text-2xl leading-none tabular-nums">
+        <span aria-hidden className="text-primary/60 pt-0.5 font-display text-2xl leading-none tabular-nums">
           {n}
         </span>
         <div className="flex flex-1 flex-col gap-1">
-          <h2 id={headingId} className="font-serif text-xl leading-tight text-balance">
+          <h2 id={headingId} className="font-display text-xl leading-tight text-balance">
             {title}
           </h2>
           <p className="text-muted-foreground text-sm text-pretty">{description}</p>

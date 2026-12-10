@@ -1,15 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
+import { UsersRound } from "lucide-react";
 
 import { FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Tape } from "@/components/brand/paper-card";
 import { NativeSelect } from "@/components/ui/native-select";
 import { initialActionState } from "@/lib/forms";
 import { choosePracticalGroup } from "@/server/actions/onboarding";
 
-/** Aparece na home quando os grupos práticos já existem e o aluno ainda não escolheu o seu. Visual de bilhete colado. */
+/** Aparece na home quando os grupos práticos já existem e o aluno ainda não escolheu o seu. Cartão de ação em destaque suave. */
 export function CompleteProfileCard({ groups }: { groups: { id: string; name: string }[] }) {
   const [state, action] = useActionState(choosePracticalGroup, initialActionState);
   const error = state.fieldErrors?.practical_group_id;
@@ -17,15 +17,21 @@ export function CompleteProfileCard({ groups }: { groups: { id: string; name: st
   return (
     <section
       aria-labelledby="grupo-pratico-titulo"
-      className="paper relative mt-3 rounded-sm px-5 pt-6 pb-5"
+      className="surface bg-brand-soft squircle relative rounded-2xl p-5"
     >
-      <Tape className="left-10 -rotate-3" />
-      <h2 id="grupo-pratico-titulo" className="font-serif text-xl leading-tight text-balance">
-        Falta um detalhe na sua página
-      </h2>
-      <p className="text-muted-foreground mt-1 text-sm text-pretty">
-        Os grupos práticos saíram. Escolha o seu para receber os avisos certos.
-      </p>
+      <div className="flex items-start gap-3">
+        <span className="bg-brand squircle grid size-11 shrink-0 place-items-center rounded-xl text-white">
+          <UsersRound className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h2 id="grupo-pratico-titulo" className="text-[1.05rem] leading-tight">
+            Escolha seu grupo prático
+          </h2>
+          <p className="text-muted-foreground mt-1 text-sm text-pretty">
+            Os grupos saíram. Escolha o seu para receber os avisos certos.
+          </p>
+        </div>
+      </div>
       <form action={action} className="mt-4 flex flex-col gap-2 sm:flex-row">
         <NativeSelect
           name="practical_group_id"

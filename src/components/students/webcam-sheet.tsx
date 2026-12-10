@@ -186,7 +186,7 @@ export function WebcamSheet({
           >
             <span aria-hidden className="bg-muted-foreground/30 mx-auto mb-2 block h-1.5 w-10 rounded-full sm:hidden" />
             <div className="flex items-center justify-between gap-2">
-              <p id="webcam-title" className="font-serif text-lg text-balance">
+              <p id="webcam-title" className="font-display text-lg text-balance">
                 Sorria para o álbum
               </p>
               <Button type="button" size="icon" variant="ghost" className="size-11" onClick={close} aria-label="Fechar">

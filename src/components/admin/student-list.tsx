@@ -260,7 +260,7 @@ export function StudentList({
               <Avatar row={row} />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span className="font-serif text-lg leading-tight font-semibold">{row.name}</span>
+                  <span className="font-display text-lg leading-tight font-semibold">{row.name}</span>
                   {row.nickname ? <span className="text-muted-foreground text-sm italic">“{row.nickname}”</span> : null}
                   {row.roleLabel ? <Badge>{row.roleLabel}</Badge> : null}
                 </p>
@@ -356,7 +356,7 @@ function Avatar({ row, size = "md" }: { row: StudentRow; size?: "sm" | "md" }) {
   return (
     <div
       className={cn(
-        "bg-secondary text-secondary-foreground ring-background flex shrink-0 items-center justify-center overflow-hidden rounded-full border font-serif font-semibold ring-2",
+        "bg-secondary text-secondary-foreground ring-background flex shrink-0 items-center justify-center overflow-hidden rounded-full border font-display font-semibold ring-2",
         size === "md" ? "size-14 text-lg" : "size-9 text-sm",
       )}
     >

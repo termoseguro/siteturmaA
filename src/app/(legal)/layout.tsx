@@ -16,10 +16,10 @@ export default function LegalLayout({ children }: LayoutProps<"/">) {
       </Link>
       <article
         className={[
-          "paper rounded-sm px-6 py-8 text-[0.95rem] leading-relaxed sm:px-10",
+          "surface rounded-sm px-6 py-8 text-[0.95rem] leading-relaxed sm:px-10",
           "space-y-4 [&_p]:text-pretty",
-          "[&_h1]:font-serif [&_h1]:text-3xl [&_h1]:leading-tight [&_h1]:text-balance",
-          "[&_h2]:mt-8 [&_h2]:font-serif [&_h2]:text-xl [&_h2]:text-balance",
+          "[&_h1]:font-display [&_h1]:text-3xl [&_h1]:leading-tight [&_h1]:text-balance",
+          "[&_h2]:mt-8 [&_h2]:font-display [&_h2]:text-xl [&_h2]:text-balance",
           "[&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5 [&_li]:marker:text-primary [&_li]:text-pretty",
         ].join(" ")}
       >

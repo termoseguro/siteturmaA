@@ -3,14 +3,14 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Anotação manuscrita (Caveat), só decorativa: "turma de 2027", "não esquece!".
- * Nunca use para conteúdo importante (legibilidade).
+ * @deprecated A fonte manuscrita saiu da identidade. Hoje renderiza um texto
+ * de apoio pequeno na cor da marca. Em código novo, use texto comum.
  */
 export function Handwritten({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="handwritten"
-      className={cn("font-hand text-primary inline-block -rotate-2 text-xl leading-none", className)}
+      className={cn("text-primary inline-block text-sm font-semibold", className)}
       {...props}
     />
   );

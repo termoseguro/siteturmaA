@@ -162,7 +162,7 @@ export default async function AdminHome() {
           <div>
             <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">Nossa turma</p>
             <p className="mt-1 flex items-baseline gap-3">
-              <span className="font-serif text-6xl leading-none font-semibold tabular-nums">{o.approvedCount}</span>
+              <span className="font-display text-6xl leading-none font-semibold tabular-nums">{o.approvedCount}</span>
               <span className="text-muted-foreground text-lg leading-tight">
                 {o.approvedCount === 1 ? "colega aprovado" : "colegas aprovados"}
               </span>
@@ -185,7 +185,7 @@ export default async function AdminHome() {
           <CardHeader className="flex-row items-center justify-between gap-2 px-4">
             <div>
               <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">Na porta da sala</p>
-              <p className="font-serif text-lg font-semibold">
+              <p className="font-display text-lg font-semibold">
                 {pending === 0
                   ? "Nenhum cadastro pendente"
                   : `${pending} ${pending === 1 ? "cadastro esperando" : "cadastros esperando"}`}
@@ -258,7 +258,7 @@ export default async function AdminHome() {
                         isToday ? "bg-primary text-primary-foreground border-primary" : "bg-card",
                       )}
                     >
-                      <span className="font-serif text-lg font-semibold tabular-nums">
+                      <span className="font-display text-lg font-semibold tabular-nums">
                         {String(b.day).padStart(2, "0")}
                       </span>
                       <span className="text-[10px] tracking-wide uppercase opacity-80">{monthName.slice(0, 3)}</span>
@@ -327,7 +327,7 @@ function Section({
       <CardHeader className="flex-row items-start justify-between gap-2">
         <div>
           <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">{eyebrow}</p>
-          <h2 className="mt-0.5 flex items-center gap-2 font-serif text-lg font-semibold [&_svg]:size-4">
+          <h2 className="mt-0.5 flex items-center gap-2 font-display text-lg font-semibold [&_svg]:size-4">
             {title}
             {icon}
           </h2>
@@ -358,7 +358,7 @@ function MiniStat({
         {icon}
         {label}
       </span>
-      <span className={cn("font-serif text-2xl font-semibold tabular-nums", attention && "text-primary")}>{value}</span>
+      <span className={cn("font-display text-2xl font-semibold tabular-nums", attention && "text-primary")}>{value}</span>
     </>
   );
   const cls = "bg-card flex flex-col-reverse gap-0.5 rounded-lg border px-3 py-2";

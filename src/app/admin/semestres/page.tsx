@@ -30,7 +30,7 @@ export default async function SemestresPage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <h1 className="font-serif text-2xl font-semibold tracking-tight">Semestres e grupos</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Semestres e grupos</h1>
         <p className="text-muted-foreground text-sm">
           Cada semestre vira uma página do portal (/1a, /2a…). Os grupos práticos dividem a turma nas aulas de
           laboratório — clique no nome para renomear.
@@ -43,14 +43,14 @@ export default async function SemestresPage() {
             <div className="flex items-start gap-4">
               <span
                 className={cn(
-                  "flex h-14 min-w-14 items-center justify-center rounded-lg border px-2 font-serif text-2xl font-semibold",
+                  "flex h-14 min-w-14 items-center justify-center rounded-lg border px-2 font-display text-2xl font-semibold",
                   s.is_active ? "bg-primary text-primary-foreground border-primary" : "bg-muted",
                 )}
               >
                 {s.code}
               </span>
               <div className="flex flex-col gap-1">
-                <p className="flex flex-wrap items-center gap-2 font-serif text-lg leading-tight font-semibold">
+                <p className="flex flex-wrap items-center gap-2 font-display text-lg leading-tight font-semibold">
                   {s.label}
                   {s.is_active ? <Badge>Ativo</Badge> : null}
                 </p>
@@ -85,7 +85,7 @@ export default async function SemestresPage() {
       <Card id="novo-semestre" className="scroll-mt-32">
         <CardHeader>
           <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">Próxima página</p>
-          <h2 className="font-serif text-lg font-semibold">Novo semestre</h2>
+          <h2 className="font-display text-lg font-semibold">Novo semestre</h2>
         </CardHeader>
         <CardContent>
           <CreateSemesterForm />

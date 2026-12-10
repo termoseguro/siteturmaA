@@ -32,7 +32,7 @@ export default async function ConvitesPage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <h1 className="font-serif text-2xl font-semibold tracking-tight">Convites</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Convites</h1>
         <p className="text-muted-foreground text-sm">
           Quem se cadastra com o código entra direto, sem esperar aprovação. Mande no grupo da turma e revogue
           depois que todos entrarem.
@@ -42,7 +42,7 @@ export default async function ConvitesPage() {
       <Card id="novo-convite" className="scroll-mt-32">
         <CardHeader>
           <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">{semester.label}</p>
-          <h2 className="font-serif text-lg font-semibold">Novo convite</h2>
+          <h2 className="font-display text-lg font-semibold">Novo convite</h2>
         </CardHeader>
         <CardContent>
           <CreateInviteForm semesterId={semester.id} groups={groups ?? []} signupUrl={publicEnv.NEXT_PUBLIC_APP_URL} />

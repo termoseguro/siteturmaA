@@ -24,7 +24,7 @@ export default async function CadastroPage() {
     <main className="mx-auto w-full max-w-lg flex-1 px-5 pt-[max(1.5rem,env(safe-area-inset-top))]">
       <header className="flex flex-col gap-3 pb-2">
         <Stamp tilt="left">{semester ? `Anuário · ${semester.label}` : "Anuário da turma"}</Stamp>
-        <h1 className="font-serif text-4xl leading-[1.05] text-balance">
+        <h1 className="font-display text-4xl leading-[1.05] text-balance">
           {firstName ? `${firstName}, monte sua página no álbum` : "Monte sua página no álbum"}
         </h1>
         <p className="text-muted-foreground text-pretty">
