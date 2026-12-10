@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarClock, ClipboardCheck, ClipboardList, Gift, HandCoins, Link2, MessageSquareText, Package, Plus, ShoppingBag } from "lucide-react";
+import { CalendarClock, ClipboardCheck, ClipboardList, Gift, HandCoins, Heart, Link2, MessageSquareText, Package, Plus, ShoppingBag } from "lucide-react";
 
 import { PageHeader } from "@/components/brand/page-header";
 import { PageTransition } from "@/components/brand/page-transition";
@@ -51,6 +51,7 @@ export default async function UtilidadesPage({ params }: PageProps<"/[semestre]/
           <QuickAction href={`/${semestre}/vaquinhas`} label="Vaquinhas" tone="green" icon={<HandCoins aria-hidden />} />
           <QuickAction href={`/${semestre}/compras`} label="Compras" tone="amber" icon={<Package aria-hidden />} />
           <QuickAction href={`/${semestre}/beneficios`} label="Benefícios" tone="pink" icon={<Gift aria-hidden />} />
+          <QuickAction href={`/${semestre}/crush`} label="Crush secreto" tone="coral" icon={<Heart aria-hidden />} />
           <QuickAction href={`/${semestre}/demandas`} label="Demandas" tone="green" icon={<ClipboardList aria-hidden />} />
           <QuickAction href={`/${semestre}/contato`} label="Contato" tone="violet" icon={<MessageSquareText aria-hidden />} />
           <QuickAction href={`/${semestre}/faltas`} label="Faltas" tone="pink" icon={<ClipboardCheck aria-hidden />} />

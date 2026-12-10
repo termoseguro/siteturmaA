@@ -768,6 +768,174 @@ export type Database = {
           },
         ];
       };
+      crush_blocks: {
+        Row: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at?: string;
+        };
+        Update: {
+          blocked_id?: string;
+          blocker_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "crush_blocks_blocked_id_fkey";
+            columns: ["blocked_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "crush_blocks_blocker_id_fkey";
+            columns: ["blocker_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      crush_poke_counts: {
+        Row: {
+          count: number;
+          day: string;
+          student_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          count?: number;
+          day: string;
+          student_id: string;
+        };
+        Update: {
+          count?: number;
+          day?: string;
+          student_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "crush_poke_counts_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      crush_pokes: {
+        Row: {
+          created_at: string;
+          from_id: string;
+          to_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          from_id: string;
+          to_id: string;
+        };
+        Update: {
+          created_at?: string;
+          from_id?: string;
+          to_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "crush_pokes_from_id_fkey";
+            columns: ["from_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "crush_pokes_to_id_fkey";
+            columns: ["to_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      crush_profiles: {
+        Row: {
+          intent: string;
+          joined_at: string;
+          student_id: string;
+          suspended_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          intent?: string;
+          joined_at?: string;
+          student_id: string;
+          suspended_at?: string | null;
+        };
+        Update: {
+          intent?: string;
+          joined_at?: string;
+          student_id?: string;
+          suspended_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "crush_profiles_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      crush_reports: {
+        Row: {
+          created_at: string;
+          id: string;
+          reason: string;
+          reported_id: string;
+          reporter_id: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          reason: string;
+          reported_id: string;
+          reporter_id: string;
+          status?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          reason?: string;
+          reported_id?: string;
+          reporter_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "crush_reports_reported_id_fkey";
+            columns: ["reported_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "crush_reports_reporter_id_fkey";
+            columns: ["reporter_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       delegate_questions: {
         Row: {
           add_to_kb: boolean;
@@ -2521,6 +2689,32 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      crush_adult: { Args: { p_uid: string }; Returns: boolean };
+      crush_candidates: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_path: string;
+          intent: string;
+          name: string;
+          poked: boolean;
+          student_id: string;
+        }[];
+      };
+      crush_eligible: { Args: Record<PropertyKey, never>; Returns: boolean };
+      crush_matches: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_path: string;
+          instagram: string;
+          matched_at: string;
+          name: string;
+          student_id: string;
+        }[];
+      };
+      crush_secret_admirers: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
       };
       get_decisions: {
         Args: { p_semester_id: string };
