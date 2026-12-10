@@ -34,7 +34,7 @@ export function PhotoPicker({
   userId: string;
   initialUrl?: string | null;
   /** Bucket privado do Storage (pasta do próprio aluno). */
-  bucket?: "classifieds" | "posts";
+  bucket?: "classifieds" | "posts" | "board" | "partners";
   /** Sem o rótulo "Foto (opcional)" e com botões menores (ex.: compositor do mural). */
   compact?: boolean;
 }) {

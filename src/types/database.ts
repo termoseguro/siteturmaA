@@ -315,6 +315,7 @@ export type Database = {
         Row: {
           created_at: string;
           note: string | null;
+          option: string | null;
           post_id: string;
           quantity: number;
           student_id: string;
@@ -323,6 +324,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           note?: string | null;
+          option?: string | null;
           post_id: string;
           quantity?: number;
           student_id: string;
@@ -330,6 +332,7 @@ export type Database = {
         Update: {
           created_at?: string;
           note?: string | null;
+          option?: string | null;
           post_id?: string;
           quantity?: number;
           student_id?: string;
@@ -362,6 +365,10 @@ export type Database = {
           kind: Database["public"]["Enums"]["board_kind"];
           min_quantity: number | null;
           neighborhood: string | null;
+          options: string[];
+          payment_info: string | null;
+          photo_path: string | null;
+          pickup_info: string | null;
           seats: number | null;
           semester_id: string;
           status: Database["public"]["Enums"]["board_status"];
@@ -380,6 +387,10 @@ export type Database = {
           kind: Database["public"]["Enums"]["board_kind"];
           min_quantity?: number | null;
           neighborhood?: string | null;
+          options?: string[];
+          payment_info?: string | null;
+          photo_path?: string | null;
+          pickup_info?: string | null;
           seats?: number | null;
           semester_id: string;
           status?: Database["public"]["Enums"]["board_status"];
@@ -397,6 +408,10 @@ export type Database = {
           kind?: Database["public"]["Enums"]["board_kind"];
           min_quantity?: number | null;
           neighborhood?: string | null;
+          options?: string[];
+          payment_info?: string | null;
+          photo_path?: string | null;
+          pickup_info?: string | null;
           seats?: number | null;
           semester_id?: string;
           status?: Database["public"]["Enums"]["board_status"];
@@ -1191,11 +1206,13 @@ export type Database = {
           created_at: string;
           description: string | null;
           discount: string;
+          how_to_use: string | null;
           id: string;
           instagram: string | null;
           is_active: boolean;
           logo_path: string | null;
           name: string;
+          sort_order: number;
           url: string | null;
           valid_until: string | null;
         };
@@ -1207,11 +1224,13 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           discount: string;
+          how_to_use?: string | null;
           id?: string;
           instagram?: string | null;
           is_active?: boolean;
           logo_path?: string | null;
           name: string;
+          sort_order?: number;
           url?: string | null;
           valid_until?: string | null;
         };
@@ -1222,11 +1241,13 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           discount?: string;
+          how_to_use?: string | null;
           id?: string;
           instagram?: string | null;
           is_active?: boolean;
           logo_path?: string | null;
           name?: string;
+          sort_order?: number;
           url?: string | null;
           valid_until?: string | null;
         };
