@@ -47,7 +47,7 @@ export async function signedPostUrls(paths: (string | null | undefined)[]): Prom
 }
 
 /** URLs temporárias (1h) de um bucket privado qualquer (fotos dos lotes de compra coletiva). */
-export async function signedUrlsFor(bucket: "board", paths: (string | null | undefined)[]): Promise<Record<string, string>> {
+export async function signedUrlsFor(bucket: "board" | "funds", paths: (string | null | undefined)[]): Promise<Record<string, string>> {
   const unique = [...new Set(paths.filter((p): p is string => Boolean(p)))];
   if (unique.length === 0) return {};
   const supabase = await createClient();

@@ -30,11 +30,17 @@ export function PhotoPicker({
   initialUrl,
   bucket = "classifieds",
   compact = false,
+  folder,
+  label = "Foto",
 }: {
   userId: string;
   initialUrl?: string | null;
   /** Bucket privado do Storage (pasta do próprio aluno). */
-  bucket?: "classifieds" | "posts" | "board" | "partners";
+  bucket?: "classifieds" | "posts" | "board" | "partners" | "funds";
+  /** Pasta no bucket (padrão: id do aluno). Vaquinhas usam "{vaquinha}/{aluno}" ou "{vaquinha}/expenses". */
+  folder?: string;
+  /** Rótulo acima dos botões. */
+  label?: string;
   /** Sem o rótulo "Foto (opcional)" e com botões menores (ex.: compositor do mural). */
   compact?: boolean;
 }) {
@@ -56,7 +62,7 @@ export function PhotoPicker({
     setStatus("uploading");
     try {
       const blob = await toJpeg(file);
-      const objectPath = `${userId}/${crypto.randomUUID()}.jpg`;
+      const objectPath = `${folder ?? userId}/${crypto.randomUUID()}.jpg`;
       const { error } = await createClient()
         .storage.from(bucket)
         .upload(objectPath, blob, { contentType: "image/jpeg" });
@@ -82,7 +88,7 @@ export function PhotoPicker({
     <div className="flex flex-col gap-2">
       {compact ? null : (
         <span className="text-foreground/90 text-sm font-semibold">
-          Foto <span className="text-muted-foreground text-xs font-normal">(opcional)</span>
+          {label} <span className="text-muted-foreground text-xs font-normal">(opcional)</span>
         </span>
       )}
       <input type="hidden" name="photo_path" value={path} />
@@ -91,7 +97,7 @@ export function PhotoPicker({
       {preview ? (
         <div className="squircle relative overflow-hidden rounded-2xl border">
           {/* eslint-disable-next-line @next/next/no-img-element -- URL temporária do Storage ou blob local */}
-          <img src={preview} alt="Foto do anúncio" className="aspect-[4/3] w-full object-cover" />
+          <img src={preview} alt={label} className="aspect-[4/3] w-full object-cover" />
           <Button
             type="button"
             size="icon"

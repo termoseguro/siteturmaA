@@ -1,0 +1,42 @@
+import { CopyButton } from "@/components/admin/copy-button";
+
+/**
+ * QR Code + "copia e cola". O SVG é gerado no servidor pela biblioteca qrcode a partir do
+ * payload Pix (só letras/números), então é seguro injetar.
+ */
+export function PixBox({ svg, payload, name, amountLabel }: { svg: string; payload: string; name: string; amountLabel: string | null }) {
+  return (
+    <div className="surface squircle flex flex-col items-center gap-4 rounded-3xl p-5 text-center">
+      <div className="flex flex-col gap-0.5">
+        <h2 className="text-lg font-bold tracking-[-0.02em]">Pague com Pix</h2>
+        <p className="text-muted-foreground text-sm">
+          {amountLabel ? (
+            <>
+              <span data-numeric className="text-foreground font-bold">
+                {amountLabel}
+              </span>{" "}
+              para {name}
+            </>
+          ) : (
+            <>Para {name}. Digite o valor no app do banco.</>
+          )}
+        </p>
+      </div>
+      <div
+        className="w-full max-w-56 rounded-2xl bg-white p-3 [&_svg]:h-auto [&_svg]:w-full"
+        role="img"
+        aria-label="QR Code do Pix"
+        dangerouslySetInnerHTML={{ __html: svg }}
+      />
+      <div className="flex w-full flex-col gap-2">
+        <p className="text-muted-foreground text-xs">No celular? Copie o código e cole em “Pix copia e cola” no app do banco.</p>
+        <code className="bg-muted text-muted-foreground block max-h-16 overflow-hidden rounded-xl px-3 py-2 text-left font-mono text-[0.7rem] break-all">
+          {payload}
+        </code>
+        <div className="flex justify-center">
+          <CopyButton text={payload} label="Copiar código Pix" toastTitle="Código Pix copiado" variant="default" />
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1046,6 +1046,245 @@ export type Database = {
           },
         ];
       };
+      fund_events: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          amount: number | null;
+          created_at: string;
+          detail: string | null;
+          fund_id: string;
+          id: number;
+          subject_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          amount?: number | null;
+          created_at?: string;
+          detail?: string | null;
+          fund_id: string;
+          id?: never;
+          subject_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          amount?: number | null;
+          created_at?: string;
+          detail?: string | null;
+          fund_id?: string;
+          id?: never;
+          subject_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fund_events_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fund_events_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      fund_expenses: {
+        Row: {
+          amount: number;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          fund_id: string;
+          id: string;
+          receipt_path: string | null;
+          spent_on: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          fund_id: string;
+          id?: string;
+          receipt_path?: string | null;
+          spent_on?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          fund_id?: string;
+          id?: string;
+          receipt_path?: string | null;
+          spent_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fund_expenses_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fund_expenses_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      fund_participants: {
+        Row: {
+          amount: number | null;
+          confirmed_at: string | null;
+          confirmed_by: string | null;
+          created_at: string;
+          fund_id: string;
+          method: Database["public"]["Enums"]["fund_method"] | null;
+          note: string | null;
+          proof_path: string | null;
+          reported_at: string | null;
+          status: Database["public"]["Enums"]["fund_payment_state"];
+          student_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount?: number | null;
+          confirmed_at?: string | null;
+          confirmed_by?: string | null;
+          created_at?: string;
+          fund_id: string;
+          method?: Database["public"]["Enums"]["fund_method"] | null;
+          note?: string | null;
+          proof_path?: string | null;
+          reported_at?: string | null;
+          status?: Database["public"]["Enums"]["fund_payment_state"];
+          student_id: string;
+        };
+        Update: {
+          amount?: number | null;
+          confirmed_at?: string | null;
+          confirmed_by?: string | null;
+          created_at?: string;
+          fund_id?: string;
+          method?: Database["public"]["Enums"]["fund_method"] | null;
+          note?: string | null;
+          proof_path?: string | null;
+          reported_at?: string | null;
+          status?: Database["public"]["Enums"]["fund_payment_state"];
+          student_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fund_participants_confirmed_by_fkey";
+            columns: ["confirmed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fund_participants_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fund_participants_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      funds: {
+        Row: {
+          amount_per_person: number | null;
+          closed_note: string | null;
+          created_at: string;
+          currency: string;
+          deadline: string | null;
+          description: string | null;
+          goal: number | null;
+          id: string;
+          organizer_id: string;
+          other_payment: string | null;
+          pix_city: string | null;
+          pix_key: string | null;
+          pix_name: string | null;
+          semester_id: string;
+          status: Database["public"]["Enums"]["fund_status"];
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_per_person?: number | null;
+          closed_note?: string | null;
+          created_at?: string;
+          currency?: string;
+          deadline?: string | null;
+          description?: string | null;
+          goal?: number | null;
+          id?: string;
+          organizer_id: string;
+          other_payment?: string | null;
+          pix_city?: string | null;
+          pix_key?: string | null;
+          pix_name?: string | null;
+          semester_id: string;
+          status?: Database["public"]["Enums"]["fund_status"];
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_per_person?: number | null;
+          closed_note?: string | null;
+          created_at?: string;
+          currency?: string;
+          deadline?: string | null;
+          description?: string | null;
+          goal?: number | null;
+          id?: string;
+          organizer_id?: string;
+          other_payment?: string | null;
+          pix_city?: string | null;
+          pix_key?: string | null;
+          pix_name?: string | null;
+          semester_id?: string;
+          status?: Database["public"]["Enums"]["fund_status"];
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "funds_organizer_id_fkey";
+            columns: ["organizer_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "funds_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       invite_codes: {
         Row: {
           auto_approve: boolean;
@@ -2360,6 +2599,9 @@ export type Database = {
         | "recusado";
       event_kind: "prova" | "entrega" | "feriado" | "aula_extra" | "outro";
       feedback_status: "new" | "triaged" | "converted" | "dismissed";
+      fund_method: "pix" | "outro";
+      fund_payment_state: "joined" | "reported" | "confirmed";
+      fund_status: "open" | "closed" | "canceled";
       kb_source_type:
         | "announcement"
         | "link"
@@ -2545,6 +2787,9 @@ export const Constants = {
       ],
       event_kind: ["prova", "entrega", "feriado", "aula_extra", "outro"],
       feedback_status: ["new", "triaged", "converted", "dismissed"],
+      fund_method: ["pix", "outro"],
+      fund_payment_state: ["joined", "reported", "confirmed"],
+      fund_status: ["open", "closed", "canceled"],
       kb_source_type: [
         "announcement",
         "link",
