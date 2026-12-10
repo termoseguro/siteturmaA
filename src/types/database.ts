@@ -857,38 +857,84 @@ export type Database = {
           },
         ];
       };
+      demand_supports: {
+        Row: {
+          created_at: string;
+          demand_id: string;
+          student_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          demand_id: string;
+          student_id: string;
+        };
+        Update: {
+          created_at?: string;
+          demand_id?: string;
+          student_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "demand_supports_demand_id_fkey";
+            columns: ["demand_id"];
+            isOneToOne: false;
+            referencedRelation: "demands";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "demand_supports_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       demands: {
         Row: {
+          category: string;
           created_at: string;
           created_by: string | null;
           description: string | null;
           id: string;
           is_public: boolean;
+          origin: string;
+          response: string | null;
           semester_id: string;
           status: Database["public"]["Enums"]["demand_status"];
+          support_count: number;
           title: string;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
+          category?: string;
           created_at?: string;
           created_by?: string | null;
           description?: string | null;
           id?: string;
           is_public?: boolean;
+          origin?: string;
+          response?: string | null;
           semester_id: string;
           status?: Database["public"]["Enums"]["demand_status"];
+          support_count?: number;
           title: string;
           updated_at?: string;
         };
         Update: {
+          category?: string;
           created_at?: string;
           created_by?: string | null;
           description?: string | null;
           id?: string;
           is_public?: boolean;
+          origin?: string;
+          response?: string | null;
           semester_id?: string;
           status?: Database["public"]["Enums"]["demand_status"];
+          support_count?: number;
           title?: string;
           updated_at?: string;
         };

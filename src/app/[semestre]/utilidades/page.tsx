@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Link2, Plus } from "lucide-react";
+import { CalendarClock, ClipboardCheck, ClipboardList, Link2, MessageSquareText, Plus, ShoppingBag } from "lucide-react";
 
 import { PageHeader } from "@/components/brand/page-header";
 import { PageTransition } from "@/components/brand/page-transition";
+import { QuickAction, QuickActionGrid } from "@/components/brand/quick-action";
 import { EmptyState } from "@/components/common/empty-state";
 import { CATEGORY_TONE, CategoryIcon } from "@/components/links/category-icon";
 import { LinkRow, type QuickLink } from "@/components/links/link-row";
@@ -43,7 +44,15 @@ export default async function UtilidadesPage({ params }: PageProps<"/[semestre]/
   return (
     <PageTransition>
       <div className="flex flex-col gap-7">
-        <PageHeader title="Utilidades" description="Links e o passo a passo da burocracia, num lugar só." />
+        <PageHeader title="Mais" description="Tudo da turma e o passo a passo da burocracia, num lugar só." />
+
+        <QuickActionGrid aria-label="Seções do portal">
+          <QuickAction href={`/${semestre}/classificados`} label="Classificados" tone="coral" icon={<ShoppingBag aria-hidden />} />
+          <QuickAction href={`/${semestre}/demandas`} label="Demandas" tone="green" icon={<ClipboardList aria-hidden />} />
+          <QuickAction href={`/${semestre}/contato`} label="Contato" tone="violet" icon={<MessageSquareText aria-hidden />} />
+          <QuickAction href={`/${semestre}/faltas`} label="Faltas" tone="pink" icon={<ClipboardCheck aria-hidden />} />
+          <QuickAction href={`/${semestre}/horarios`} label="Horários" tone="amber" icon={<CalendarClock aria-hidden />} />
+        </QuickActionGrid>
 
         {categories.length > 2 ? (
           <nav aria-label="Categorias" className="-mx-4 -mt-2 overflow-x-auto px-4 [scrollbar-width:none]">

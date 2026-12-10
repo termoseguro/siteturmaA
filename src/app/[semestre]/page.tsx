@@ -4,7 +4,7 @@ import {
   CalendarDays,
   ChevronRight,
   ClipboardCheck,
-  Link2,
+  ClipboardList,
   MapPin,
   Megaphone,
   MessageSquareText,
@@ -307,7 +307,7 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
             tone="blue"
             icon={<CalendarDays aria-hidden />}
           />
-          <QuickAction href={`${base}/utilidades`} label="Links" tone="green" icon={<Link2 aria-hidden />} />
+          <QuickAction href={`${base}/demandas`} label="Demandas" tone="green" icon={<ClipboardList aria-hidden />} />
           <QuickAction href={`${base}/horarios`} label="Horários" tone="amber" icon={<CalendarClock aria-hidden />} />
           <QuickAction href={`${base}/faltas`} label="Faltas" tone="pink" icon={<ClipboardCheck aria-hidden />} />
           <QuickAction

@@ -146,7 +146,7 @@ async function Feedback({ showAll, semesterId }: { showAll: boolean; semesterId:
   const supabase = await createClient();
   let query = supabase
     .from("feedback_tickets")
-    .select("id, category, body, status, staff_notes, created_at")
+    .select("id, category, body, status, staff_notes, demand_id, created_at")
     .order("created_at", { ascending: false })
     .limit(100);
   if (!showAll) query = query.in("status", ["new", "triaged"]);
@@ -174,7 +174,7 @@ async function Feedback({ showAll, semesterId }: { showAll: boolean; semesterId:
                 </Badge>
               </div>
               <p className="text-sm whitespace-pre-line text-pretty">{f.body}</p>
-              <FeedbackForm id={f.id} status={f.status} notes={f.staff_notes} />
+              <FeedbackForm id={f.id} status={f.status} notes={f.staff_notes} converted={Boolean(f.demand_id)} />
             </li>
           ))}
         </ul>
