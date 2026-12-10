@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { AlbumCover } from "@/components/auth/album-cover";
-import { turmaSince } from "@/components/auth/turma-since";
+import { HeroCard } from "@/components/brand/hero-card";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { publicEnv } from "@/lib/env";
 import { signInWithGoogle } from "@/server/actions/auth";
@@ -15,54 +14,63 @@ const ERRORS: Record<string, string> = {
   link: "O link expirou ou já foi usado. Entre de novo.",
 };
 
+/** Letra do ícone: última palavra do nome do app ("Turma A" → "A"). */
+function appLetter(name: string) {
+  return (name.trim().split(/\s+/).at(-1)?.[0] ?? "T").toUpperCase();
+}
+
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;
   const next = typeof params.next === "string" ? params.next : "/";
   const error = typeof params.erro === "string" ? ERRORS[params.erro] : undefined;
-  const since = await turmaSince();
+  const appName = publicEnv.NEXT_PUBLIC_APP_NAME;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-1 flex-col gap-10 px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:justify-center">
-      <AlbumCover name={publicEnv.NEXT_PUBLIC_APP_NAME} since={since} />
-
-      <section aria-labelledby="abrir-album" className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1.5">
-          <h2 id="abrir-album" className="font-display text-2xl text-balance">
-            Abra o álbum
-          </h2>
-          <p className="text-muted-foreground text-sm text-pretty">
-            Avisos, agenda, aniversários e a cara de todo mundo da turma, num lugar só.
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-1 flex-col gap-8 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      {/* Marca: cartão em gradiente que ocupa o espaço livre de cima */}
+      <HeroCard className="flex min-h-[19rem] flex-1 flex-col justify-between p-7 sm:max-h-[26rem]">
+        <span
+          aria-hidden
+          className="squircle grid size-14 place-items-center rounded-[1.1rem] bg-white/16 text-2xl font-extrabold ring-1 ring-white/25 ring-inset"
+        >
+          {appLetter(appName)}
+        </span>
+        <div className="flex flex-col gap-3">
+          <h1 className="text-[3.25rem] leading-[0.95] font-extrabold tracking-[-0.04em] [overflow-wrap:anywhere]">
+            {appName}
+          </h1>
+          <p className="max-w-[18rem] text-[1.05rem] leading-snug font-medium text-white/85 text-pretty">
+            Avisos, agenda, aniversários e a turma inteira no seu bolso.
           </p>
         </div>
+      </HeroCard>
 
+      <section aria-label="Entrar" className="flex flex-col gap-4">
         {error ? (
-          <p role="alert" className="bg-destructive/10 text-destructive rounded-lg px-3 py-2.5 text-sm">
+          <p role="alert" className="squircle bg-destructive/10 text-destructive rounded-xl px-3.5 py-3 text-sm font-medium">
             {error}
           </p>
         ) : null}
 
         <form action={signInWithGoogle}>
           <input type="hidden" name="next" value={next} />
-          <SubmitButton variant="outline" size="lg" className="bg-card h-12 w-full text-base" pendingText="Abrindo o Google...">
-            <GoogleIcon /> Entrar com Google
+          <SubmitButton variant="brand" size="lg" className="h-14 w-full text-base" pendingText="Abrindo o Google...">
+            <span className="grid size-7 place-items-center rounded-full bg-white">
+              <GoogleIcon />
+            </span>
+            Continuar com Google
           </SubmitButton>
         </form>
 
-        <div className="flex items-center gap-3" role="presentation">
-          <span className="bg-border h-px flex-1" />
-          <span className="text-muted-foreground font-display text-sm italic">ou receba um código no e-mail</span>
-          <span className="bg-border h-px flex-1" />
-        </div>
-
         <EmailCodeForm next={next} />
 
-        <p className="text-muted-foreground text-center text-xs text-pretty">
+        <p className="text-muted-foreground px-4 pt-2 text-center text-xs text-pretty">
           Ao entrar, você concorda com os{" "}
-          <Link href="/termos" className="text-foreground underline underline-offset-2">
+          <Link href="/termos" className="text-foreground font-medium underline underline-offset-2">
             termos de uso
           </Link>{" "}
           e a{" "}
-          <Link href="/privacidade" className="text-foreground underline underline-offset-2">
+          <Link href="/privacidade" className="text-foreground font-medium underline underline-offset-2">
             política de privacidade
           </Link>
           .
@@ -74,8 +82,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
 function GoogleIcon() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden className="size-5">
-      <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z" />
+    <svg viewBox="0 0 24 24" aria-hidden className="size-[1.1rem]">
+      <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.4-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.5h3.24c1.9-1.75 2.98-4.32 2.98-7.35z" />
+      <path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.42l-3.24-2.5c-.9.6-2.04.95-3.38.95-2.6 0-4.8-1.75-5.59-4.11H3.07v2.58A10 10 0 0 0 12 22z" />
+      <path fill="#FBBC05" d="M6.41 13.92a6 6 0 0 1 0-3.84V7.5H3.07a10 10 0 0 0 0 9z" />
+      <path fill="#EA4335" d="M12 5.96c1.47 0 2.79.5 3.83 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.93 5.5l3.34 2.58C7.2 7.71 9.4 5.96 12 5.96z" />
     </svg>
   );
 }

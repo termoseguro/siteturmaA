@@ -63,10 +63,10 @@ export function VerifyCodeForm({ next }: { next: string }) {
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "token-error" : "token-hint"}
           className={cn(
-            "bg-card border-input h-16 w-full rounded-xl border text-center font-mono text-3xl tracking-[0.55em] tabular-nums shadow-xs transition-[color,box-shadow] outline-none",
-            "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
+            "squircle bg-card border-input shadow-card h-16 w-full rounded-2xl border text-center text-3xl font-bold tracking-[0.5em] tabular-nums transition-[border-color,box-shadow] outline-none",
+            "focus-visible:border-ring focus-visible:ring-ring/30 focus-visible:ring-[3px]",
             "aria-invalid:border-destructive aria-invalid:ring-destructive/20",
-            "placeholder:text-muted-foreground/40 pl-[0.55em]",
+            "placeholder:text-muted-foreground/35 pl-[0.5em]",
           )}
           placeholder="000000"
         />
@@ -81,8 +81,8 @@ export function VerifyCodeForm({ next }: { next: string }) {
         )}
       </div>
       <FormMessage state={state} />
-      <SubmitButton size="lg" className="h-12 w-full text-base" disabled={code.length !== LENGTH} pendingText="Conferindo...">
-        Entrar no álbum
+      <SubmitButton variant="brand" size="lg" className="h-14 w-full text-base" disabled={code.length !== LENGTH} pendingText="Conferindo...">
+        Entrar
       </SubmitButton>
     </form>
   );

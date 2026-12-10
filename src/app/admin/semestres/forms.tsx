@@ -28,7 +28,9 @@ export function CreateSemesterForm() {
       </Field>
       <div className="flex flex-col gap-2 sm:col-span-2">
         <FormMessage state={state} />
-        <SubmitButton pendingText="Criando...">Criar semestre</SubmitButton>
+        <SubmitButton size="lg" pendingText="Criando...">
+          Criar semestre
+        </SubmitButton>
       </div>
     </form>
   );
@@ -44,8 +46,8 @@ export function AddGroupForm({ semesterId }: { semesterId: string }) {
     <form ref={ref} action={action} className="flex flex-col gap-1">
       <input type="hidden" name="semester_id" value={semesterId} />
       <div className="flex gap-2">
-        <Input name="name" placeholder="Nome do grupo, ex.: Grupo 3" aria-label="Nome do grupo" className="h-9" />
-        <SubmitButton size="sm" variant="outline">
+        <Input name="name" placeholder="Nome do grupo, ex.: Grupo 3" aria-label="Nome do grupo" />
+        <SubmitButton variant="outline">
           Adicionar
         </SubmitButton>
       </div>

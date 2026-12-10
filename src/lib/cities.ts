@@ -1,10 +1,10 @@
 /** Cidades onde a turma costuma morar (fronteira). Guardado em profiles.city. */
 export const CITIES = [
-  { value: "ciudad_del_este", label: "Ciudad del Este 🇵🇾" },
-  { value: "foz_do_iguacu", label: "Foz do Iguaçu 🇧🇷" },
-  { value: "presidente_franco", label: "Presidente Franco 🇵🇾" },
-  { value: "hernandarias", label: "Hernandarias 🇵🇾" },
-  { value: "minga_guazu", label: "Minga Guazú 🇵🇾" },
+  { value: "ciudad_del_este", label: "Ciudad del Este" },
+  { value: "foz_do_iguacu", label: "Foz do Iguaçu" },
+  { value: "presidente_franco", label: "Presidente Franco" },
+  { value: "hernandarias", label: "Hernandarias" },
+  { value: "minga_guazu", label: "Minga Guazú" },
   { value: "outra", label: "Outra cidade" },
 ] as const;
 

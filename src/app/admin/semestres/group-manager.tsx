@@ -115,15 +115,12 @@ export function GroupManager({ semesterId, groups }: { semesterId: string; group
     <div className="flex flex-col gap-3">
       {items.length === 0 ? (
         <p className="text-muted-foreground text-sm">
-          Nenhum grupo ainda. A turma costuma ter três — crie de uma vez ou um a um.
+          Nenhum grupo ainda. A turma costuma ter três: crie de uma vez ou um a um.
         </p>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="-mx-1 flex flex-col divide-y">
           {items.map((g) => (
-            <li
-              key={g.id}
-              className="bg-background/60 flex min-h-11 items-center gap-2 rounded-lg border py-1.5 pr-1.5 pl-3"
-            >
+            <li key={g.id} className="flex min-h-12 items-center gap-2 py-1 pl-1">
               {editing === g.id ? (
                 <RenameField group={g} onSave={(name) => rename(g, name)} onCancel={() => setEditing(null)} />
               ) : (
@@ -131,7 +128,7 @@ export function GroupManager({ semesterId, groups }: { semesterId: string; group
                   <button
                     type="button"
                     onClick={() => setEditing(g.id)}
-                    className="min-w-0 flex-1 truncate text-left font-medium hover:underline"
+                    className="focus-visible:ring-ring/40 min-h-11 min-w-0 flex-1 truncate rounded-md text-left text-[0.95rem] font-semibold outline-none hover:underline focus-visible:ring-[3px]"
                     title="Clique para renomear"
                   >
                     {g.name}
@@ -147,7 +144,7 @@ export function GroupManager({ semesterId, groups }: { semesterId: string; group
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className="size-8"
+                    className="size-10"
                     onClick={() => setEditing(g.id)}
                     aria-label={`Renomear ${g.name}`}
                   >
@@ -157,7 +154,7 @@ export function GroupManager({ semesterId, groups }: { semesterId: string; group
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className="hover:text-destructive size-8"
+                    className="hover:text-destructive size-10"
                     onClick={() => remove(g)}
                     aria-label={`Remover ${g.name}`}
                   >
@@ -177,11 +174,9 @@ export function GroupManager({ semesterId, groups }: { semesterId: string; group
         {items.length < 3 ? (
           <Button
             type="button"
-            size="sm"
             variant="secondary"
             onClick={createDefaults}
             disabled={creatingDefaults}
-            className="h-9"
           >
             <Sparkles aria-hidden /> {creatingDefaults ? "Criando…" : "Criar Grupo 1, 2 e 3"}
           </Button>
@@ -217,12 +212,12 @@ function RenameField({
         }}
         onFocus={(e) => e.currentTarget.select()}
         aria-label={`Novo nome para ${group.name}`}
-        className="h-8"
+        className="h-10"
       />
-      <Button type="submit" size="icon" variant="ghost" className="size-8" aria-label="Salvar nome">
+      <Button type="submit" size="icon" variant="ghost" className="size-10" aria-label="Salvar nome">
         <Check aria-hidden />
       </Button>
-      <Button type="button" size="icon" variant="ghost" className="size-8" onClick={onCancel} aria-label="Cancelar">
+      <Button type="button" size="icon" variant="ghost" className="size-10" onClick={onCancel} aria-label="Cancelar">
         <X aria-hidden />
       </Button>
     </form>

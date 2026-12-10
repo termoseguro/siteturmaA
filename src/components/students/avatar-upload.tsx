@@ -3,10 +3,9 @@
 import { useRef, useState } from "react";
 import { Camera, ImageUp, Loader2, UserRound } from "lucide-react";
 
-import { Tape } from "@/components/brand/paper-card";
-import { Polaroid } from "@/components/brand/polaroid";
 import { toSquareJpeg } from "@/components/students/square-jpeg";
 import { WebcamSheet } from "@/components/students/webcam-sheet";
+import { avatarGradient, initials } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -17,7 +16,7 @@ function isTouchDevice() {
 }
 
 /**
- * Foto de perfil em formato polaroid: abrir a câmera (celular ou webcam do notebook)
+ * Foto de perfil num avatar grande: abrir a câmera (celular ou webcam do notebook)
  * ou escolher da galeria. Envia direto para o Storage (pasta do próprio aluno,
  * protegida por RLS) e devolve o caminho num <input hidden name="avatar_path">.
  */
@@ -25,12 +24,15 @@ export function AvatarUpload({
   userId,
   initialUrl,
   caption,
+  initialSource = "google",
   onPhotoChange,
 }: {
   userId: string;
   initialUrl?: string | null;
-  /** Legenda escrita na polaroid (ex.: apelido digitado no formulário). */
+  /** Nome mostrado abaixo da foto (ex.: apelido digitado no formulário); vira as iniciais sem foto. */
   caption?: string;
+  /** De onde veio a foto inicial: conta Google (cadastro) ou a foto atual (editar perfil). */
+  initialSource?: "google" | "current";
   /** Avisa o formulário quando existe uma foto (para o indicador de progresso). */
   onPhotoChange?: (hasPhoto: boolean) => void;
 }) {
@@ -87,65 +89,72 @@ export function AvatarUpload({
   }
 
   const busy = status === "uploading";
-  const fromGoogle = Boolean(initialUrl) && !path;
+  const fromInitial = Boolean(initialUrl) && !path;
+  const name = caption?.trim() ?? "";
 
   return (
-    <div className="flex flex-col items-center gap-5">
-      <div className="group relative">
-        <Polaroid
-          tilt="left"
-          caption={<span className="text-2xl">{caption || <span className="text-muted-foreground">sua legenda aqui</span>}</span>}
-          className="w-56 p-3 pb-4 group-hover:rotate-0 group-active:scale-[0.98] motion-reduce:transition-none sm:w-64"
-        >
-          {preview ? (
-            // eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) ou URL assinada
-            <img src={preview} alt="Sua foto de perfil" className="size-full object-cover" />
-          ) : (
-            <span className="text-muted-foreground flex size-full flex-col items-center justify-center gap-2">
-              <UserRound className="size-16 opacity-40" strokeWidth={1.25} aria-hidden />
-              <span className="text-xs font-medium">Toque para tirar a foto</span>
-            </span>
-          )}
-          {busy ? (
-            <span className="absolute inset-0 flex items-center justify-center bg-black/40">
-              <Loader2 className="size-8 animate-spin text-white motion-reduce:animate-none" aria-hidden />
-            </span>
-          ) : null}
-        </Polaroid>
-        <Tape className="z-10" />
-        {/* A polaroid inteira é um alvo de toque (teclado e leitor de tela usam os botões abaixo). */}
+    <div className="flex flex-col items-center gap-4">
+      <div className="relative">
+        {/* O avatar inteiro é um alvo de toque (teclado e leitor de tela usam os botões abaixo). */}
         <button
           type="button"
           onClick={openCamera}
           disabled={busy}
           tabIndex={-1}
           aria-hidden
-          className="absolute inset-0 cursor-pointer rounded-sm outline-none disabled:cursor-default"
-        />
+          className="group pressable relative grid size-36 cursor-pointer place-items-center overflow-hidden rounded-full text-5xl font-extrabold tracking-tight text-white shadow-elevated ring-4 ring-background outline-none disabled:cursor-default sm:size-40"
+          style={name ? { backgroundImage: avatarGradient(name) } : undefined}
+        >
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) ou URL assinada
+            <img src={preview} alt="" className="absolute inset-0 size-full object-cover" />
+          ) : name ? (
+            <span>{initials(name)}</span>
+          ) : (
+            <span className="bg-brand-soft text-primary absolute inset-0 grid place-items-center">
+              <UserRound className="size-14" strokeWidth={1.5} />
+            </span>
+          )}
+          {busy ? (
+            <span className="absolute inset-0 grid place-items-center bg-black/45">
+              <Loader2 className="size-8 animate-spin text-white motion-reduce:animate-none" />
+            </span>
+          ) : null}
+        </button>
+        <span
+          aria-hidden
+          className="bg-primary text-primary-foreground ring-background pointer-events-none absolute right-1 bottom-1 grid size-10 place-items-center rounded-full ring-4"
+        >
+          <Camera className="size-[1.1rem]" strokeWidth={2.2} />
+        </span>
       </div>
 
+      {preview ? <span className="sr-only">Sua foto de perfil está escolhida.</span> : null}
+
       <div className="grid w-full max-w-xs grid-cols-2 gap-2">
-        <Button ref={cameraButtonRef} type="button" className="h-11" onClick={openCamera} disabled={busy}>
+        <Button ref={cameraButtonRef} type="button" variant="secondary" onClick={openCamera} disabled={busy}>
           <Camera aria-hidden /> {preview ? "Nova foto" : "Tirar foto"}
         </Button>
-        <Button type="button" variant="outline" className="h-11" onClick={() => galleryRef.current?.click()} disabled={busy}>
+        <Button type="button" variant="outline" onClick={() => galleryRef.current?.click()} disabled={busy}>
           <ImageUp aria-hidden /> Galeria
         </Button>
       </div>
 
       <p
-        className={cn("max-w-xs text-center text-xs text-pretty", status === "error" ? "text-destructive font-medium" : "text-muted-foreground")}
+        className={cn("max-w-xs text-center text-[0.8rem] text-pretty", status === "error" ? "text-destructive font-medium" : "text-muted-foreground")}
         aria-live="polite"
       >
         {status === "error"
           ? "Não deu certo. Tente de novo ou escolha outra imagem."
           : busy
-            ? "Revelando sua foto..."
+            ? "Enviando sua foto..."
             : path
               ? "Ficou ótima! Se quiser, tire outra."
-              : fromGoogle
-                ? "Usamos a foto da sua conta Google. Quer trocar por uma mais recente?"
-                : "De frente, com boa luz: assim a turma te reconhece no corredor."}
+              : fromInitial
+                ? initialSource === "google"
+                  ? "Usamos a foto da sua conta Google. Quer trocar por uma mais recente?"
+                  : "Toque na foto para trocar."
+                : "De frente e com boa luz: assim a turma te reconhece no corredor."}
       </p>
 
       <input ref={galleryRef} type="file" accept="image/*" className="sr-only" onChange={onFile} tabIndex={-1} aria-hidden />

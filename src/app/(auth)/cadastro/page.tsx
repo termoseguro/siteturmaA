@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { Stamp } from "@/components/brand/stamp";
 import { getCurrentProfile } from "@/lib/auth/guards";
-import { getActiveSemester } from "@/lib/semesters";
 import { createClient } from "@/lib/supabase/server";
 import { RegistrationForm } from "./registration-form";
 
-export const metadata: Metadata = { title: "Sua página no álbum" };
+export const metadata: Metadata = { title: "Criar perfil" };
 
 export default async function CadastroPage() {
   const profile = await getCurrentProfile();
@@ -15,20 +13,19 @@ export default async function CadastroPage() {
   if (profile.consent_at) redirect(profile.status === "approved" ? "/" : "/aguardando");
 
   const supabase = await createClient();
-  const [semester, { data: auth }] = await Promise.all([getActiveSemester(), supabase.auth.getUser()]);
+  const { data: auth } = await supabase.auth.getUser();
 
   const googleAvatar = auth.user?.user_metadata?.avatar_url;
   const firstName = profile.full_name?.trim().split(/\s+/)[0];
 
   return (
     <main className="mx-auto w-full max-w-lg flex-1 px-5 pt-[max(1.5rem,env(safe-area-inset-top))]">
-      <header className="flex flex-col gap-3 pb-2">
-        <Stamp tilt="left">{semester ? `Anuário · ${semester.label}` : "Anuário da turma"}</Stamp>
-        <h1 className="font-display text-4xl leading-[1.05] text-balance">
-          {firstName ? `${firstName}, monte sua página no álbum` : "Monte sua página no álbum"}
+      <header className="flex flex-col gap-2 pb-2">
+        <h1 className="text-[2rem] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance">
+          {firstName ? `Oi, ${firstName}! Vamos criar seu perfil` : "Vamos criar seu perfil"}
         </h1>
-        <p className="text-muted-foreground text-pretty">
-          São 5 partes rapidinhas. Depois o delegado confere e cola sua página no álbum da turma.
+        <p className="text-muted-foreground text-[0.95rem] text-pretty">
+          São 5 partes rápidas. Depois o delegado confere e libera seu acesso.
         </p>
       </header>
 

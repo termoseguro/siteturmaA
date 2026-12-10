@@ -16,7 +16,7 @@ const FILTERS = [
 ] as const satisfies ReadonlyArray<{ value: StudentFilter; label: string }>;
 
 const HEADINGS: Record<StudentFilter, { title: string; lead: string }> = {
-  pending: { title: "Na porta da sala", lead: "Confira se é mesmo da turma antes de aprovar." },
+  pending: { title: "Cadastros pendentes", lead: "Confira se é mesmo da turma antes de aprovar." },
   approved: { title: "A turma", lead: "Todo mundo que já tem acesso ao portal." },
   rejected: { title: "Recusados", lead: "Cadastros que não eram da turma. Dá para reverter." },
 };
@@ -54,11 +54,12 @@ export default async function AlunosPage({ searchParams }: PageProps<"/admin/alu
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold tracking-tight">{heading.title}</h1>
-        <p className="text-muted-foreground text-sm">{heading.lead}</p>
+        <h1 className="text-[1.75rem] leading-[1.15] font-extrabold tracking-[-0.03em]">{heading.title}</h1>
+        <p className="text-muted-foreground text-[0.95rem]">{heading.lead}</p>
       </header>
 
-      <nav aria-label="Filtrar por situação" className="flex flex-wrap gap-2">
+      {/* Controle segmentado (estilo iOS) */}
+      <nav aria-label="Filtrar por situação" className="bg-muted squircle grid grid-cols-3 gap-1 rounded-xl p-1">
         {FILTERS.map((f, i) => {
           const active = f.value === filter;
           return (
@@ -67,17 +68,12 @@ export default async function AlunosPage({ searchParams }: PageProps<"/admin/alu
               href={`/admin/alunos?status=${f.value}`}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors",
-                active ? "bg-primary text-primary-foreground border-primary" : "text-muted-foreground hover:bg-accent",
+                "squircle focus-visible:ring-ring/40 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold transition-[background-color,color,box-shadow] outline-none focus-visible:ring-[3px]",
+                active ? "bg-card text-foreground shadow-card" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {f.label}
-              <span
-                className={cn(
-                  "rounded-full px-1.5 text-xs tabular-nums",
-                  active ? "bg-primary-foreground/20" : "bg-muted",
-                )}
-              >
+              <span className={cn("text-xs tabular-nums", active ? "text-primary" : "text-muted-foreground")}>
                 {counts[i]?.count ?? 0}
               </span>
             </Link>

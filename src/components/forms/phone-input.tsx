@@ -10,6 +10,7 @@ import { PHONE_COUNTRIES, type PhoneCountry } from "@/lib/phone-countries";
 export function PhoneInput({
   id,
   defaultCountry = "BR",
+  defaultValue,
   invalid,
   describedBy,
   "aria-invalid": ariaInvalid,
@@ -17,6 +18,8 @@ export function PhoneInput({
 }: {
   id: string;
   defaultCountry?: PhoneCountry;
+  /** Número já salvo (formato nacional), para edição do perfil. */
+  defaultValue?: string;
   invalid?: boolean;
   describedBy?: string;
   /** Preenchidos automaticamente quando usado dentro de <Field>. */
@@ -37,7 +40,7 @@ export function PhoneInput({
       >
         {PHONE_COUNTRIES.map((c) => (
           <option key={c.code} value={c.code}>
-            {c.flag} {c.dial}
+            {c.code} {c.dial}
           </option>
         ))}
       </NativeSelect>
@@ -49,6 +52,7 @@ export function PhoneInput({
         autoComplete="tel-national"
         placeholder={current.placeholder}
         required
+        defaultValue={defaultValue}
         className="h-11 tabular-nums"
         aria-invalid={invalid ?? ariaInvalid}
         aria-describedby={describedBy ?? ariaDescribedBy}

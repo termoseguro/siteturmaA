@@ -1,20 +1,22 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { ArrowLeft, Lock, UserRound } from "lucide-react";
+import { Cake, Car, ChevronLeft, CircleCheck, EyeOff, Mail, MapPin, Pencil, Phone, Sparkles, Users } from "lucide-react";
+import type { ReactNode } from "react";
 
+import { cityName } from "@/components/forms/city-select";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Tape } from "@/components/brand/paper-card";
-import { Polaroid } from "@/components/brand/polaroid";
-import { Stamp } from "@/components/brand/stamp";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { List, ListItem } from "@/components/ui/list";
 import { requireStudent } from "@/lib/auth/guards";
 import { cityLabel } from "@/lib/cities";
-import { publicEnv } from "@/lib/env";
 import { formatPhone } from "@/lib/phone";
 import { signedAvatarUrls } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/server/actions/auth";
 
-export const metadata: Metadata = { title: "Minha página" };
+export const metadata: Metadata = { title: "Meu perfil" };
 export const viewport: Viewport = { viewportFit: "cover" };
 
 /** "2004-03-15" → "15 de março" (sem ano, como a turma vê). */
@@ -29,7 +31,18 @@ function monthYear(iso: string | null | undefined) {
   return new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
 }
 
-export default async function PerfilPage() {
+/** Ícone em quadradinho tingido, como nos Ajustes do celular. */
+function RowIcon({ children, tone = "bg-secondary text-primary" }: { children: ReactNode; tone?: string }) {
+  return (
+    <span className={`squircle grid size-8 place-items-center rounded-[0.6rem] [&_svg]:size-4 ${tone}`} aria-hidden>
+      {children}
+    </span>
+  );
+}
+
+export default async function PerfilPage({ searchParams }: PageProps<"/perfil">) {
+  const params = await searchParams;
+  const saved = params.salvo === "1";
   const profile = await requireStudent();
   const supabase = await createClient();
   const { data: priv } = await supabase
@@ -40,97 +53,128 @@ export default async function PerfilPage() {
   const urls = await signedAvatarUrls([profile.avatar_path]);
   const avatar = profile.avatar_path ? urls[profile.avatar_path] : undefined;
 
-  const caption = profile.display_name || profile.full_name.trim().split(/\s+/)[0];
-  const facts = [
-    { label: "Mora em", value: cityLabel(profile.city) },
-    { label: "Aniversário", value: birthdayLabel(priv?.birth_date) },
-    { label: "Na turma desde", value: monthYear(profile.approved_at ?? profile.created_at) },
-    profile.carpool ? { label: "Ponte", value: "Topa dividir carona" } : null,
-  ].filter((f): f is { label: string; value: string } => Boolean(f?.value));
+  const nickname = profile.display_name && profile.display_name !== profile.full_name ? profile.display_name : null;
+  const city = cityName(cityLabel(profile.city));
+  const birthday = birthdayLabel(priv?.birth_date);
+  const since = monthYear(profile.approved_at ?? profile.created_at);
 
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <Link
-        href="/"
-        className="text-muted-foreground hover:text-foreground -ml-3 mb-4 inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm"
-      >
-        <ArrowLeft className="size-4" aria-hidden /> Voltar
-      </Link>
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-7 px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <nav className="flex items-center justify-between">
+        <Link
+          href="/"
+          className="text-primary hover:bg-primary/8 focus-visible:ring-ring/40 -ml-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pr-3 pl-1.5 text-[0.95rem] font-semibold transition-colors outline-none focus-visible:ring-[3px]"
+        >
+          <ChevronLeft className="size-5" aria-hidden /> Início
+        </Link>
+        <Button asChild variant="ghost" size="sm" className="text-primary -mr-2 h-11 rounded-full px-3 text-[0.95rem]">
+          <Link href="/perfil/editar">
+            <Pencil aria-hidden /> Editar
+          </Link>
+        </Button>
+      </nav>
 
-      {/* Uma página do anuário */}
-      <article className="surface relative overflow-hidden rounded-sm px-6 pt-6 pb-8">
-        <p className="text-muted-foreground flex items-center justify-between text-[0.7rem] font-medium tracking-[0.24em] uppercase">
-          <span>Anuário</span>
-          <span>{publicEnv.NEXT_PUBLIC_APP_NAME}</span>
+      {saved ? (
+        <p role="status" className="squircle bg-success/12 text-success flex items-center gap-2 rounded-xl px-3.5 py-3 text-sm font-semibold">
+          <CircleCheck className="size-4 shrink-0" aria-hidden /> Perfil atualizado.
         </p>
+      ) : null}
 
-        <div className="relative mx-auto mt-8 w-fit">
-          <Polaroid tilt="left" caption={<span className="text-2xl">{caption}</span>} className="w-52 p-3 pb-4">
-            {avatar ? (
-              // eslint-disable-next-line @next/next/no-img-element -- URL assinada temporária
-              <img src={avatar} alt={`Foto de ${profile.full_name}`} className="size-full object-cover" />
-            ) : (
-              <span className="text-muted-foreground flex size-full items-center justify-center">
-                <UserRound className="size-16 opacity-40" strokeWidth={1.25} aria-hidden />
-              </span>
-            )}
-          </Polaroid>
-          <Tape className="z-10" />
+      {/* Cabeçalho do perfil */}
+      <header className="flex flex-col items-center gap-4 text-center">
+        <Avatar
+          name={profile.display_name || profile.full_name}
+          src={avatar}
+          size="2xl"
+          decorative
+          className="shadow-elevated size-32 text-5xl ring-4 ring-background"
+        />
+        <div className="flex min-w-0 flex-col items-center gap-1">
+          <h1 className="text-[1.75rem] leading-[1.15] font-extrabold tracking-[-0.03em] text-balance [overflow-wrap:anywhere]">
+            {profile.full_name}
+          </h1>
+          {nickname ? <p className="text-muted-foreground text-[0.95rem] font-medium">A turma te chama de {nickname}</p> : null}
         </div>
-
-        <h1 className="mt-8 text-center font-display text-3xl leading-tight text-balance">{profile.full_name}</h1>
-
         {profile.role !== "student" || profile.is_tutor ? (
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
-            {profile.role !== "student" ? <Stamp tilt="left">{profile.role === "delegate" ? "Delegado" : "Admin"}</Stamp> : null}
-            {profile.is_tutor ? <Stamp tone="highlight" tilt="right">Monitor(a)</Stamp> : null}
+          <div className="flex flex-wrap justify-center gap-2">
+            {profile.role !== "student" ? <Badge>{profile.role === "delegate" ? "Delegado" : "Admin"}</Badge> : null}
+            {profile.is_tutor ? (
+              <Badge variant="secondary">
+                <Sparkles aria-hidden /> Monitor(a)
+              </Badge>
+            ) : null}
           </div>
         ) : null}
+      </header>
 
-        {facts.length ? (
-          <dl className="mt-8 grid grid-cols-2 gap-x-4 gap-y-5">
-            {facts.map((f) => (
-              <div key={f.label} className="flex flex-col gap-0.5">
-                <dt className="text-muted-foreground text-xs">{f.label}</dt>
-                <dd className="font-display text-lg leading-snug first-letter:uppercase">{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
+      <section aria-labelledby="sobre" className="flex flex-col gap-2">
+        <h2 id="sobre" className="text-muted-foreground px-4 text-sm font-semibold">
+          Sobre você
+        </h2>
+        <List>
+          <ListItem leading={<RowIcon tone="bg-secondary text-primary"><MapPin /></RowIcon>} title="Mora em" trailing={<RowValue>{city || "Não informado"}</RowValue>} />
+          <ListItem
+            leading={<RowIcon tone="bg-highlight/15 text-highlight"><Cake /></RowIcon>}
+            title="Aniversário"
+            trailing={<RowValue>{birthday ?? "Não informado"}</RowValue>}
+          />
+          {since ? (
+            <ListItem leading={<RowIcon><Users /></RowIcon>} title="Na turma desde" trailing={<RowValue>{since}</RowValue>} />
+          ) : null}
+          {profile.carpool ? (
+            <ListItem
+              leading={<RowIcon tone="bg-success/12 text-success"><Car /></RowIcon>}
+              title="Carona na ponte"
+              trailing={<RowValue>Topa dividir</RowValue>}
+            />
+          ) : null}
+        </List>
+      </section>
 
-        <section aria-labelledby="contato" className="mt-8 border-t border-dashed pt-6">
-          <h2 id="contato" className="flex items-center gap-2 font-display text-lg">
-            Seu contato
-            {profile.hide_contact ? (
-              <Stamp tone="muted" className="ml-auto">
-                <Lock className="size-3" aria-hidden /> Oculto
-              </Stamp>
-            ) : null}
-          </h2>
-          <dl className="mt-3 flex flex-col gap-2 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">WhatsApp</dt>
-              <dd className="tabular-nums">{formatPhone(priv?.phone_e164) || "—"}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">E-mail</dt>
-              <dd className="min-w-0 truncate">{priv?.email || "—"}</dd>
-            </div>
-          </dl>
-          <p className="text-muted-foreground mt-3 text-xs text-pretty">
-            {profile.hide_contact
-              ? "Seu telefone e e-mail estão escondidos dos colegas. O delegado continua vendo."
-              : "Colegas aprovados veem seu telefone e e-mail no carômetro."}{" "}
-            A edição da página chega junto com o carômetro.
-          </p>
-        </section>
-      </article>
+      <section aria-labelledby="contato" className="flex flex-col gap-2">
+        <h2 id="contato" className="text-muted-foreground px-4 text-sm font-semibold">
+          Seu contato
+        </h2>
+        <List>
+          <ListItem
+            leading={<RowIcon tone="bg-success/12 text-success"><Phone /></RowIcon>}
+            title="WhatsApp"
+            trailing={<RowValue>{formatPhone(priv?.phone_e164) || "Não informado"}</RowValue>}
+          />
+          <ListItem
+            leading={<RowIcon tone="bg-secondary text-primary"><Mail /></RowIcon>}
+            title="E-mail"
+            subtitle={priv?.email || "Não informado"}
+          />
+          <ListItem
+            leading={<RowIcon tone="bg-muted text-muted-foreground"><EyeOff /></RowIcon>}
+            title="Esconder dos colegas"
+            trailing={<Badge variant={profile.hide_contact ? "secondary" : "muted"}>{profile.hide_contact ? "Ligado" : "Desligado"}</Badge>}
+          />
+        </List>
+        <p className="text-muted-foreground px-4 text-[0.8rem] text-pretty">
+          {profile.hide_contact
+            ? "Seu telefone e e-mail estão escondidos dos colegas. O delegado continua vendo."
+            : "Colegas aprovados veem seu telefone e e-mail no carômetro."}
+        </p>
+      </section>
 
-      <form action={signOut} className="mt-6">
-        <SubmitButton variant="outline" className="h-11 w-full" pendingText="Saindo...">
-          Sair
-        </SubmitButton>
-      </form>
+      <div className="flex flex-col gap-2">
+        <Button asChild size="lg" className="w-full">
+          <Link href="/perfil/editar">
+            <Pencil aria-hidden /> Editar perfil
+          </Link>
+        </Button>
+        <form action={signOut}>
+          <SubmitButton variant="ghost" size="lg" className="text-destructive hover:text-destructive w-full" pendingText="Saindo...">
+            Sair da conta
+          </SubmitButton>
+        </form>
+      </div>
     </main>
   );
+}
+
+function RowValue({ children }: { children: ReactNode }) {
+  return <span className="text-muted-foreground text-[0.95rem] tabular-nums first-letter:uppercase">{children}</span>;
 }

@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Cake, Camera, Car, Layers, NotebookPen } from "lucide-react";
+import { Camera, Car, ChevronRight, Layers, UsersRound } from "lucide-react";
 
 import { BarList, type Bar } from "@/components/admin/bar-list";
 import { StudentList } from "@/components/admin/student-list";
 import { STUDENT_ROW_SELECT_NO_CONTACT, toStudentRows } from "@/components/admin/student-rows";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeading } from "@/components/brand/section-heading";
+import { cityName } from "@/components/forms/city-select";
+import { Avatar } from "@/components/ui/avatar";
+import { List } from "@/components/ui/list";
 import { CITIES } from "@/lib/cities";
 import { formatDateTime } from "@/lib/dates";
 import { APP_TIMEZONE } from "@/lib/env";
@@ -67,7 +70,7 @@ function buildOverview(students: OverviewStudent[], semesterId: string | null, g
   // Cidades (na ordem do cadastro), mais "Não informada".
   const cityCount = new Map<string, number>();
   for (const s of approved) cityCount.set(s.city ?? "", (cityCount.get(s.city ?? "") ?? 0) + 1);
-  const cities: Bar[] = CITIES.map((c) => ({ label: c.label, value: cityCount.get(c.value) ?? 0 }))
+  const cities: Bar[] = CITIES.map((c) => ({ label: cityName(c.label), value: cityCount.get(c.value) ?? 0 }))
     .filter((b) => b.value > 0)
     .sort((a, b) => b.value - a.value);
   const noCity = cityCount.get("") ?? 0;
@@ -75,12 +78,12 @@ function buildOverview(students: OverviewStudent[], semesterId: string | null, g
 
   // Telefones por país (pelo prefixo E.164).
   const phoneBars: Bar[] = PHONE_COUNTRIES.map((c) => ({
-    label: `${c.flag} ${c.name} (${c.dial})`,
+    label: `${c.name} (${c.dial})`,
     value: approved.filter((s) => priv(s)?.phone_e164?.startsWith(c.dial)).length,
   }));
   const withPhone = approved.filter((s) => priv(s)?.phone_e164).length;
   const otherPhones = withPhone - phoneBars.reduce((n, b) => n + b.value, 0);
-  if (otherPhones > 0) phoneBars.push({ label: "🌐 Outros países", value: otherPhones });
+  if (otherPhones > 0) phoneBars.push({ label: "Outros países", value: otherPhones });
   if (approved.length - withPhone > 0) phoneBars.push({ label: "Sem número", value: approved.length - withPhone, muted: true });
 
   // Grupos práticos no semestre ativo.
@@ -155,129 +158,114 @@ export default async function AdminHome() {
   const monthName = MONTHS[o.today.month - 1];
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Abertura: o número da turma e quem está na porta */}
-      <section className="grid gap-4 md:grid-cols-[1fr_1.2fr]">
-        <div className="flex flex-col justify-between gap-4 py-1">
-          <div>
-            <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">Nossa turma</p>
-            <p className="mt-1 flex items-baseline gap-3">
-              <span className="font-display text-6xl leading-none font-semibold tabular-nums">{o.approvedCount}</span>
-              <span className="text-muted-foreground text-lg leading-tight">
-                {o.approvedCount === 1 ? "colega aprovado" : "colegas aprovados"}
-              </span>
-            </p>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <MiniStat icon={<Car aria-hidden />} label="querem carona" value={o.carpool} />
-            <MiniStat icon={<Camera aria-hidden />} label="sem foto" value={o.noPhoto} attention={o.noPhoto > 0} />
-            <MiniStat
-              icon={<Layers aria-hidden />}
-              label={semester ? "sem grupo" : "sem semestre"}
-              value={semester ? o.noGroup : 0}
-              attention={o.noGroup > 0}
-              href="/admin/alunos?status=approved"
-            />
-          </div>
-        </div>
-
-        <Card className={cn("gap-3 py-4", pending > 0 && "border-primary/40")}>
-          <CardHeader className="flex-row items-center justify-between gap-2 px-4">
-            <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">Na porta da sala</p>
-              <p className="font-display text-lg font-semibold">
-                {pending === 0
-                  ? "Nenhum cadastro pendente"
-                  : `${pending} ${pending === 1 ? "cadastro esperando" : "cadastros esperando"}`}
-              </p>
-            </div>
-            {pending > 0 ? (
-              <Link
-                href="/admin/alunos?status=pending"
-                className="text-primary inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline"
-              >
-                Revisar todos <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            ) : null}
-          </CardHeader>
-          <CardContent className="px-4">
-            <StudentList rows={pendingRows} filter="pending" variant="compact" />
-          </CardContent>
-        </Card>
+    <div className="flex flex-col gap-8">
+      {/* Números da turma */}
+      <section aria-label="Resumo da turma" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat
+          icon={<UsersRound />}
+          tone="bg-secondary text-primary"
+          value={o.approvedCount}
+          label={o.approvedCount === 1 ? "colega aprovado" : "colegas aprovados"}
+          href="/admin/alunos?status=approved"
+        />
+        <Stat icon={<Car />} tone="bg-success/12 text-success" value={o.carpool} label="querem carona" />
+        <Stat
+          icon={<Camera />}
+          tone="bg-highlight/15 text-highlight"
+          value={o.noPhoto}
+          label="sem foto"
+          attention={o.noPhoto > 0}
+        />
+        <Stat
+          icon={<Layers />}
+          tone="bg-warning/14 text-warning"
+          value={semester ? o.noGroup : 0}
+          label={semester ? "sem grupo prático" : "sem semestre ativo"}
+          attention={o.noGroup > 0}
+          href="/admin/alunos?status=approved"
+        />
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Section eyebrow="Fronteira" title="De onde vem a turma">
-          {o.cities.length ? (
-            <BarList bars={o.cities} total={o.approvedCount} />
-          ) : (
-            <Empty>Ninguém informou a cidade ainda.</Empty>
-          )}
-        </Section>
-
-        <Section eyebrow="WhatsApp" title="Números por país">
-          {o.approvedCount ? <BarList bars={o.phoneBars} total={o.approvedCount} /> : <Empty>Sem alunos aprovados.</Empty>}
-        </Section>
-
-        <Section
-          eyebrow={semester ? semester.label : "Semestre"}
-          title="Grupos práticos"
-          action={
-            <Link href="/admin/semestres" className="text-primary text-sm hover:underline">
-              Organizar
-            </Link>
+      {/* Quem está esperando aprovação */}
+      <section aria-label="Cadastros esperando" className="flex flex-col gap-3">
+        <SectionHeading
+          title={
+            pending === 0 ? "Nenhum cadastro esperando" : `${pending} ${pending === 1 ? "cadastro esperando" : "cadastros esperando"}`
           }
-        >
+          href={pending > 0 ? "/admin/alunos?status=pending" : undefined}
+          linkLabel="Revisar todos"
+        />
+        <StudentList rows={pendingRows} filter="pending" variant="compact" />
+      </section>
+
+      <div className="grid gap-x-4 gap-y-8 md:grid-cols-2">
+        <Panel title="De onde vem a turma">
+          {o.cities.length ? <BarList bars={o.cities} total={o.approvedCount} /> : <Empty>Ninguém informou a cidade ainda.</Empty>}
+        </Panel>
+
+        <Panel title="WhatsApp por país">
+          {o.approvedCount ? <BarList bars={o.phoneBars} total={o.approvedCount} /> : <Empty>Sem alunos aprovados.</Empty>}
+        </Panel>
+
+        <Panel title="Grupos práticos" href="/admin/semestres" linkLabel="Organizar">
           {!semester ? (
             <Empty>Ative um semestre para acompanhar os grupos.</Empty>
           ) : (groups ?? []).length === 0 ? (
             <Empty>
               Nenhum grupo definido.{" "}
-              <Link href="/admin/semestres" className="text-primary underline-offset-4 hover:underline">
+              <Link href="/admin/semestres" className="text-primary font-semibold underline-offset-4 hover:underline">
                 Criar grupos
               </Link>
             </Empty>
           ) : (
             <BarList bars={o.groupBars} total={o.approvedCount} />
           )}
-        </Section>
+        </Panel>
 
-        <Section eyebrow={`Mês de ${monthName}`} title="Aniversariantes" icon={<Cake aria-hidden />}>
+        <section aria-label="Aniversários do mês" className="flex flex-col gap-3">
+          <SectionHeading title={`Aniversários de ${monthName}`} />
           {o.birthdays.length === 0 ? (
-            <Empty>Nenhum aniversário em {monthName}.</Empty>
+            <div className="surface squircle rounded-2xl p-5">
+              <Empty>Nenhum aniversário em {monthName}.</Empty>
+            </div>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <List>
               {o.birthdays.map((b) => {
                 const isToday = b.day === o.today.day;
                 const past = b.day < o.today.day;
                 return (
-                  <li key={b.id} className={cn("flex items-center gap-3", past && "opacity-60")}>
-                    <span
-                      className={cn(
-                        "flex w-11 shrink-0 flex-col items-center rounded-md border py-0.5 leading-none",
-                        isToday ? "bg-primary text-primary-foreground border-primary" : "bg-card",
-                      )}
-                    >
-                      <span className="font-display text-lg font-semibold tabular-nums">
-                        {String(b.day).padStart(2, "0")}
+                  <li key={b.id} className={cn("group/li", past && "opacity-60")}>
+                    <div className="flex min-h-14 items-center gap-3 pl-4">
+                      <span
+                        className={cn(
+                          "squircle flex w-11 shrink-0 flex-col items-center rounded-xl py-1 leading-none",
+                          isToday ? "bg-highlight text-highlight-foreground" : "bg-secondary text-primary",
+                        )}
+                      >
+                        <span className="text-base font-extrabold tabular-nums">{String(b.day).padStart(2, "0")}</span>
+                        <span className="text-[0.65rem] font-semibold">{monthName.slice(0, 3)}</span>
                       </span>
-                      <span className="text-[10px] tracking-wide uppercase opacity-80">{monthName.slice(0, 3)}</span>
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-sm">{b.name}</span>
-                    {isToday ? <span className="text-primary text-xs font-medium">hoje!</span> : null}
+                      <span className="flex min-w-0 flex-1 items-center gap-3 self-stretch py-3 pr-4 group-not-first/li:border-t">
+                        <span className="min-w-0 flex-1 truncate text-[0.95rem] font-semibold">{b.name}</span>
+                        {isToday ? <span className="text-highlight text-sm font-bold">Hoje</span> : null}
+                      </span>
+                    </div>
                   </li>
                 );
               })}
-            </ul>
+            </List>
           )}
-        </Section>
+        </section>
       </div>
 
-      <Section eyebrow="Diário da sala" title="Últimas ações" icon={<NotebookPen aria-hidden />}>
+      <section aria-label="Últimas ações" className="flex flex-col gap-3">
+        <SectionHeading title="Últimas ações" />
         {(log ?? []).length === 0 ? (
-          <Empty>Nada registrado ainda.</Empty>
+          <div className="surface squircle rounded-2xl p-5">
+            <Empty>Nada registrado ainda.</Empty>
+          </div>
         ) : (
-          <ol className="flex flex-col">
+          <List>
             {(log ?? []).map((entry) => {
               const data = (entry.data ?? {}) as Record<string, unknown>;
               const who = entry.profiles?.display_name || entry.profiles?.full_name?.split(" ")[0] || "Alguém";
@@ -290,63 +278,57 @@ export default async function AdminHome() {
                       ? data.name
                       : null;
               return (
-                <li key={entry.id} className="flex items-baseline gap-3 border-b border-dashed py-2 text-sm last:border-0">
-                  <span className="text-muted-foreground w-28 shrink-0 text-xs tabular-nums">
-                    {formatDateTime(entry.created_at)}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="font-medium">{who}</span> {ACTION_LABEL[entry.action] ?? entry.action}
-                    {target ? <span className="font-medium"> {target}</span> : null}
-                    {data.undo === true ? <span className="text-muted-foreground"> (desfeito)</span> : null}
-                  </span>
+                <li key={entry.id} className="group/li">
+                  <div className="flex min-h-14 items-center gap-3 pl-4">
+                    <Avatar name={who} size="sm" decorative />
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5 self-stretch justify-center py-3 pr-4 group-not-first/li:border-t">
+                      <span className="text-[0.95rem] leading-snug text-pretty">
+                        <span className="font-semibold">{who}</span> {ACTION_LABEL[entry.action] ?? entry.action}
+                        {target ? <span className="font-semibold"> {target}</span> : null}
+                        {data.undo === true ? <span className="text-muted-foreground"> (desfeito)</span> : null}
+                      </span>
+                      <span className="text-muted-foreground text-[0.8rem] tabular-nums">{formatDateTime(entry.created_at)}</span>
+                    </span>
+                  </div>
                 </li>
               );
             })}
-          </ol>
+          </List>
         )}
-      </Section>
+      </section>
     </div>
   );
 }
 
-function Section({
-  eyebrow,
+function Panel({
   title,
-  icon,
-  action,
+  href,
+  linkLabel,
   children,
 }: {
-  eyebrow: string;
   title: string;
-  icon?: ReactNode;
-  action?: ReactNode;
+  href?: string;
+  linkLabel?: string;
   children: ReactNode;
 }) {
   return (
-    <Card className="gap-4">
-      <CardHeader className="flex-row items-start justify-between gap-2">
-        <div>
-          <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">{eyebrow}</p>
-          <h2 className="mt-0.5 flex items-center gap-2 font-display text-lg font-semibold [&_svg]:size-4">
-            {title}
-            {icon}
-          </h2>
-        </div>
-        {action}
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <section className="flex flex-col gap-3">
+      <SectionHeading title={title} href={href} linkLabel={linkLabel} />
+      <div className="surface squircle rounded-2xl p-5">{children}</div>
+    </section>
   );
 }
 
-function MiniStat({
+function Stat({
   icon,
+  tone,
   label,
   value,
   attention,
   href,
 }: {
   icon: ReactNode;
+  tone: string;
   label: string;
   value: number;
   attention?: boolean;
@@ -354,16 +336,26 @@ function MiniStat({
 }) {
   const body = (
     <>
-      <span className="text-muted-foreground flex items-center gap-1.5 text-xs [&_svg]:size-3.5">
-        {icon}
-        {label}
+      <span className="flex items-center justify-between">
+        <span aria-hidden className={cn("squircle grid size-9 place-items-center rounded-xl [&_svg]:size-[1.1rem]", tone)}>
+          {icon}
+        </span>
+        {href ? <ChevronRight className="text-muted-foreground/60 size-4" aria-hidden /> : null}
       </span>
-      <span className={cn("font-display text-2xl font-semibold tabular-nums", attention && "text-primary")}>{value}</span>
+      <span className="flex flex-col">
+        <span className={cn("text-[2rem] leading-none font-extrabold tracking-[-0.03em] tabular-nums", attention && "text-primary")}>
+          {value}
+        </span>
+        <span className="text-muted-foreground mt-1 text-[0.8rem] leading-snug font-medium">{label}</span>
+      </span>
     </>
   );
-  const cls = "bg-card flex flex-col-reverse gap-0.5 rounded-lg border px-3 py-2";
+  const cls = "surface squircle flex min-h-32 flex-col justify-between gap-4 rounded-2xl p-4";
   return href ? (
-    <Link href={href} className={cn(cls, "hover:bg-accent/60 transition-colors")}>
+    <Link
+      href={href}
+      className={cn(cls, "pressable hover:bg-accent/50 focus-visible:ring-ring/40 outline-none focus-visible:ring-[3px]")}
+    >
       {body}
     </Link>
   ) : (

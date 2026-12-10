@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Caixa de seleção com área de toque grande: o cartão inteiro é o rótulo
- * (mínimo 44px de altura), e fica destacado quando marcado.
+ * Liga/desliga com área de toque grande: a linha inteira é o rótulo (mínimo 44px).
+ * Padrão: interruptor estilo iOS à direita (preferências).
+ * `emphasis`: caixa de seleção à esquerda sobre fundo tingido (aceites, ex.: consentimento).
  */
 export function CheckboxField({
   id,
@@ -14,6 +15,8 @@ export function CheckboxField({
   error,
   required,
   defaultChecked,
+  checked,
+  onCheckedChange,
   emphasis,
   className,
 }: {
@@ -24,7 +27,10 @@ export function CheckboxField({
   error?: string;
   required?: boolean;
   defaultChecked?: boolean;
-  /** Fundo levemente destacado (ex.: termo de consentimento). */
+  /** Controlado (opcional). */
+  checked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+  /** Aceite em destaque: caixa de seleção sobre fundo tingido. */
   emphasis?: boolean;
   className?: string;
 }) {
@@ -32,36 +38,72 @@ export function CheckboxField({
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [descId, errorId].filter(Boolean).join(" ") || undefined;
 
+  const input = (
+    <input
+      id={id}
+      type="checkbox"
+      role={emphasis ? undefined : "switch"}
+      name={name}
+      required={required}
+      defaultChecked={checked === undefined ? defaultChecked : undefined}
+      checked={checked}
+      onChange={onCheckedChange ? (e) => onCheckedChange(e.target.checked) : undefined}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy}
+      className={cn(
+        "shrink-0 cursor-pointer outline-none",
+        emphasis
+          ? "accent-primary mt-0.5 size-5 focus-visible:ring-ring/40 rounded focus-visible:ring-[3px]"
+          : [
+              // Interruptor: trilho + bolinha (pseudo-elemento), só transform e cor.
+              "bg-muted-foreground/25 checked:bg-primary relative h-7 w-12 appearance-none rounded-full",
+              "transition-[background-color,box-shadow] duration-200 motion-reduce:transition-none",
+              "before:absolute before:top-0.5 before:left-0.5 before:size-6 before:rounded-full before:bg-white",
+              "before:shadow-[0_1px_3px_oklch(0_0_0/25%)] before:transition-transform before:duration-200 before:ease-(--ease-out-soft)",
+              "checked:before:translate-x-5 motion-reduce:before:transition-none",
+              "focus-visible:ring-ring/40 focus-visible:ring-[3px]",
+              "aria-invalid:ring-destructive/40 aria-invalid:ring-2",
+            ],
+      )}
+    />
+  );
+
+  const text = (
+    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="text-[0.95rem] leading-snug font-semibold text-pretty">{label}</span>
+      {description ? (
+        <span id={descId} className="text-muted-foreground text-[0.8rem] leading-relaxed text-pretty">
+          {description}
+        </span>
+      ) : null}
+    </span>
+  );
+
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <label
         htmlFor={id}
         className={cn(
-          "flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm transition-colors duration-200 motion-reduce:transition-none",
-          "has-[:checked]:border-primary/60 has-[:checked]:bg-primary/5",
-          "has-[:focus-visible]:ring-ring/50 has-[:focus-visible]:ring-[3px]",
-          emphasis ? "bg-muted/60" : "bg-background/60",
-          error && "border-destructive",
+          "flex min-h-11 cursor-pointer gap-3",
+          emphasis
+            ? cn(
+                "squircle bg-secondary/70 items-start rounded-xl p-3.5 transition-[box-shadow] duration-200",
+                error && "ring-destructive/50 ring-2",
+              )
+            : "items-center",
         )}
       >
-        <input
-          id={id}
-          type="checkbox"
-          name={name}
-          required={required}
-          defaultChecked={defaultChecked}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          className="accent-primary mt-px size-5 shrink-0 cursor-pointer"
-        />
-        <span className="flex flex-col gap-1">
-          <span className="leading-snug font-medium text-pretty">{label}</span>
-          {description ? (
-            <span id={descId} className="text-muted-foreground text-xs leading-relaxed text-pretty">
-              {description}
-            </span>
-          ) : null}
-        </span>
+        {emphasis ? (
+          <>
+            {input}
+            {text}
+          </>
+        ) : (
+          <>
+            {text}
+            {input}
+          </>
+        )}
       </label>
       {error ? (
         <p id={errorId} className="text-destructive text-xs font-medium">

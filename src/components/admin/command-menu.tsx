@@ -4,9 +4,12 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExtern
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  CalendarDays,
   CalendarRange,
   CornerDownLeft,
   Home,
+  Link2,
+  Megaphone,
   Search,
   Ticket,
   UserCheck,
@@ -37,6 +40,9 @@ const NAV_ITEMS: Item[] = [
   { id: "nav-pending", group: "Seções", label: "Cadastros pendentes", href: "/admin/alunos?status=pending", icon: UserRound, keywords: "aprovar alunos" },
   { id: "nav-approved", group: "Seções", label: "Alunos aprovados", href: "/admin/alunos?status=approved", icon: Users, keywords: "turma grupos" },
   { id: "nav-rejected", group: "Seções", label: "Cadastros recusados", href: "/admin/alunos?status=rejected", icon: UserX },
+  { id: "nav-notices", group: "Seções", label: "Avisos", href: "/admin/avisos", icon: Megaphone, keywords: "comunicado mural" },
+  { id: "nav-calendar", group: "Seções", label: "Calendário", href: "/admin/calendario", icon: CalendarDays, keywords: "prova evento agenda" },
+  { id: "nav-links", group: "Seções", label: "Links", href: "/admin/links", icon: Link2, keywords: "utilidades atalhos" },
   { id: "nav-invites", group: "Seções", label: "Convites", href: "/admin/convites", icon: Ticket, keywords: "codigo" },
   { id: "nav-semesters", group: "Seções", label: "Semestres e grupos", href: "/admin/semestres", icon: CalendarRange, keywords: "grupo pratico" },
   { id: "act-invite", group: "Atalhos", label: "Gerar convite", href: "/admin/convites#novo-convite", icon: Ticket, keywords: "novo codigo" },
@@ -162,8 +168,9 @@ export function CommandMenu() {
       <button
         type="button"
         onClick={openMenu}
-        className="border-input bg-card/60 text-muted-foreground hover:bg-accent hover:text-foreground flex h-9 items-center gap-2 rounded-md border px-2.5 text-sm shadow-xs transition-colors"
+        className="bg-muted text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring/40 flex h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px]"
         aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"}
+        aria-label="Buscar"
       >
         <Search className="size-4" aria-hidden />
         <span className="hidden sm:inline">Buscar</span>
@@ -176,7 +183,7 @@ export function CommandMenu() {
       {open ? (
         <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]">
           <div
-            className="bg-foreground/30 animate-in fade-in absolute inset-0 backdrop-blur-[2px] duration-150"
+            className="animate-in fade-in absolute inset-0 bg-black/40 duration-150 motion-reduce:animate-none"
             onClick={closeMenu}
             aria-hidden
           />
@@ -184,7 +191,7 @@ export function CommandMenu() {
             role="dialog"
             aria-modal="true"
             aria-label="Menu de comandos"
-            className="bg-popover text-popover-foreground animate-in fade-in zoom-in-95 relative flex max-h-[70vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border shadow-2xl duration-150"
+            className="bg-popover text-popover-foreground animate-in fade-in zoom-in-95 shadow-elevated squircle relative flex max-h-[70vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border duration-150 motion-reduce:animate-none"
           >
             <div className="flex items-center gap-2 border-b px-3">
               <Search className="text-muted-foreground size-4 shrink-0" aria-hidden />
@@ -220,7 +227,7 @@ export function CommandMenu() {
                   return (
                     <div key={item.id}>
                       {header ? (
-                        <p className="text-muted-foreground px-2.5 pt-2 pb-1 text-[11px] font-medium tracking-wider uppercase">
+                        <p className="text-muted-foreground px-2.5 pt-2.5 pb-1 text-xs font-semibold">
                           {header}
                         </p>
                       ) : null}
@@ -232,8 +239,8 @@ export function CommandMenu() {
                         onMouseMove={() => setActive(index)}
                         onClick={() => go(item)}
                         className={cn(
-                          "flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-sm",
-                          selected ? "bg-accent text-accent-foreground" : "",
+                          "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium",
+                          selected ? "bg-secondary text-secondary-foreground" : "",
                         )}
                       >
                         <Icon className="text-muted-foreground size-4 shrink-0" aria-hidden />

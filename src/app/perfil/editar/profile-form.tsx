@@ -1,0 +1,140 @@
+"use client";
+
+import { startTransition, useActionState, useEffect, useRef, useState, type ReactNode } from "react";
+
+import { CheckboxField } from "@/components/forms/checkbox-field";
+import { CitySelect } from "@/components/forms/city-select";
+import { Field } from "@/components/forms/field";
+import { FormMessage } from "@/components/forms/form-message";
+import { PhoneInput } from "@/components/forms/phone-input";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { AvatarUpload } from "@/components/students/avatar-upload";
+import { Input } from "@/components/ui/input";
+import { BRIDGE_CITY } from "@/lib/cities";
+import { initialActionState } from "@/lib/forms";
+import type { PhoneCountry } from "@/lib/phone-countries";
+import { cn } from "@/lib/utils";
+import { updateMyProfile } from "@/server/actions/profile";
+
+type Defaults = {
+  fullName: string;
+  displayName: string;
+  phoneCountry: PhoneCountry;
+  phone: string;
+  city: string;
+  carpool: boolean;
+  isTutor: boolean;
+  hideContact: boolean;
+};
+
+export function ProfileForm({ userId, avatarUrl, defaults }: { userId: string; avatarUrl: string | null; defaults: Defaults }) {
+  const [state, action, isPending] = useActionState(updateMyProfile, initialActionState);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [city, setCity] = useState(defaults.city);
+  const [caption, setCaption] = useState(defaults.displayName || defaults.fullName);
+  const err = state.fieldErrors ?? {};
+
+  /** Envia sem deixar o React limpar o formulário: num erro, o que foi digitado continua lá. */
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (isPending) return;
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => action(fd));
+  }
+
+  function onFormChange(e: React.FormEvent<HTMLFormElement>) {
+    const fd = new FormData(e.currentTarget);
+    const v = (k: string) => String(fd.get(k) ?? "").trim();
+    setCaption(v("display_name") || v("full_name"));
+  }
+
+  // Depois de um erro, leva a pessoa até o primeiro campo com problema.
+  useEffect(() => {
+    if (!state.fieldErrors) return;
+    const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!first) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    first.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+    first.focus({ preventScroll: true });
+  }, [state]);
+
+  return (
+    <form ref={formRef} action={action} onSubmit={onSubmit} onChange={onFormChange} className="flex flex-col gap-6" noValidate>
+      <div className="flex justify-center pb-1">
+        <AvatarUpload userId={userId} initialUrl={avatarUrl} initialSource="current" caption={caption} />
+      </div>
+
+      <Group title="Quem é você">
+        <Field id="full_name" label="Nome completo" error={err.full_name}>
+          <Input id="full_name" name="full_name" defaultValue={defaults.fullName} autoComplete="name" required />
+        </Field>
+        <Field id="display_name" label="Como a turma te chama" optional hint="Aparece no carômetro e no início." error={err.display_name}>
+          <Input id="display_name" name="display_name" defaultValue={defaults.displayName} autoComplete="nickname" placeholder="Ex.: Rafa" />
+        </Field>
+        <CheckboxField
+          id="is_tutor"
+          name="is_tutor"
+          defaultChecked={defaults.isTutor}
+          label="Sou monitor(a) de alguma matéria"
+          description="Seu perfil ganha um selo e a turma sabe a quem pedir ajuda."
+        />
+      </Group>
+
+      <Group title="Contato">
+        <Field id="phone" label="WhatsApp" hint="Escolha o país e digite o número com DDD." error={err.phone}>
+          <PhoneInput id="phone" defaultCountry={defaults.phoneCountry} defaultValue={defaults.phone} />
+        </Field>
+        <CheckboxField
+          id="hide_contact"
+          name="hide_contact"
+          defaultChecked={defaults.hideContact}
+          label="Esconder meu telefone e e-mail dos colegas"
+          description="O delegado continua vendo."
+        />
+      </Group>
+
+      <Group title="Onde mora">
+        <Field id="city" label="Cidade" error={err.city}>
+          <CitySelect id="city" value={city} onChange={(e) => setCity(e.target.value)} required />
+        </Field>
+        {/* Carona só para quem atravessa a ponte */}
+        <div
+          inert={city !== BRIDGE_CITY}
+          className={cn(
+            "-mt-5 grid transition-[grid-template-rows,opacity,margin] duration-300 ease-(--ease-out-soft) motion-reduce:transition-none",
+            city === BRIDGE_CITY ? "mt-0 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+          )}
+        >
+          <div className="overflow-hidden">
+            <CheckboxField
+              id="carpool"
+              name="carpool"
+              defaultChecked={defaults.carpool}
+              label="Quero dividir carona para atravessar a ponte"
+              description="Quem também marcou aparece para vocês combinarem."
+            />
+          </div>
+        </div>
+      </Group>
+
+      <div className="glass sticky bottom-0 z-10 -mx-5 flex flex-col gap-3 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <FormMessage state={state} />
+        <SubmitButton size="lg" className="h-14 w-full text-base" pending={isPending} pendingText="Salvando...">
+          Salvar alterações
+        </SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const id = `grupo-${title.toLowerCase().replace(/\s+/g, "-")}`;
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h2 id={id} className="text-muted-foreground px-4 text-sm font-semibold">
+        {title}
+      </h2>
+      <div className="surface squircle flex flex-col gap-5 rounded-2xl p-5">{children}</div>
+    </section>
+  );
+}

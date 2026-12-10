@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
 import { AdminNav } from "@/components/admin/admin-nav";
 import { CommandMenu } from "@/components/admin/command-menu";
@@ -23,25 +23,20 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="bg-background/90 sticky top-0 z-40 border-b backdrop-blur">
-        <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 pt-3 pb-2">
+      <header className="glass sticky top-0 z-40 border-b border-border/60 pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex max-w-4xl items-center gap-2 px-4 pt-2.5 pb-1.5">
           <Link
             href="/"
-            className="hover:bg-accent text-muted-foreground hover:text-foreground -ml-2 rounded-md p-2"
+            className="hover:bg-accent text-primary focus-visible:ring-ring/40 -ml-2 grid size-11 shrink-0 place-items-center rounded-full transition-colors outline-none focus-visible:ring-[3px]"
             aria-label="Voltar ao portal"
           >
-            <ArrowLeft className="size-5" aria-hidden />
+            <ChevronLeft className="size-6" aria-hidden />
           </Link>
           <div className="min-w-0 flex-1">
-            <p className="text-muted-foreground truncate text-[11px] font-medium tracking-[0.14em] uppercase">
+            <p className="truncate text-[1.15rem] leading-tight font-extrabold tracking-[-0.025em]">Sala do delegado</p>
+            <p className="text-muted-foreground truncate text-[0.8rem]">
               {semester ? semester.label : "Sem semestre ativo"}
-            </p>
-            <p className="truncate font-display text-xl leading-tight font-semibold">
-              Sala do delegado
-              <span className="text-muted-foreground hidden font-sans text-sm font-normal sm:inline">
-                {" "}
-                · {firstName}
-              </span>
+              <span className="hidden sm:inline">, olá {firstName}</span>
             </p>
           </div>
           <CommandMenu />

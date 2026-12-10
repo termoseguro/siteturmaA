@@ -11,8 +11,8 @@ export function FormMessage({ state, className }: { state: ActionState; classNam
       role={state.ok ? "status" : "alert"}
       aria-live="polite"
       className={cn(
-        "flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm text-pretty",
-        state.ok ? "bg-secondary text-secondary-foreground" : "bg-destructive/10 text-destructive",
+        "squircle flex items-start gap-2 rounded-xl px-3.5 py-3 text-sm font-medium text-pretty",
+        state.ok ? "bg-success/12 text-success" : "bg-destructive/10 text-destructive",
         className,
       )}
     >

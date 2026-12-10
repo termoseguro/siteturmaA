@@ -1,8 +1,9 @@
 import "server-only";
 
+import { cityName } from "@/components/forms/city-select";
 import { cityLabel } from "@/lib/cities";
 import { formatDate } from "@/lib/dates";
-import { formatPhone, phoneFlag, whatsappLink } from "@/lib/phone";
+import { formatPhone, whatsappLink } from "@/lib/phone";
 import { signedAvatarUrls } from "@/lib/storage";
 import type { Database } from "@/types/database";
 
@@ -73,9 +74,9 @@ export async function toStudentRows(students: RawStudent[], semesterId: string |
       status: s.status,
       avatarUrl: s.avatar_path ? (urls[s.avatar_path] ?? null) : null,
       email: priv?.email ?? null,
-      phoneLabel: phone ? `${phoneFlag(phone)} ${formatPhone(phone)}` : null,
+      phoneLabel: phone ? formatPhone(phone) : null,
       whatsappUrl: phone ? whatsappLink(phone) : null,
-      cityLabel: s.city ? cityLabel(s.city) || null : null,
+      cityLabel: s.city ? cityName(cityLabel(s.city)) || null : null,
       carpool: s.carpool,
       createdLabel: formatDate(s.created_at),
       groupId: membership?.practical_group_id ?? null,
