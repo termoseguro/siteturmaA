@@ -1764,6 +1764,7 @@ export type Database = {
           is_reply: boolean;
           kind: string;
           last_error: string | null;
+          locked_until: string | null;
           not_before: string;
           payload: NonNullable<Json>;
           priority: number;
@@ -1781,6 +1782,7 @@ export type Database = {
           is_reply?: boolean;
           kind?: string;
           last_error?: string | null;
+          locked_until?: string | null;
           not_before?: string;
           payload: NonNullable<Json>;
           priority?: number;
@@ -1797,6 +1799,7 @@ export type Database = {
           is_reply?: boolean;
           kind?: string;
           last_error?: string | null;
+          locked_until?: string | null;
           not_before?: string;
           payload?: NonNullable<Json>;
           priority?: number;
@@ -1859,6 +1862,32 @@ export type Database = {
       };
     };
     Functions: {
+      claim_whatsapp_outbox: {
+        Args: {
+          p_lease_seconds?: number;
+          p_max_per_day: number;
+          p_max_per_hour: number;
+          p_min_gap_seconds?: number;
+          p_only_replies?: boolean;
+        };
+        Returns: {
+          attempts: number;
+          created_at: string;
+          id: string;
+          is_reply: boolean;
+          kind: string;
+          last_error: string | null;
+          locked_until: string | null;
+          not_before: string;
+          payload: NonNullable<Json>;
+          priority: number;
+          sent_at: string | null;
+          source: string | null;
+          status: Database["public"]["Enums"]["delivery_status"];
+          to_id: string;
+          zapi_message_id: string | null;
+        }[];
+      };
       active_semester_id: { Args: Record<PropertyKey, never>; Returns: string };
       approved_member_count: {
         Args: { p_semester_id: string };

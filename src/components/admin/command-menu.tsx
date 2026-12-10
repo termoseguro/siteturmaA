@@ -10,6 +10,7 @@ import {
   Home,
   Link2,
   Megaphone,
+  MessageCircle,
   Search,
   Ticket,
   UserCheck,
@@ -43,10 +44,13 @@ const NAV_ITEMS: Item[] = [
   { id: "nav-notices", group: "Seções", label: "Avisos", href: "/admin/avisos", icon: Megaphone, keywords: "comunicado mural" },
   { id: "nav-calendar", group: "Seções", label: "Calendário", href: "/admin/calendario", icon: CalendarDays, keywords: "prova evento agenda" },
   { id: "nav-links", group: "Seções", label: "Links", href: "/admin/links", icon: Link2, keywords: "utilidades atalhos" },
+  { id: "nav-whatsapp", group: "Seções", label: "WhatsApp", href: "/admin/whatsapp", icon: MessageCircle, keywords: "bot zap grupos fila envio z-api" },
   { id: "nav-invites", group: "Seções", label: "Convites", href: "/admin/convites", icon: Ticket, keywords: "codigo" },
   { id: "nav-semesters", group: "Seções", label: "Semestres e grupos", href: "/admin/semestres", icon: CalendarRange, keywords: "grupo pratico" },
   { id: "act-invite", group: "Atalhos", label: "Gerar convite", href: "/admin/convites#novo-convite", icon: Ticket, keywords: "novo codigo" },
   { id: "act-semester", group: "Atalhos", label: "Criar semestre", href: "/admin/semestres#novo-semestre", icon: CalendarRange, keywords: "novo" },
+  { id: "act-wa-group", group: "Atalhos", label: "Cadastrar grupo de WhatsApp", href: "/admin/whatsapp#grupos", icon: MessageCircle, keywords: "bot zap novo grupo" },
+  { id: "act-wa-failed", group: "Atalhos", label: "Falhas de envio no WhatsApp", href: "/admin/whatsapp?fila=failed#fila", icon: MessageCircle, keywords: "bot fila erro reenviar" },
   { id: "act-portal", group: "Atalhos", label: "Voltar ao portal", href: "/", icon: ArrowLeft, keywords: "sair site" },
 ];
 

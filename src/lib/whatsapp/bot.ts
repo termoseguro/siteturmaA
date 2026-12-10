@@ -1,0 +1,401 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { Database, Json } from "@/types/database";
+import { BOT_TIMEZONE, isBotEnabled } from "./config";
+import {
+  CANCELLED_TEXT,
+  DELEGATE_IN_GROUP,
+  DELEGATE_PROMPT,
+  FALLBACK_INTRO,
+  ONLY_TEXT,
+  QUESTION_LIMIT_TEXT,
+  delegateConfirmText,
+  examsText,
+  linksText,
+  menuText,
+  parseGroupCommand,
+  parseGroupTrigger,
+  parseMenuChoice,
+  type ExamLine,
+  type MenuChoice,
+} from "./menu";
+import { enqueueReply } from "./outbox";
+import { clip, maskPhone, phoneCandidates } from "./rules";
+import type { ReceivedCallback } from "./webhook-schema";
+
+type Db = SupabaseClient<Database>;
+
+/** O que o webhook fez com o evento (vai na resposta HTTP e ajuda a depurar; sem dados pessoais). */
+export type BotOutcome =
+  | "ignored:not_message"
+  | "ignored:from_me"
+  | "ignored:status_or_broadcast"
+  | "ignored:poll_vote"
+  | "ignored:group_not_registered"
+  | "ignored:group_not_called"
+  | "ignored:group_cooldown"
+  | "ignored:unknown_sender"
+  | "ignored:duplicate"
+  | "ignored:bot_disabled"
+  | "ignored:fallback_cooldown"
+  | "replied";
+
+/** Conversa no privado: sem mensagem por 30 min, volta ao início. */
+const SESSION_TIMEOUT_MS = 30 * 60_000;
+/** Em grupo, o mesmo comando não é respondido de novo antes disso (evita flood). */
+const GROUP_COOLDOWN_MS = 60_000;
+/** "Não entendi" no privado no máximo uma vez por minuto (evita loop com outro robô). */
+const FALLBACK_COOLDOWN_MS = 60_000;
+const MAX_QUESTIONS_PER_DAY = 5;
+const MAX_QUESTION_CHARS = 1500;
+
+const LID = /^[\w.-]+@lid$/;
+
+export async function handleIncoming(db: Db, evt: ReceivedCallback): Promise<BotOutcome> {
+  if (evt.type !== "ReceivedCallback") return "ignored:not_message";
+  if (evt.fromMe) return "ignored:from_me";
+  if (evt.isStatusReply || evt.broadcast || evt.isNewsletter || evt.phone === "status@broadcast") {
+    return "ignored:status_or_broadcast";
+  }
+  // Voto de enquete: módulo 10. Responde 200 e não faz nada por enquanto.
+  if (evt.pollVote) return "ignored:poll_vote";
+  if (!evt.phone) return "ignored:not_message";
+
+  return evt.isGroup ? handleGroup(db, evt, evt.phone) : handlePrivate(db, evt, evt.phone);
+}
+
+// ---------------------------------------------------------------------------
+// Grupo
+// ---------------------------------------------------------------------------
+
+async function handleGroup(db: Db, evt: ReceivedCallback, groupId: string): Promise<BotOutcome> {
+  const { data: group } = await db
+    .from("whatsapp_groups")
+    .select("id, name, kind, semester_id, practical_group_id, practical_groups(name)")
+    .eq("zapi_group_id", groupId)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (!group) return "ignored:group_not_registered";
+
+  const text = evt.text?.message ?? "";
+  const trigger = parseGroupTrigger(text, evt.connectedPhone, evt.mentioned);
+  if (!trigger.called) return "ignored:group_not_called"; // conversa da turma não é gravada
+
+  const author = evt.participantPhone || evt.participantLid || groupId;
+  if (!(await logIncoming(db, evt, author, null, "text", text))) return "ignored:duplicate";
+  if (!(await isBotEnabled(db))) return "ignored:bot_disabled";
+
+  const choice = parseGroupCommand(trigger.command);
+
+  // Cooldown por grupo e comando: dez pessoas mandando "!provas" geram uma resposta.
+  const { data: session } = await db.from("bot_sessions").select("context").eq("phone", groupId).maybeSingle();
+  const ctx = asRecord(session?.context);
+  const last = asRecord(ctx.last);
+  const lastAt = typeof last[choice] === "number" ? (last[choice] as number) : 0;
+  if (Date.now() - lastAt < GROUP_COOLDOWN_MS) return "ignored:group_cooldown";
+  await db.from("bot_sessions").upsert({
+    phone: groupId,
+    state: "group",
+    context: { ...ctx, last: { ...last, [choice]: Date.now() } } as NonNullable<Json>,
+    last_message_at: new Date().toISOString(),
+  });
+
+  let reply: string;
+  if (choice === "exams") {
+    const scopeGroup = group.kind === "practical" ? group.practical_group_id : null;
+    reply = examsText(
+      await upcomingExams(db, group.semester_id, scopeGroup, group.kind === "general"),
+      group.kind === "practical" ? (group.practical_groups?.name ?? null) : "turma toda",
+    );
+  } else if (choice === "links") {
+    reply = linksText(await publishedLinks(db, group.semester_id), await portalLinksUrl(db, group.semester_id));
+  } else if (choice === "delegate") {
+    reply = DELEGATE_IN_GROUP;
+  } else {
+    reply = menuText({ group: true });
+  }
+
+  await sendReply(db, groupId, null, reply, `bot:group:${choice}`);
+  return "replied";
+}
+
+// ---------------------------------------------------------------------------
+// Privado
+// ---------------------------------------------------------------------------
+
+type Student = { id: string; firstName: string; semesterId: string | null; groupId: string | null; groupName: string | null; phone: string };
+
+async function handlePrivate(db: Db, evt: ReceivedCallback, chatId: string): Promise<BotOutcome> {
+  const lidCandidate = [evt.senderLid, evt.chatLid, chatId].find((v) => v && LID.test(v)) ?? null;
+  const digits = /^\d{8,15}$/.test(chatId) ? chatId : null;
+
+  // Só responde a aluno aprovado. Desconhecido: silêncio, e nada é gravado.
+  const student = await findApprovedStudent(db, digits, lidCandidate);
+  if (!student) {
+    console.info(`[whatsapp] privado ignorado: remetente não é aluno aprovado (${maskPhone(chatId)})`);
+    return "ignored:unknown_sender";
+  }
+
+  const text = (evt.text?.message ?? "").trim();
+  const kind = text ? "text" : evt.audio ? "audio" : "other";
+  if (!(await logIncoming(db, evt, chatId, student.id, kind, text || null))) return "ignored:duplicate";
+  if (!(await isBotEnabled(db))) return "ignored:bot_disabled";
+
+  const { data: session } = await db
+    .from("bot_sessions")
+    .select("state, context, last_message_at")
+    .eq("phone", chatId)
+    .maybeSingle();
+  const fresh = session && Date.now() - new Date(session.last_message_at).getTime() < SESSION_TIMEOUT_MS;
+  const state = fresh ? session.state : "idle";
+  const ctx = fresh ? asRecord(session?.context) : {};
+
+  const save = (next: string, extra: Record<string, unknown> = {}) =>
+    db.from("bot_sessions").upsert({
+      phone: chatId,
+      student_id: student.id,
+      state: next,
+      context: { ...ctx, ...extra } as NonNullable<Json>,
+      last_message_at: new Date().toISOString(),
+    });
+
+  if (!text) {
+    await save(state === "awaiting_question" ? "awaiting_question" : "idle");
+    await sendReply(db, chatId, student.id, ONLY_TEXT, "bot:dm:only_text");
+    return "replied";
+  }
+
+  const choice = parseMenuChoice(text);
+
+  // Esperando a dúvida para o delegado: qualquer texto que não seja "0"/"cancelar" vira a pergunta.
+  if (state === "awaiting_question") {
+    if (choice === "menu" || choice === "cancel") {
+      await save("idle");
+      await sendReply(db, chatId, student.id, CANCELLED_TEXT, "bot:dm:cancel");
+      return "replied";
+    }
+    const reply = await createQuestion(db, student, text);
+    await save("idle");
+    await sendReply(db, chatId, student.id, reply, "bot:dm:delegate");
+    return "replied";
+  }
+
+  if (!choice || choice === "cancel") {
+    const lastFallback = typeof ctx.fallbackAt === "number" ? ctx.fallbackAt : 0;
+    if (Date.now() - lastFallback < FALLBACK_COOLDOWN_MS) {
+      await save("menu");
+      return "ignored:fallback_cooldown";
+    }
+    await save("menu", { fallbackAt: Date.now() });
+    await sendReply(db, chatId, student.id, menuText({ intro: FALLBACK_INTRO }), "bot:dm:fallback");
+    return "replied";
+  }
+
+  const reply = await answerChoice(db, choice, student);
+  await save(choice === "delegate" ? "awaiting_question" : "menu");
+  await sendReply(db, chatId, student.id, reply, `bot:dm:${choice}`);
+  return "replied";
+}
+
+async function answerChoice(db: Db, choice: MenuChoice, s: Student): Promise<string> {
+  switch (choice) {
+    case "exams":
+      if (!s.semesterId) return "Não há semestre ativo no portal agora.";
+      return examsText(await upcomingExams(db, s.semesterId, s.groupId, false), s.groupName);
+    case "links":
+      return linksText(await publishedLinks(db, s.semesterId), s.semesterId ? await portalLinksUrl(db, s.semesterId) : null);
+    case "delegate":
+      return DELEGATE_PROMPT;
+    default:
+      return menuText({ firstName: s.firstName });
+  }
+}
+
+async function createQuestion(db: Db, s: Student, text: string): Promise<string> {
+  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const { count } = await db
+    .from("delegate_questions")
+    .select("id", { count: "exact", head: true })
+    .eq("student_id", s.id)
+    .gte("created_at", since);
+  if ((count ?? 0) >= MAX_QUESTIONS_PER_DAY) return QUESTION_LIMIT_TEXT;
+
+  const { data, error } = await db
+    .from("delegate_questions")
+    .insert({ student_id: s.id, phone: s.phone, question: text.slice(0, MAX_QUESTION_CHARS) })
+    .select("id")
+    .single();
+  if (error || !data) {
+    console.error("[whatsapp] não registrou a dúvida:", error?.message);
+    return "Não consegui registrar sua dúvida agora. Tente de novo em alguns minutos.";
+  }
+  return delegateConfirmText(data.id.slice(0, 6).toUpperCase());
+}
+
+/**
+ * Acha o aluno pelo número (com e sem o 9 do Brasil) ou pelo id "@lid".
+ * Achou pelo número e veio um lid novo? Guarda o lid (o WhatsApp pode esconder o número depois).
+ */
+async function findApprovedStudent(db: Db, digits: string | null, lid: string | null): Promise<Student | null> {
+  type Row = { student_id: string; phone_e164: string | null; whatsapp_lid: string | null };
+  let row: Row | null = null;
+
+  const candidates = digits ? phoneCandidates(digits) : [];
+  if (candidates.length) {
+    const { data } = await db
+      .from("student_private")
+      .select("student_id, phone_e164, whatsapp_lid")
+      .in("phone_e164", candidates)
+      .limit(1);
+    row = data?.[0] ?? null;
+  }
+  if (!row && lid) {
+    const { data } = await db
+      .from("student_private")
+      .select("student_id, phone_e164, whatsapp_lid")
+      .eq("whatsapp_lid", lid)
+      .maybeSingle();
+    row = data;
+  }
+  if (!row) return null;
+
+  const { data: profile } = await db
+    .from("profiles")
+    .select("id, full_name, display_name, status")
+    .eq("id", row.student_id)
+    .maybeSingle();
+  if (!profile || profile.status !== "approved") return null;
+
+  if (lid && !row.whatsapp_lid) {
+    // unique: se outro aluno já tem esse lid, só não grava.
+    await db.from("student_private").update({ whatsapp_lid: lid }).eq("student_id", row.student_id);
+  }
+
+  const { data: semester } = await db.from("semesters").select("id").eq("is_active", true).maybeSingle();
+  let groupId: string | null = null;
+  let groupName: string | null = null;
+  if (semester) {
+    const { data: member } = await db
+      .from("semester_members")
+      .select("practical_group_id, practical_groups(name)")
+      .eq("semester_id", semester.id)
+      .eq("student_id", profile.id)
+      .maybeSingle();
+    groupId = member?.practical_group_id ?? null;
+    groupName = member?.practical_groups?.name ?? null;
+  }
+
+  return {
+    id: profile.id,
+    firstName: (profile.display_name || profile.full_name).trim().split(/\s+/)[0] || "",
+    semesterId: semester?.id ?? null,
+    groupId,
+    groupName,
+    phone: row.phone_e164 ?? (digits ? `+${digits}` : (lid ?? "")),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Conteúdo (só dados públicos para a turma: calendário e links)
+// ---------------------------------------------------------------------------
+
+const weekday = new Intl.DateTimeFormat("pt-BR", { timeZone: BOT_TIMEZONE, weekday: "short" });
+const dayMonth = new Intl.DateTimeFormat("pt-BR", { timeZone: BOT_TIMEZONE, day: "2-digit", month: "2-digit" });
+const hourMin = new Intl.DateTimeFormat("pt-BR", { timeZone: BOT_TIMEZONE, hour: "2-digit", minute: "2-digit" });
+
+function when(iso: string, allDay: boolean): string {
+  const d = new Date(iso);
+  const base = `${weekday.format(d).replace(".", "")} ${dayMonth.format(d)}`;
+  return allDay ? base : `${base} às ${hourMin.format(d)}`;
+}
+
+/**
+ * Próximas provas do semestre. groupId = grupo prático do aluno/subgrupo (provas da turma
+ * toda + as do grupo). allGroups = grupo geral do WhatsApp: mostra todas, com o nome do grupo.
+ */
+async function upcomingExams(db: Db, semesterId: string, groupId: string | null, allGroups: boolean): Promise<ExamLine[]> {
+  let q = db
+    .from("calendar_events")
+    .select("title, starts_at, all_day, location, practical_group_id, practical_groups(name)")
+    .eq("semester_id", semesterId)
+    .eq("kind", "prova")
+    .is("canceled_at", null)
+    .gte("starts_at", new Date(Date.now() - 6 * 3600_000).toISOString())
+    .order("starts_at")
+    .limit(6);
+  if (!allGroups) {
+    q = groupId ? q.or(`practical_group_id.is.null,practical_group_id.eq.${groupId}`) : q.is("practical_group_id", null);
+  }
+  const { data } = await q;
+  return (data ?? []).map((e) => ({
+    when: when(e.starts_at, e.all_day),
+    title: clip(e.title, 80),
+    group: allGroups ? (e.practical_groups?.name ?? null) : null,
+    location: e.location ? clip(e.location, 40) : null,
+  }));
+}
+
+async function publishedLinks(db: Db, semesterId: string | null) {
+  let q = db
+    .from("quick_links")
+    .select("title, url")
+    .eq("is_published", true)
+    .not("url", "is", null)
+    .order("category")
+    .order("sort_order")
+    .limit(8);
+  q = semesterId ? q.or(`semester_id.is.null,semester_id.eq.${semesterId}`) : q.is("semester_id", null);
+  const { data } = await q;
+  return (data ?? []).filter((l): l is { title: string; url: string } => Boolean(l.url)).map((l) => ({ title: clip(l.title, 60), url: l.url }));
+}
+
+async function portalLinksUrl(db: Db, semesterId: string): Promise<string | null> {
+  const base = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "");
+  if (!base) return null;
+  const { data } = await db.from("semesters").select("code").eq("id", semesterId).maybeSingle();
+  return data ? `${base}/${data.code}/utilidades` : null;
+}
+
+// ---------------------------------------------------------------------------
+// Registro e saída
+// ---------------------------------------------------------------------------
+
+/** Grava a mensagem recebida. false = o mesmo messageId já chegou (a Z-API reenviou o webhook). */
+async function logIncoming(
+  db: Db,
+  evt: ReceivedCallback,
+  phone: string,
+  studentId: string | null,
+  kind: string,
+  body: string | null,
+): Promise<boolean> {
+  const { error } = await db.from("bot_messages").insert({
+    phone,
+    student_id: studentId,
+    direction: "in",
+    kind,
+    body: body ? body.slice(0, 2000) : null,
+    zapi_message_id: evt.messageId ?? null,
+  });
+  if (error?.code === "23505") return false;
+  if (error) console.error("[whatsapp] não gravou a mensagem recebida:", error.message);
+  return true;
+}
+
+async function sendReply(db: Db, toId: string, studentId: string | null, message: string, source: string) {
+  const queued = await enqueueReply(db, toId, message, source);
+  if (!queued) return;
+  await db.from("bot_messages").insert({
+    phone: toId,
+    student_id: studentId,
+    direction: "out",
+    kind: "menu",
+    body: message.slice(0, 2000),
+  });
+}
+
+function asRecord(v: unknown): Record<string, unknown> {
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+}
