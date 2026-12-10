@@ -1665,6 +1665,7 @@ export type Database = {
       subjects: {
         Row: {
           code: string | null;
+          color: string | null;
           created_at: string;
           id: string;
           max_absence_pct: number;
@@ -1677,6 +1678,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           code?: string | null;
+          color?: string | null;
           created_at?: string;
           id?: string;
           max_absence_pct?: number;
@@ -1688,6 +1690,7 @@ export type Database = {
         };
         Update: {
           code?: string | null;
+          color?: string | null;
           created_at?: string;
           id?: string;
           max_absence_pct?: number;

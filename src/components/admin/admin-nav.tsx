@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BookOpen,
   CalendarDays,
   CalendarRange,
   Home,
@@ -21,6 +22,7 @@ const tabs: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/alunos", label: "Alunos", icon: Users },
   { href: "/admin/avisos", label: "Avisos", icon: Megaphone },
   { href: "/admin/calendario", label: "Calendário", icon: CalendarDays },
+  { href: "/admin/materias", label: "Matérias e horários", icon: BookOpen },
   { href: "/admin/links", label: "Links", icon: Link2 },
   { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle },
   { href: "/admin/convites", label: "Convites", icon: Ticket },

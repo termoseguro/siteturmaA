@@ -35,6 +35,15 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  /* Paleta das matérias (faltômetro, horários). Tom gravado em subjects.color. */
+  --color-subject-violet: var(--subject-violet);
+  --color-subject-coral: var(--subject-coral);
+  --color-subject-blue: var(--subject-blue);
+  --color-subject-green: var(--subject-green);
+  --color-subject-pink: var(--subject-pink);
+  --color-subject-amber: var(--subject-amber);
+  --color-subject-teal: var(--subject-teal);
+  --color-subject-slate: var(--subject-slate);
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   /* Títulos usam a mesma família (pesos 700-800). Mantido para compatibilidade de classe. */
@@ -87,6 +96,16 @@
   --input: oklch(0.21 0.03 285 / 14%);
   --ring: oklch(0.53 0.23 285);
 
+  /* Matérias: tons médios, legíveis como texto sobre a própria tinta (≥ 4.5:1). */
+  --subject-violet: oklch(0.5 0.2 290);
+  --subject-coral: oklch(0.55 0.18 30);
+  --subject-blue: oklch(0.5 0.15 250);
+  --subject-green: oklch(0.5 0.12 155);
+  --subject-pink: oklch(0.52 0.2 350);
+  --subject-amber: oklch(0.55 0.13 65);
+  --subject-teal: oklch(0.5 0.09 200);
+  --subject-slate: oklch(0.48 0.03 270);
+
   /* Gradiente da marca: violeta → magenta → coral (heróis e destaques) */
   --gradient-brand: linear-gradient(135deg, oklch(0.52 0.23 285) 0%, oklch(0.56 0.24 320) 55%, oklch(0.64 0.21 18) 100%);
   --gradient-brand-soft: linear-gradient(
@@ -127,6 +146,15 @@
     --border: oklch(1 0 0 / 9%);
     --input: oklch(1 0 0 / 14%);
     --ring: oklch(0.72 0.18 290);
+
+    --subject-violet: oklch(0.78 0.14 290);
+    --subject-coral: oklch(0.78 0.13 30);
+    --subject-blue: oklch(0.78 0.11 250);
+    --subject-green: oklch(0.8 0.12 155);
+    --subject-pink: oklch(0.78 0.14 350);
+    --subject-amber: oklch(0.83 0.12 75);
+    --subject-teal: oklch(0.8 0.09 200);
+    --subject-slate: oklch(0.78 0.03 270);
 
     --gradient-brand: linear-gradient(135deg, oklch(0.48 0.22 285) 0%, oklch(0.5 0.22 320) 55%, oklch(0.58 0.2 18) 100%);
     --gradient-brand-soft: linear-gradient(

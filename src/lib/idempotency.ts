@@ -12,7 +12,7 @@ import type { ActionState } from "@/lib/forms";
 const TTL_MS = 2 * 60_000;
 const recent = new Map<string, { at: number; result: Promise<ActionState> }>();
 
-export async function runOnce(scope: string, formData: FormData, run: () => Promise<ActionState>): Promise<ActionState> {
+export async function runOnce<T extends ActionState>(scope: string, formData: FormData, run: () => Promise<T>): Promise<T> {
   const key = z.uuid().safeParse(formData.get("idempotency_key"));
   if (!key.success) return run();
 
@@ -21,7 +21,7 @@ export async function runOnce(scope: string, formData: FormData, run: () => Prom
 
   const id = `${scope}:${key.data}`;
   const existing = recent.get(id);
-  if (existing) return existing.result;
+  if (existing) return existing.result as Promise<T>;
 
   const result = run();
   recent.set(id, { at: now, result });
