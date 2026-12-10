@@ -1513,6 +1513,181 @@ export type Database = {
           },
         ];
       };
+      post_comments: {
+        Row: {
+          author_id: string;
+          body: string;
+          created_at: string;
+          id: string;
+          post_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          body: string;
+          created_at?: string;
+          id?: string;
+          post_id: string;
+        };
+        Update: {
+          author_id?: string;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          post_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "post_comments_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "post_comments_post_id_fkey";
+            columns: ["post_id"];
+            isOneToOne: false;
+            referencedRelation: "posts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      post_likes: {
+        Row: {
+          created_at: string;
+          post_id: string;
+          student_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          post_id: string;
+          student_id: string;
+        };
+        Update: {
+          created_at?: string;
+          post_id?: string;
+          student_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "post_likes_post_id_fkey";
+            columns: ["post_id"];
+            isOneToOne: false;
+            referencedRelation: "posts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "post_likes_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      post_reports: {
+        Row: {
+          created_at: string;
+          post_id: string;
+          reason: string;
+          reporter_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          post_id: string;
+          reason: string;
+          reporter_id: string;
+        };
+        Update: {
+          created_at?: string;
+          post_id?: string;
+          reason?: string;
+          reporter_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "post_reports_post_id_fkey";
+            columns: ["post_id"];
+            isOneToOne: false;
+            referencedRelation: "posts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "post_reports_reporter_id_fkey";
+            columns: ["reporter_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      posts: {
+        Row: {
+          author_id: string;
+          body: string;
+          comment_count: number;
+          created_at: string;
+          hidden_reason: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["post_kind"];
+          kudos_to: string | null;
+          like_count: number;
+          photo_path: string | null;
+          report_count: number;
+          status: Database["public"]["Enums"]["post_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          body: string;
+          comment_count?: number;
+          created_at?: string;
+          hidden_reason?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["post_kind"];
+          kudos_to?: string | null;
+          like_count?: number;
+          photo_path?: string | null;
+          report_count?: number;
+          status?: Database["public"]["Enums"]["post_status"];
+          updated_at?: string;
+        };
+        Update: {
+          author_id?: string;
+          body?: string;
+          comment_count?: number;
+          created_at?: string;
+          hidden_reason?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["post_kind"];
+          kudos_to?: string | null;
+          like_count?: number;
+          photo_path?: string | null;
+          report_count?: number;
+          status?: Database["public"]["Enums"]["post_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "posts_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "posts_kudos_to_fkey";
+            columns: ["kudos_to"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       practical_groups: {
         Row: {
           created_at: string;
@@ -2142,6 +2317,8 @@ export type Database = {
         | "closed"
         | "rejected"
         | "canceled";
+      post_kind: "post" | "kudos";
+      post_status: "visible" | "hidden";
       profile_status: "pending" | "approved" | "rejected" | "blocked";
       publish_status: "draft" | "published" | "archived";
       question_status: "open" | "answered" | "closed";
@@ -2328,6 +2505,8 @@ export const Constants = {
         "rejected",
         "canceled",
       ],
+      post_kind: ["post", "kudos"],
+      post_status: ["visible", "hidden"],
       profile_status: ["pending", "approved", "rejected", "blocked"],
       publish_status: ["draft", "published", "archived"],
       question_status: ["open", "answered", "closed"],
