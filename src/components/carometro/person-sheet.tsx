@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Cake, Car, GraduationCap, Lock, Mail, MapPin, MessageCircle, Phone, UserRound, Users, X } from "lucide-react";
 
+import { SocialDetails } from "@/components/social/social-details";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -94,6 +95,8 @@ export function PersonSheet({ person, onClose }: { person: Classmate | null; onC
               <X aria-hidden />
             </Button>
           </div>
+
+          <SocialDetails info={p.social} className="mt-5" />
 
           <dl className="bg-background/60 mt-5 flex flex-col rounded-2xl border">
             <InfoRow icon={<Users aria-hidden />} label="Grupo prático" value={p.groupName ?? "Ainda sem grupo"} />

@@ -7,12 +7,15 @@ import { CitySelect } from "@/components/forms/city-select";
 import { Field } from "@/components/forms/field";
 import { FormMessage } from "@/components/forms/form-message";
 import { PhoneInput } from "@/components/forms/phone-input";
+import { TagInput } from "@/components/forms/tag-input";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { AvatarUpload } from "@/components/students/avatar-upload";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { BRIDGE_CITY } from "@/lib/cities";
 import { initialActionState } from "@/lib/forms";
 import type { PhoneCountry } from "@/lib/phone-countries";
+import { LANGUAGES, LANGUAGE_LABEL, TAG_LIMITS } from "@/lib/social";
 import { cn } from "@/lib/utils";
 import { updateMyProfile } from "@/server/actions/profile";
 
@@ -25,7 +28,17 @@ type Defaults = {
   carpool: boolean;
   isTutor: boolean;
   hideContact: boolean;
+  bio: string;
+  instagram: string;
+  hometown: string;
+  languages: string[];
+  canHelp: string[];
+  needsHelp: string[];
+  interests: string[];
 };
+
+const HELP_SUGGESTIONS = ["Anatomia", "Espanhol", "Português", "Resumos", "Excel", "Inglês"];
+const INTEREST_SUGGESTIONS = ["Futebol", "Academia", "Música", "Séries", "Games", "Tereré"];
 
 export function ProfileForm({ userId, avatarUrl, defaults }: { userId: string; avatarUrl: string | null; defaults: Defaults }) {
   const [state, action, isPending] = useActionState(updateMyProfile, initialActionState);
@@ -78,6 +91,41 @@ export function ProfileForm({ userId, avatarUrl, defaults }: { userId: string; a
           label="Sou monitor(a) de alguma matéria"
           description="Seu perfil ganha um selo e a turma sabe a quem pedir ajuda."
         />
+      </Group>
+
+      <Group title="Sobre você">
+        <Field id="bio" label="Uma frase sobre você" optional error={err.bio} hint="Até 280 caracteres. Aparece no seu perfil do carômetro.">
+          <Textarea id="bio" name="bio" defaultValue={defaults.bio} rows={3} maxLength={280} placeholder="Ex.: De Encarnación, apaixonado por cirurgia e tereré gelado." />
+        </Field>
+        <Field id="can_help" label="Posso ajudar com" optional hint="Matérias, idiomas, habilidades. Enter para adicionar." >
+          <TagInput id="can_help" name="can_help" defaultValue={defaults.canHelp} limit={TAG_LIMITS.can_help} placeholder="Ex.: Anatomia" suggestions={HELP_SUGGESTIONS} />
+        </Field>
+        <Field id="needs_help" label="Preciso de ajuda com" optional hint="Só colegas aprovados veem.">
+          <TagInput id="needs_help" name="needs_help" defaultValue={defaults.needsHelp} limit={TAG_LIMITS.needs_help} placeholder="Ex.: Bioquímica" />
+        </Field>
+        <Field id="interests" label="Hobbies e interesses" optional>
+          <TagInput id="interests" name="interests" defaultValue={defaults.interests} limit={TAG_LIMITS.interests} placeholder="Ex.: Vôlei" suggestions={INTEREST_SUGGESTIONS} />
+        </Field>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-foreground/90 mb-2 text-sm font-semibold">Idiomas que fala</legend>
+          <div className="flex flex-wrap gap-2">
+            {LANGUAGES.map((l) => (
+              <label
+                key={l}
+                className="has-[:checked]:border-primary/50 has-[:checked]:bg-primary/8 has-[:checked]:text-primary has-[:focus-visible]:ring-ring/40 text-muted-foreground inline-flex h-10 cursor-pointer items-center rounded-full border px-3.5 text-sm font-semibold transition-colors has-[:focus-visible]:ring-[3px]"
+              >
+                <input type="checkbox" name="languages" value={l} defaultChecked={defaults.languages.includes(l)} className="sr-only" />
+                {LANGUAGE_LABEL[l]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <Field id="hometown" label="De onde você é" optional error={err.hometown} hint="Cidade e país onde nasceu ou cresceu.">
+          <Input id="hometown" name="hometown" defaultValue={defaults.hometown} maxLength={60} placeholder="Ex.: Cascavel, PR" />
+        </Field>
+        <Field id="instagram" label="Instagram" optional error={err.instagram}>
+          <Input id="instagram" name="instagram" defaultValue={defaults.instagram} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="@seu.usuario" />
+        </Field>
       </Group>
 
       <Group title="Contato">

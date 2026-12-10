@@ -77,8 +77,8 @@ export function Directory({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar pelo nome"
-            aria-label="Buscar colega pelo nome"
+            placeholder="Nome, matéria, hobby ou cidade"
+            aria-label="Buscar colega por nome ou por quem ajuda com uma matéria"
             autoComplete="off"
             enterKeyHint="search"
             className="pl-10"

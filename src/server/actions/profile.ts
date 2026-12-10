@@ -7,6 +7,7 @@ import { z } from "zod";
 import { CITIES } from "@/lib/cities";
 import { fieldErrorsFrom, type ActionState } from "@/lib/forms";
 import { isPhoneCountry, toE164, type PhoneCountry } from "@/lib/phone";
+import { LANGUAGES, TAG_LIMITS, cleanInstagram, cleanTags } from "@/lib/social";
 import { createClient } from "@/lib/supabase/server";
 
 const optionalText = (max: number, message?: string) =>
@@ -26,11 +27,25 @@ const schema = z.object({
   is_tutor: z.boolean(),
   hide_contact: z.boolean(),
   avatar_path: optionalText(200),
+  bio: optionalText(280, "Até 280 caracteres."),
+  instagram: z
+    .string()
+    .transform(cleanInstagram)
+    .refine((v) => v === "" || /^[A-Za-z0-9._]{1,30}$/.test(v), "Use só o @ do Instagram (letras, números, ponto e _).")
+    .transform((v) => (v === "" ? null : v)),
+  hometown: optionalText(60, "Até 60 caracteres."),
+  languages: z.array(z.enum(LANGUAGES)),
+  can_help: z.array(z.string()).transform((v) => cleanTags(v, TAG_LIMITS.can_help)),
+  needs_help: z.array(z.string()).transform((v) => cleanTags(v, TAG_LIMITS.needs_help)),
+  interests: z.array(z.string()).transform((v) => cleanTags(v, TAG_LIMITS.interests)),
 });
+
+const strings = (formData: FormData, key: string) =>
+  formData.getAll(key).filter((v): v is string => typeof v === "string");
 
 /**
  * O aluno edita o próprio perfil: foto, nome, apelido, WhatsApp, cidade/carona,
- * monitor(a) e esconder contato. Usa o client do usuário (RLS "self" em
+ * monitor(a), esconder contato e o perfil social (bio, Instagram, idiomas, ajuda, hobbies). Usa o client do usuário (RLS "self" em
  * `profiles` e `student_private`); papel e status continuam protegidos pelo trigger.
  */
 export async function updateMyProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -49,6 +64,13 @@ export async function updateMyProfile(_prev: ActionState, formData: FormData): P
     is_tutor: formData.get("is_tutor") === "on",
     hide_contact: formData.get("hide_contact") === "on",
     avatar_path: formData.get("avatar_path") ?? "",
+    bio: formData.get("bio") ?? "",
+    instagram: formData.get("instagram") ?? "",
+    hometown: formData.get("hometown") ?? "",
+    languages: strings(formData, "languages"),
+    can_help: strings(formData, "can_help"),
+    needs_help: strings(formData, "needs_help"),
+    interests: strings(formData, "interests"),
   });
   if (!parsed.success) {
     return { message: "Confira os campos destacados.", fieldErrors: fieldErrorsFrom(parsed.error) };
@@ -78,6 +100,13 @@ export async function updateMyProfile(_prev: ActionState, formData: FormData): P
       carpool: input.city === "foz_do_iguacu" && input.carpool,
       is_tutor: input.is_tutor,
       hide_contact: input.hide_contact,
+      bio: input.bio,
+      instagram: input.instagram,
+      hometown: input.hometown,
+      languages: input.languages,
+      can_help: input.can_help,
+      needs_help: input.needs_help,
+      interests: input.interests,
       ...(input.avatar_path ? { avatar_path: input.avatar_path } : {}),
     })
     .eq("id", user.id);

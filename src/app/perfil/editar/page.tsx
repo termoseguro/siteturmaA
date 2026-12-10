@@ -53,6 +53,13 @@ export default async function EditarPerfilPage() {
           carpool: profile.carpool,
           isTutor: profile.is_tutor,
           hideContact: profile.hide_contact,
+          bio: profile.bio ?? "",
+          instagram: profile.instagram ?? "",
+          hometown: profile.hometown ?? "",
+          languages: profile.languages,
+          canHelp: profile.can_help,
+          needsHelp: profile.needs_help,
+          interests: profile.interests,
         }}
       />
     </main>

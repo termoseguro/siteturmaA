@@ -8,10 +8,13 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ProfileCompletionCard } from "@/components/social/profile-completion-card";
+import { SocialDetails } from "@/components/social/social-details";
 import { List, ListItem } from "@/components/ui/list";
 import { requireStudent } from "@/lib/auth/guards";
 import { cityLabel } from "@/lib/cities";
 import { formatPhone } from "@/lib/phone";
+import { profileCompletion } from "@/lib/social";
 import { signedAvatarUrls } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/server/actions/auth";
@@ -57,6 +60,7 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
   const city = cityName(cityLabel(profile.city));
   const birthday = birthdayLabel(priv?.birth_date);
   const since = monthYear(profile.approved_at ?? profile.created_at);
+  const completion = profileCompletion(profile);
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-7 px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
@@ -106,6 +110,21 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
           </div>
         ) : null}
       </header>
+
+      <ProfileCompletionCard percent={completion.percent} missing={completion.missing} />
+
+      <SocialDetails
+        className="surface squircle rounded-2xl p-5"
+        info={{
+          bio: profile.bio,
+          hometown: profile.hometown,
+          instagram: profile.instagram,
+          languages: profile.languages,
+          canHelp: profile.can_help,
+          needsHelp: profile.needs_help,
+          interests: profile.interests,
+        }}
+      />
 
       <section aria-labelledby="sobre" className="flex flex-col gap-2">
         <h2 id="sobre" className="text-muted-foreground px-4 text-sm font-semibold">

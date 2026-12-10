@@ -11,6 +11,7 @@ import { CITIES, cityLabel } from "@/lib/cities";
 import { APP_TIMEZONE } from "@/lib/env";
 import { formatPhone, whatsappLink } from "@/lib/phone";
 import { getSemesterByCode } from "@/lib/semesters";
+import { LANGUAGE_LABEL, type Language } from "@/lib/social";
 import { signedAvatarUrls } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 
@@ -72,8 +73,11 @@ export default async function CarometroPage({ params }: PageProps<"/[semestre]/c
   const ids = rows.map((r) => r.student_id);
   const [{ data: extras }, avatarUrls] = await Promise.all([
     ids.length
-      ? supabase.from("profiles").select("id, city, carpool, hide_contact").in("id", ids)
-      : Promise.resolve({ data: [] as { id: string; city: string | null; carpool: boolean; hide_contact: boolean }[] }),
+      ? supabase
+          .from("profiles")
+          .select("id, city, carpool, hide_contact, bio, hometown, instagram, languages, can_help, needs_help, interests")
+          .in("id", ids)
+      : Promise.resolve({ data: [] }),
     signedAvatarUrls(rows.map((r) => r.avatar_path)),
   ]);
   const extraById = new Map((extras ?? []).map((e) => [e.id, e]));
@@ -112,7 +116,30 @@ export default async function CarometroPage({ params }: PageProps<"/[semestre]/c
       phoneDisplay: phone ? formatPhone(phone) : null,
       whatsappUrl: phone ? whatsappLink(phone) : null,
       email,
-      search: normalize([fullName, displayName, groupName, ...tags].filter(Boolean).join(" ")),
+      social: {
+        bio: extra?.bio ?? null,
+        hometown: extra?.hometown ?? null,
+        instagram: extra?.instagram ?? null,
+        languages: extra?.languages ?? [],
+        canHelp: extra?.can_help ?? [],
+        needsHelp: extra?.needs_help ?? [],
+        interests: extra?.interests ?? [],
+      },
+      // Busca também por "quem ajuda com", hobbies, origem e idiomas.
+      search: normalize(
+        [
+          fullName,
+          displayName,
+          groupName,
+          ...tags,
+          ...(extra?.can_help ?? []),
+          ...(extra?.interests ?? []),
+          extra?.hometown,
+          ...(extra?.languages ?? []).map((l) => LANGUAGE_LABEL[l as Language] ?? l),
+        ]
+          .filter(Boolean)
+          .join(" "),
+      ),
     };
   });
 

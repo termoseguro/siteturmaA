@@ -20,6 +20,7 @@ import { SectionHeading } from "@/components/brand/section-heading";
 import { EmptyState } from "@/components/common/empty-state";
 import { NowNextCard } from "@/components/schedule/now-next";
 import { getMyAvatarUrl } from "@/components/layout/my-avatar";
+import { ProfileCompletionCard } from "@/components/social/profile-completion-card";
 import { CompleteProfileCard } from "@/components/students/complete-profile-card";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,7 @@ import { APP_TIMEZONE } from "@/lib/env";
 import { getSemesterByCode, type Semester } from "@/lib/semesters";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { profileCompletion } from "@/lib/social";
 import { cn } from "@/lib/utils";
 
 const EVENT_LABEL: Record<string, string> = {
@@ -147,6 +149,7 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
   const fullName = profile?.full_name || firstName || "Aluno";
   const avatarUrl = await getMyAvatarUrl(profile?.avatar_path);
   const today = longToday.format(now);
+  const completion = profile ? profileCompletion(profile) : null;
 
   return (
     <PageTransition>
@@ -280,6 +283,8 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
         {profile ? <NowNextCard semester={semester} studentId={profile.id} href={`${base}/horarios`} /> : null}
 
         {needsGroup ? <CompleteProfileCard groups={groups ?? []} /> : null}
+
+        {completion ? <ProfileCompletionCard percent={completion.percent} missing={completion.missing} /> : null}
 
         {/* Avisos recentes */}
         <section className="flex flex-col gap-3">

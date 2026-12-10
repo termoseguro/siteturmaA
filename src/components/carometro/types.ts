@@ -1,3 +1,5 @@
+import type { SocialInfo } from "@/components/social/social-details";
+
 /**
  * Colega como chega ao navegador no carômetro. Montado no servidor a partir de
  * get_directory() (que já respeita hide_contact) e de profiles (cidade/carona).
@@ -27,6 +29,8 @@ export type Classmate = {
   phoneDisplay: string | null;
   whatsappUrl: string | null;
   email: string | null;
+  /** Bio, ajuda, hobbies, idiomas, origem e Instagram (perfil social). */
+  social: SocialInfo;
   /** Texto normalizado (sem acento, minúsculo) para a busca. */
   search: string;
 };
