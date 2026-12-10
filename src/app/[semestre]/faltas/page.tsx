@@ -83,7 +83,7 @@ export default async function FaltasPage({ params }: PageProps<"/[semestre]/falt
         <PageHeader title="Faltas">
           <p className="text-muted-foreground flex items-center gap-1.5 text-[0.95rem]">
             <Lock className="size-4 shrink-0" aria-hidden />
-            Só você vê as suas faltas.
+            Seus colegas não veem as suas faltas; só você e a representação da turma.
           </p>
         </PageHeader>
 

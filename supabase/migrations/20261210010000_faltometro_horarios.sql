@@ -4,10 +4,7 @@
 --    ver --subject-* em src/app/globals.css). Nula = o app escolhe pela matéria.
 --    Guardamos o NOME do tom, nunca um código de cor, para o tema claro/escuro decidir o tom.
 --
--- 2. Faltas são privadas do aluno. A policy "absences: staff read" do init deixava o
---    delegado/admin ler as faltas de todo mundo pelo navegador; o faltômetro promete
---    "só você vê". Removida: agora só o próprio aluno lê e escreve as suas.
---    (Backend com service role continua podendo, para relatórios agregados futuros.)
+-- 2. Faltas: o delegado/admin mantém a leitura (policy "absences: staff read" do init).
 
 alter table public.subjects
   add column color text
@@ -16,4 +13,4 @@ alter table public.subjects
 comment on column public.subjects.color is
   'Tom da matéria na paleta do app (violet, coral, blue, green, pink, amber, teal, slate). Nulo = automático.';
 
-drop policy if exists "absences: staff read" on public.absences;
+-- Decisão (Rafael, 2026-12-10): delegado/admin mantêm leitura das faltas ("absences: staff read").
