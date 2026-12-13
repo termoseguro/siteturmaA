@@ -5,6 +5,7 @@ import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 
 import { requireStudent } from "@/lib/auth/guards";
 import { isPhoneCountry, type PhoneCountry } from "@/lib/phone";
+import { getMyPracticalGroup } from "@/lib/practical-groups";
 import { signedAvatarUrls } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileForm } from "./profile-form";
@@ -26,7 +27,10 @@ function splitPhone(e164: string | null | undefined): { country: PhoneCountry; n
 export default async function EditarPerfilPage() {
   const profile = await requireStudent();
   const supabase = await createClient();
-  const { data: priv } = await supabase.from("student_private").select("phone_e164").eq("student_id", profile.id).maybeSingle();
+  const [{ data: priv }, practical] = await Promise.all([
+    supabase.from("student_private").select("phone_e164").eq("student_id", profile.id).maybeSingle(),
+    getMyPracticalGroup(profile.id),
+  ]);
   const urls = await signedAvatarUrls([profile.avatar_path]);
   const avatar = profile.avatar_path ? (urls[profile.avatar_path] ?? null) : null;
   const phone = splitPhone(priv?.phone_e164);
@@ -44,6 +48,7 @@ export default async function EditarPerfilPage() {
       <ProfileForm
         userId={profile.id}
         avatarUrl={avatar}
+        practical={practical}
         defaults={{
           fullName: profile.full_name,
           displayName: profile.display_name ?? "",

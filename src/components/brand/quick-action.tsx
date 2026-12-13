@@ -4,7 +4,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /** Cores dos ícones de atalho (gradientes vivos, iniciais brancas com contraste AA). */
-const TONES = {
+export const QUICK_ACTION_TONES = {
   violet: "from-[oklch(0.55_0.22_285)] to-[oklch(0.6_0.22_315)]",
   coral: "from-[oklch(0.62_0.2_20)] to-[oklch(0.68_0.18_50)]",
   blue: "from-[oklch(0.55_0.17_255)] to-[oklch(0.62_0.14_220)]",
@@ -13,7 +13,7 @@ const TONES = {
   amber: "from-[oklch(0.66_0.16_65)] to-[oklch(0.62_0.19_35)]",
 } as const;
 
-export type QuickActionTone = keyof typeof TONES;
+export type QuickActionTone = keyof typeof QUICK_ACTION_TONES;
 
 /**
  * Atalho estilo ícone de app: squircle colorido com o ícone e o rótulo embaixo.
@@ -46,7 +46,7 @@ export function QuickAction({
           "shadow-[inset_0_1px_0_oklch(1_0_0/25%),0_8px_18px_-10px_oklch(0.3_0.1_285/55%)]",
           "transition-transform duration-200 ease-(--ease-out-soft) group-hover/qa:-translate-y-0.5 group-active/qa:scale-92",
           "[&_svg]:size-6.5",
-          TONES[tone],
+          QUICK_ACTION_TONES[tone],
         )}
       >
         {icon}

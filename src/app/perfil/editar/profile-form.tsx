@@ -11,10 +11,12 @@ import { TagInput } from "@/components/forms/tag-input";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { AvatarUpload } from "@/components/students/avatar-upload";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { BRIDGE_CITY } from "@/lib/cities";
 import { initialActionState } from "@/lib/forms";
 import type { PhoneCountry } from "@/lib/phone-countries";
+import type { MyPracticalGroup } from "@/lib/practical-groups";
 import { LANGUAGES, LANGUAGE_LABEL, TAG_LIMITS } from "@/lib/social";
 import { cn } from "@/lib/utils";
 import { updateMyProfile } from "@/server/actions/profile";
@@ -40,7 +42,17 @@ type Defaults = {
 const HELP_SUGGESTIONS = ["Anatomia", "Espanhol", "Português", "Resumos", "Excel", "Inglês"];
 const INTEREST_SUGGESTIONS = ["Futebol", "Academia", "Música", "Séries", "Games", "Tereré"];
 
-export function ProfileForm({ userId, avatarUrl, defaults }: { userId: string; avatarUrl: string | null; defaults: Defaults }) {
+export function ProfileForm({
+  userId,
+  avatarUrl,
+  practical,
+  defaults,
+}: {
+  userId: string;
+  avatarUrl: string | null;
+  practical: MyPracticalGroup;
+  defaults: Defaults;
+}) {
   const [state, action, isPending] = useActionState(updateMyProfile, initialActionState);
   const formRef = useRef<HTMLFormElement>(null);
   const [city, setCity] = useState(defaults.city);
@@ -92,6 +104,36 @@ export function ProfileForm({ userId, avatarUrl, defaults }: { userId: string; a
           description="Seu perfil ganha um selo e a turma sabe a quem pedir ajuda."
         />
       </Group>
+
+      {practical.enrolled && practical.groups.length > 0 ? (
+        <Group title="Na faculdade">
+          {practical.current ? (
+            <div className="flex flex-col gap-1">
+              <p className="text-foreground/90 text-sm font-semibold">Grupo prático</p>
+              <p className="text-[0.95rem] font-semibold">{practical.current.name}</p>
+              <p className="text-muted-foreground text-[0.8rem] text-pretty">
+                Para trocar de grupo, fale com a representação (os avisos do WhatsApp vão por grupo).
+              </p>
+            </div>
+          ) : (
+            <Field
+              id="practical_group_id"
+              label="Grupo prático"
+              hint="Os grupos já saíram. Escolha o seu para receber os avisos certos. Depois, só a representação troca."
+              error={err.practical_group_id}
+            >
+              <NativeSelect id="practical_group_id" name="practical_group_id" defaultValue="" className="h-11">
+                <option value="">Ainda não sei</option>
+                {practical.groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+          )}
+        </Group>
+      ) : null}
 
       <Group title="Sobre você">
         <Field id="bio" label="Uma frase sobre você" optional error={err.bio} hint="Até 280 caracteres. Aparece no seu perfil do carômetro.">

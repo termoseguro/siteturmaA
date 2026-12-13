@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -166,39 +165,4 @@ export async function completeRegistration(_prev: ActionState, formData: FormDat
   }
 
   redirect("/aguardando");
-}
-
-/** "Complete seu cadastro": o aluno escolhe o grupo prático quando o delegado já criou os grupos. */
-export async function choosePracticalGroup(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) redirect("/login");
-
-  const groupId = z.uuid().safeParse(formData.get("practical_group_id"));
-  if (!groupId.success) return { fieldErrors: { practical_group_id: "Escolha seu grupo." } };
-
-  const semester = await getActiveSemester();
-  if (!semester) return { message: "Nenhum semestre ativo." };
-
-  const service = createServiceClient();
-  const { data: group } = await service
-    .from("practical_groups")
-    .select("id")
-    .eq("id", groupId.data)
-    .eq("semester_id", semester.id)
-    .maybeSingle();
-  if (!group) return { fieldErrors: { practical_group_id: "Escolha um grupo da lista." } };
-
-  // Só define se ainda não tiver grupo (trocar de grupo depois é com o delegado).
-  const { data: updated, error } = await service
-    .from("semester_members")
-    .update({ practical_group_id: group.id })
-    .eq("semester_id", semester.id)
-    .eq("student_id", auth.user.id)
-    .is("practical_group_id", null)
-    .select("student_id");
-  if (error || !updated?.length) return { message: "Não foi possível salvar. Fale com o delegado." };
-
-  revalidatePath("/", "layout");
-  return { ok: true, message: "Grupo salvo!" };
 }

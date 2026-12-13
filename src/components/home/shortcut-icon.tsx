@@ -1,0 +1,46 @@
+import {
+  CalendarClock,
+  CalendarDays,
+  ClipboardCheck,
+  ClipboardList,
+  Contact,
+  FolderOpen,
+  Gift,
+  HandCoins,
+  Heart,
+  Link2,
+  Megaphone,
+  MessageSquareText,
+  Package,
+  ScrollText,
+  ShoppingBag,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
+import type { HomeShortcutId } from "@/lib/home-layout";
+
+const ICONS: Record<HomeShortcutId, LucideIcon> = {
+  mural: Users,
+  carometro: Contact,
+  avisos: Megaphone,
+  calendario: CalendarDays,
+  horarios: CalendarClock,
+  faltas: ClipboardCheck,
+  demandas: ClipboardList,
+  contato: MessageSquareText,
+  classificados: ShoppingBag,
+  vaquinhas: HandCoins,
+  compras: Package,
+  beneficios: Gift,
+  crush: Heart,
+  materiais: FolderOpen,
+  reunioes: ScrollText,
+  utilidades: Link2,
+};
+
+/** Ícone de cada atalho da home (o mesmo na home e na tela de personalizar). */
+export function ShortcutIcon({ id, className }: { id: HomeShortcutId; className?: string }) {
+  const Icon = ICONS[id];
+  return <Icon className={className} aria-hidden />;
+}

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Cake, Car, ChevronLeft, CircleCheck, EyeOff, Mail, MapPin, Pencil, Phone, Sparkles, Users } from "lucide-react";
+import { Cake, Car, ChevronLeft, CircleCheck, EyeOff, LayoutGrid, Mail, MapPin, Pencil, Phone, Sparkles, Users, UsersRound } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cityName } from "@/components/forms/city-select";
@@ -14,6 +14,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { requireStudent } from "@/lib/auth/guards";
 import { cityLabel } from "@/lib/cities";
 import { formatPhone } from "@/lib/phone";
+import { getMyPracticalGroup, needsPracticalGroup } from "@/lib/practical-groups";
 import { profileCompletion } from "@/lib/social";
 import { signedAvatarUrls } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
@@ -48,11 +49,10 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
   const saved = params.salvo === "1";
   const profile = await requireStudent();
   const supabase = await createClient();
-  const { data: priv } = await supabase
-    .from("student_private")
-    .select("phone_e164, email, birth_date")
-    .eq("student_id", profile.id)
-    .maybeSingle();
+  const [{ data: priv }, practical] = await Promise.all([
+    supabase.from("student_private").select("phone_e164, email, birth_date").eq("student_id", profile.id).maybeSingle(),
+    getMyPracticalGroup(profile.id),
+  ]);
   const urls = await signedAvatarUrls([profile.avatar_path]);
   const avatar = profile.avatar_path ? urls[profile.avatar_path] : undefined;
 
@@ -60,7 +60,7 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
   const city = cityName(cityLabel(profile.city));
   const birthday = birthdayLabel(priv?.birth_date);
   const since = monthYear(profile.approved_at ?? profile.created_at);
-  const completion = profileCompletion(profile);
+  const completion = profileCompletion(profile, { needsGroup: needsPracticalGroup(practical) });
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-7 px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
@@ -137,6 +137,14 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
             title="Aniversário"
             trailing={<RowValue>{birthday ?? "Não informado"}</RowValue>}
           />
+          {practical.groups.length > 0 && practical.enrolled ? (
+            <ListItem
+              leading={<RowIcon tone="bg-secondary text-primary"><UsersRound /></RowIcon>}
+              title="Grupo prático"
+              href={practical.current ? undefined : "/perfil/editar#practical_group_id"}
+              trailing={<RowValue>{practical.current?.name ?? "Escolher"}</RowValue>}
+            />
+          ) : null}
           {since ? (
             <ListItem leading={<RowIcon><Users /></RowIcon>} title="Na turma desde" trailing={<RowValue>{since}</RowValue>} />
           ) : null}
@@ -177,6 +185,15 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
             : "Colegas aprovados veem seu telefone e e-mail no carômetro."}
         </p>
       </section>
+
+      <List>
+        <ListItem
+          href="/perfil/inicio"
+          leading={<RowIcon tone="bg-highlight/15 text-highlight"><LayoutGrid /></RowIcon>}
+          title="Personalizar início"
+          subtitle="Escolha os blocos e atalhos da sua home"
+        />
+      </List>
 
       <div className="flex flex-col gap-2">
         <Button asChild size="lg" className="w-full">
