@@ -14,6 +14,7 @@ import {
   Megaphone,
   MessageSquareText,
   Package,
+  Receipt,
   ScrollText,
   ShoppingBag,
   Users,
@@ -40,6 +41,7 @@ const ICONS: Record<HomeShortcutId, LucideIcon> = {
   fotos: Images,
   reunioes: ScrollText,
   fronteira: Coins,
+  mensalidades: Receipt,
   utilidades: Link2,
 };
 
