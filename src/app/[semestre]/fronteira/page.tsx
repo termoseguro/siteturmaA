@@ -9,7 +9,9 @@ import { Conversor } from "@/components/fronteira/conversor";
 import { PontePlayer } from "@/components/fronteira/ponte-player";
 import { List } from "@/components/ui/list";
 import { CAMBIO_SOURCES, getCambio } from "@/lib/fronteira/cambio";
+import { toFeePreset } from "@/lib/fronteira/fees";
 import { formatPYG, formatSourceStamp } from "@/lib/fronteira/format";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Câmbio e ponte" };
 
@@ -37,33 +39,29 @@ function SourceRow({ href, title, subtitle }: { href: string; title: string; sub
 }
 
 export default async function FronteiraPage() {
-  const cambio = await getCambio();
+  const supabase = await createClient();
+  const [cambio, { data: feeRows }] = await Promise.all([
+    getCambio(),
+    supabase.from("fee_presets").select("id, label, amount, currency, note").order("sort_order").order("created_at"),
+  ]);
   const { fronteira, bras } = cambio;
+  const presets = (feeRows ?? []).map(toFeePreset);
 
   return (
     <PageTransition>
       <div className="flex flex-col gap-8">
         <PageHeader
           title="Câmbio e ponte"
-          description="A cotação do dia na fronteira e a Ponte da Amizade ao vivo, para decidir a hora de atravessar."
+          description="A cotação do dia na fronteira, uma calculadora com os valores da faculdade e a Ponte da Amizade ao vivo."
         />
 
         <section className="flex flex-col gap-3" aria-label="Câmbio do dia">
           <SectionHeading title="Câmbio do dia" />
           {fronteira ? (
-            <>
-              <div className="surface squircle flex flex-col gap-3 rounded-3xl p-3">
-                <CambioTiles cambio={cambio} />
-                <CambioSourceNote cambio={cambio} className="px-1" />
-              </div>
-              <Conversor
-                perUsd={{
-                  BRL: fronteira.usd.brl.value,
-                  PYG: fronteira.usd.pyg.value,
-                  ...(fronteira.usd.ars ? { ARS: fronteira.usd.ars.value } : {}),
-                }}
-              />
-            </>
+            <div className="surface squircle flex flex-col gap-3 rounded-3xl p-3">
+              <CambioTiles cambio={cambio} />
+              <CambioSourceNote cambio={cambio} className="px-1" />
+            </div>
           ) : (
             <p className="surface text-muted-foreground rounded-3xl p-4 text-sm">
               A cotação não carregou agora. Tente de novo daqui a pouco ou veja direto nas fontes abaixo.
@@ -100,6 +98,24 @@ export default async function FronteiraPage() {
             (dinheiro, cartão, Pix).
           </p>
         </section>
+
+        {fronteira ? (
+          <section id="calculadora" className="flex scroll-mt-20 flex-col gap-3" aria-label="Calculadora">
+            <SectionHeading title="Calculadora" />
+            <p className="text-muted-foreground -mt-1 px-1 text-sm text-pretty">
+              Toque num valor da faculdade ou digite uma conta (ex.: 2.290.000 × 6). Toque no ícone para copiar.
+            </p>
+            <Conversor
+              presets={presets}
+              brlPerPygOverride={bras?.transferencia ?? null}
+              perUsd={{
+                BRL: fronteira.usd.brl.value,
+                PYG: fronteira.usd.pyg.value,
+                ...(fronteira.usd.ars ? { ARS: fronteira.usd.ars.value } : {}),
+              }}
+            />
+          </section>
+        ) : null}
 
         <section id="ponte" className="flex scroll-mt-20 flex-col gap-3" aria-label="Ponte da Amizade ao vivo">
           <SectionHeading title="Ponte da Amizade ao vivo" icon={<Bus aria-hidden />} />
