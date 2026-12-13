@@ -14,6 +14,7 @@ import {
   Package,
   ScrollText,
   ShoppingBag,
+  Video,
   type LucideIcon,
 } from "lucide-react";
 
@@ -119,11 +120,18 @@ export const MORE_SECTIONS: {
         icon: Receipt,
       },
       {
-        path: "/fronteira",
+        path: "/cambio",
         tone: "teal",
-        title: "Câmbio e ponte",
-        subtitle: "Cotação do dia e a Ponte da Amizade ao vivo",
+        title: "Câmbio",
+        subtitle: "Real, guarani, dólar e peso de hoje",
         icon: Coins,
+      },
+      {
+        path: "/ponte",
+        tone: "coral",
+        title: "Ponte ao vivo",
+        subtitle: "Veja o trânsito antes de atravessar",
+        icon: Video,
       },
     ],
   },

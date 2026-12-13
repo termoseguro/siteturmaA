@@ -3,8 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { Check, Copy, Delete } from "lucide-react";
 
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Flag } from "@/components/fronteira/flag";
 import { evaluate, hasOperation } from "@/lib/fronteira/calc";
 import type { FeePreset } from "@/lib/fronteira/fees";
 import { formatARS, formatBRL, formatPYG, formatUSD } from "@/lib/fronteira/format";
@@ -14,11 +13,13 @@ import { cn } from "@/lib/utils";
 type Currency = "BRL" | "PYG" | "USD" | "ARS";
 
 const LABEL: Record<Currency, string> = {
-  BRL: "Real (R$)",
-  PYG: "Guarani (₲)",
-  USD: "Dólar (US$)",
+  BRL: "Real",
+  PYG: "Guarani",
+  USD: "Dólar",
   ARS: "Peso argentino",
 };
+
+const SHORT: Record<Currency, string> = { BRL: "R$", PYG: "₲", USD: "US$", ARS: "ARS" };
 
 const FORMAT: Record<Currency, (n: number) => string> = {
   BRL: formatBRL,
@@ -120,7 +121,7 @@ export function Conversor({
                   title={p.note ?? undefined}
                   className={cn(
                     "pressable focus-visible:ring-ring/40 flex min-h-11 flex-col items-start rounded-2xl border px-3 py-1.5 text-left transition-colors outline-none focus-visible:ring-[3px]",
-                    activePreset === p.id ? "border-primary bg-primary/10" : "bg-card hover:bg-accent",
+                    activePreset === p.id ? "border-primary bg-primary text-primary-foreground [&_span]:text-primary-foreground" : "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
                   )}
                 >
                   <span className="text-sm font-semibold whitespace-nowrap">{p.label}</span>
@@ -134,9 +135,30 @@ export function Conversor({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-[1fr_auto] items-end gap-2">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <Label htmlFor={`${id}-valor`}>Valor ou conta</Label>
+      <div className="flex flex-col gap-2">
+        <div role="radiogroup" aria-label="Moeda do valor" className="flex flex-wrap gap-1.5">
+          {currencies.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={from === c}
+              onClick={() => setFrom(c)}
+              className={cn(
+                "pressable focus-visible:ring-ring/40 inline-flex h-10 items-center gap-1.5 rounded-full border pr-3.5 pl-1.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px]",
+                from === c ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent",
+              )}
+            >
+              <Flag code={c} className="size-7" />
+              {SHORT[c]}
+            </button>
+          ))}
+        </div>
+        <label htmlFor={`${id}-valor`} className="sr-only">
+          Valor em {LABEL[from]} (aceita contas)
+        </label>
+        <div className="squircle border-input bg-card focus-within:border-ring focus-within:ring-ring/20 flex items-baseline gap-2 rounded-2xl border px-4 py-2 focus-within:ring-[3px]">
+          <span className="text-muted-foreground text-xl font-bold">{SHORT[from]}</span>
           <input
             ref={inputRef}
             id={`${id}-valor`}
@@ -150,18 +172,9 @@ export function Conversor({
             }}
             aria-describedby={`${id}-total`}
             data-numeric
-            className="squircle border-input bg-card focus-visible:border-ring focus-visible:ring-ring/20 h-11 w-full min-w-0 rounded-xl border px-3.5 text-base outline-none focus-visible:ring-[3px]"
+            placeholder="0"
+            className="h-12 w-full min-w-0 bg-transparent text-[1.75rem] font-extrabold tracking-[-0.02em] outline-none"
           />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-moeda`}>Moeda</Label>
-          <NativeSelect id={`${id}-moeda`} value={from} onChange={(e) => setFrom(e.target.value as Currency)}>
-            {currencies.map((c) => (
-              <option key={c} value={c}>
-                {LABEL[c]}
-              </option>
-            ))}
-          </NativeSelect>
         </div>
       </div>
 
@@ -219,10 +232,13 @@ export function Conversor({
             const converted = Number.isFinite(value) ? convert(value, from, c) : NaN;
             const text = Number.isFinite(converted) ? FORMAT[c](converted) : "—";
             return (
-              <li key={c} className="flex items-center justify-between gap-3 py-1.5">
-                <span className="text-muted-foreground text-sm">{LABEL[c]}</span>
+              <li key={c} className="flex items-center justify-between gap-3 py-2">
+                <span className="flex items-center gap-2.5">
+                  <Flag code={c} className="size-7" />
+                  <span className="text-muted-foreground text-sm font-medium">{LABEL[c]}</span>
+                </span>
                 <span className="flex items-center gap-1">
-                  <span data-numeric className="text-lg font-bold tracking-[-0.01em]">
+                  <span data-numeric className="text-xl font-extrabold tracking-[-0.02em]">
                     {text}
                   </span>
                   <button
