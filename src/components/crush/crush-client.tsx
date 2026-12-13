@@ -74,7 +74,7 @@ export function CrushJoin() {
           start(async () => {
             const res = await joinCrush(intent);
             if (res.ok) toast.success(res.message ?? "Pronto.");
-            else toast.error(res.message ?? "Não deu certo.");
+            else toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
           })
         }
       >
@@ -137,8 +137,8 @@ export function CrushPerson({
   function run(fn: () => Promise<{ ok?: boolean; message?: string; match?: boolean }>) {
     start(async () => {
       const res = await fn();
-      if (res.ok) toast.success(res.match ? "💘 " + (res.message ?? "Match!") : (res.message ?? "Feito."));
-      else toast.error(res.message ?? "Não deu certo.");
+      if (res.ok) toast.success(res.match ? "💘 " + (res.message ?? "Match!") : (res.message ?? "Pronto, está salvo."));
+      else toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
     });
   }
 
@@ -199,7 +199,7 @@ export function UnmatchButton({ id, name }: { id: string; name: string }) {
         start(async () => {
           const res = await blockCrush(id);
           if (res.ok) toast.success("Match desfeito.");
-          else toast.error(res.message ?? "Não deu certo.");
+          else toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
         })
       }
     >
@@ -220,8 +220,8 @@ export function CrushSettings({ intent }: { intent: Intent }) {
   function run(fn: () => Promise<{ ok?: boolean; message?: string }>) {
     start(async () => {
       const res = await fn();
-      if (res.ok) toast.success(res.message ?? "Feito.");
-      else toast.error(res.message ?? "Não deu certo.");
+      if (res.ok) toast.success(res.message ?? "Pronto, está salvo.");
+      else toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
     });
   }
   return (

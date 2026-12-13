@@ -27,7 +27,7 @@ export function ClassifiedTile({ item, href }: { item: ClassifiedTileData; href:
       >
         {item.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- URL temporária do Storage privado
-          <img src={item.photoUrl} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+          <img src={item.photoUrl} alt="" loading="lazy" className="bg-muted aspect-[4/3] w-full object-cover" />
         ) : (
           <div className={cn("grid aspect-[4/3] w-full place-items-center [&_svg]:size-9", CLASSIFIED_TONE[item.category])}>
             <ClassifiedIcon category={item.category} />

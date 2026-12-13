@@ -30,9 +30,9 @@ export function OrganizerActions({
     startTransition(async () => {
       const res = await fn();
       if (res.ok) {
-        toast.success(res.message ?? "Feito.");
+        toast.success(res.message ?? "Pronto, está salvo.");
         after?.();
-      } else toast.error(res.message ?? "Não deu certo.");
+      } else toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
     });
   }
 

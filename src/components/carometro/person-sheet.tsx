@@ -8,6 +8,7 @@ import { SocialDetails } from "@/components/social/social-details";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useSheetDrag } from "@/components/ui/use-sheet-drag";
 import type { Classmate } from "./types";
 
 /**
@@ -28,13 +29,20 @@ export function PersonSheet({ person, onClose }: { person: Classmate | null; onC
     if (!person && dialog.open) dialog.close();
   }, [person]);
 
+  // Arrastar a alça para baixo fecha a folha (só no celular).
+  const sheetDrag = useSheetDrag({ onDismiss: () => ref.current?.close() });
+
   const p = shown;
 
   return (
     <dialog
       ref={ref}
       aria-labelledby="colega-nome"
-      onClose={onClose}
+      onClose={() => {
+        sheetDrag.reset();
+        onClose();
+      }}
+      style={sheetDrag.style}
       onClick={(e) => {
         // Clique no fundo escurecido (fora do painel) fecha.
         if (e.target === e.currentTarget) e.currentTarget.close();
@@ -48,11 +56,14 @@ export function PersonSheet({ person, onClose }: { person: Classmate | null; onC
         "sm:translate-y-3 sm:opacity-0 sm:open:translate-y-0 sm:open:opacity-100 sm:starting:open:translate-y-3 sm:starting:open:opacity-0",
         "backdrop:bg-black/0 open:backdrop:bg-black/50 starting:open:backdrop:bg-black/0",
         "backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-300 motion-reduce:backdrop:transition-none",
+        sheetDrag.dragging ? "" : "[transition-property:translate,opacity,display,overlay,transform]",
       ].join(" ")}
     >
       {p ? (
         <div className="flex max-h-[88dvh] flex-col overflow-y-auto overscroll-contain px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pt-5">
-          <span aria-hidden className="bg-muted-foreground/30 mx-auto mb-3 block h-1.5 w-10 shrink-0 rounded-full sm:hidden" />
+          <div {...sheetDrag.handlers} className="-mx-5 -mt-2 mb-1 flex shrink-0 cursor-grab touch-none justify-center pt-2 pb-2 select-none sm:hidden">
+            <span aria-hidden className="bg-muted-foreground/30 block h-1.5 w-10 rounded-full" />
+          </div>
 
           <div className="flex items-start gap-4">
             <Avatar name={p.fullName} src={p.avatarUrl} size="2xl" decorative className="squircle shadow-card rounded-[1.6rem]" />

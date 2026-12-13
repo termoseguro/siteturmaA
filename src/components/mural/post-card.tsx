@@ -71,7 +71,7 @@ export function PostCard({
             src={post.photoUrl}
             alt=""
             loading="lazy"
-            className="squircle -mx-1 max-h-[32rem] w-[calc(100%+0.5rem)] rounded-2xl border object-cover"
+            className="squircle bg-muted -mx-1 max-h-[32rem] min-h-48 w-[calc(100%+0.5rem)] rounded-2xl border object-cover"
           />
         ) : null}
       </div>

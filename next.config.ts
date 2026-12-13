@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Voltar a uma aba já visitada (até 30s) mostra a tela na hora, sem esqueleto.
+  // Ações do servidor que chamam revalidatePath/refresh continuam invalidando.
+  experimental: {
+    staleTimes: { dynamic: 30 },
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/**" }],
   },

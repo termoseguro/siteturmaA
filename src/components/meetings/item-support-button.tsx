@@ -27,7 +27,7 @@ export function ItemSupportButton({
     startTransition(async () => {
       setState({ supported: next, count: Math.max(0, state.count + (next ? 1 : -1)) });
       const res = await setItemSupport(itemId, next);
-      if (!res.ok) toast.error(res.message ?? "Não deu agora.");
+      if (!res.ok) toast.error(res.message ?? "Não foi possível registrar seu apoio. Tente de novo.");
     });
   }
 

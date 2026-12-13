@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Building2, MessageCircle, MessagesSquare } from "lucide-react";
+import Link from "next/link";
 
 import { PageHeader } from "@/components/brand/page-header";
 import { PageTransition } from "@/components/brand/page-transition";
@@ -150,6 +151,18 @@ export default async function ContatoPage({ params, searchParams }: PageProps<"/
             </p>
           )}
         </section>
+
+        <p className="text-muted-foreground px-1 text-sm text-pretty">
+          É um problema da turma toda? Proponha em{" "}
+          <Link href={`/${semestre}/demandas`} className="text-primary font-semibold underline-offset-4 hover:underline">
+            Pedidos à coordenação
+          </Link>
+          . Quer um assunto na próxima reunião? Sugira em{" "}
+          <Link href={`/${semestre}/reunioes`} className="text-primary font-semibold underline-offset-4 hover:underline">
+            Reuniões
+          </Link>
+          .
+        </p>
       </div>
     </PageTransition>
   );

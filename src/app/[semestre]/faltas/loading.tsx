@@ -1,6 +1,6 @@
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 
-/** Esqueleto do faltômetro: título, painel de lançamento, barras por matéria. */
+/** Esqueleto da tela de faltas: título, painel de lançamento, barras por matéria. */
 export default function Loading() {
   return (
     <SkeletonGroup label="Carregando suas faltas…" className="flex flex-col gap-7">

@@ -26,7 +26,7 @@ export function LikeButton({ postId, liked, count }: { postId: string; liked: bo
       type="button"
       onClick={toggle}
       aria-pressed={state.liked}
-      aria-label={state.liked ? "Descurtir" : "Curtir"}
+      aria-label={`${state.liked ? "Descurtir" : "Curtir"} (${state.count} ${state.count === 1 ? "curtida" : "curtidas"})`}
       className={cn(
         "focus-visible:ring-ring/40 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px]",
         state.liked ? "text-[oklch(0.58_0.21_15)] dark:text-highlight" : "text-muted-foreground hover:text-foreground",

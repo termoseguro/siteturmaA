@@ -12,8 +12,8 @@ export function CrushReviewActions({ reportedId, suspended }: { reportedId: stri
   function run(reactivate: boolean) {
     start(async () => {
       const res = await reviewCrushReports(reportedId, reactivate);
-      if (res.ok) toast.success(res.message ?? "Feito.");
-      else toast.error(res.message ?? "Não deu certo.");
+      if (res.ok) toast.success(res.message ?? "Pronto, está salvo.");
+      else toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
     });
   }
   const spin = <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />;
