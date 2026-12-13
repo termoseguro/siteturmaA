@@ -24,6 +24,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const next = typeof params.next === "string" ? params.next : "/";
   const error = typeof params.erro === "string" ? ERRORS[params.erro] : undefined;
   const appName = publicEnv.NEXT_PUBLIC_APP_NAME;
+  const forTeacher = next.startsWith("/professor");
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-1 flex-col gap-8 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -40,7 +41,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             {appName}
           </h1>
           <p className="max-w-[18rem] text-[1.05rem] leading-snug font-medium text-white/85 text-pretty">
-            O app da turma: avisos, provas, horários e colegas num lugar só. Só para alunos da turma.
+            {forTeacher
+              ? "Área do professor: recados e datas de prova direto para a turma."
+              : "O app da turma: avisos, provas, horários e colegas num lugar só. Só para alunos da turma."}
           </p>
         </div>
       </HeroCard>
@@ -61,9 +64,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             Continuar com Google
           </SubmitButton>
         </form>
-        <p className="text-muted-foreground -mt-1 text-center text-sm text-pretty">
-          Primeira vez? Entre com o Google e preencha seu cadastro.
-        </p>
+        {forTeacher ? null : (
+          <p className="text-muted-foreground -mt-1 text-center text-sm text-pretty">
+            Primeira vez? Entre com o Google e preencha seu cadastro.
+          </p>
+        )}
 
         <EmailCodeForm next={next} />
 

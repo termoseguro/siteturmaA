@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Pencil, Users } from "lucide-react";
+import { ChevronLeft, GraduationCap, Pencil, Users } from "lucide-react";
 
 import { AnnouncementBody } from "@/components/announcements/announcement-body";
 import { AnnouncementBadges, AnnouncementIcon, audienceLabel } from "@/components/announcements/announcement-meta";
@@ -11,9 +11,10 @@ import { isStaff, requireStudent } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/dates";
 import { getSemesterByCode } from "@/lib/semesters";
 import { createClient } from "@/lib/supabase/server";
+import { teacherName } from "@/lib/teachers";
 
 const SELECT =
-  "id, title, body_md, is_urgent, is_official, pinned, audience, published_at, updated_at, announcement_groups(practical_groups(name))" as const;
+  "id, title, body_md, is_urgent, is_official, pinned, audience, published_at, updated_at, announcement_groups(practical_groups(name)), subjects(name), author:profiles!announcements_created_by_fkey(full_name, display_name, teachers(title))" as const;
 
 async function load(semesterId: string, id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
@@ -76,6 +77,12 @@ export default async function AvisoPage({ params }: PageProps<"/[semestre]/aviso
           <h1 className="text-[1.85rem] leading-[1.12] font-extrabold tracking-[-0.03em] text-balance [overflow-wrap:anywhere]">
             {a.title}
           </h1>
+          {a.subjects && a.author?.teachers ? (
+            <p className="text-primary inline-flex items-center gap-1.5 text-sm font-semibold">
+              <GraduationCap className="size-4" aria-hidden />
+              Recado de {teacherName({ ...a.author, title: a.author.teachers.title })}, {a.subjects.name}
+            </p>
+          ) : null}
           <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {a.published_at ? (
               <time data-numeric dateTime={a.published_at} className="first-letter:uppercase">

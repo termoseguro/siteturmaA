@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Criar perfil" };
 export default async function CadastroPage() {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
+  if (profile.role === "teacher") redirect("/professor");
   if (profile.consent_at) redirect(profile.status === "approved" ? "/" : "/aguardando");
 
   const supabase = await createClient();

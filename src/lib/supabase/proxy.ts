@@ -6,6 +6,7 @@ import type { Database } from "@/types/database";
 /** Caminhos acessíveis sem login. */
 const PUBLIC_PATHS = [
   "/login",
+  "/para-professores",
   "/privacidade",
   "/termos",
   "/auth",

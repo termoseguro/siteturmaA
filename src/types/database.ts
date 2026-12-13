@@ -1,10 +1,4 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[];
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -171,6 +165,7 @@ export type Database = {
           send_email: boolean;
           send_whatsapp: boolean;
           status: Database["public"]["Enums"]["publish_status"];
+          subject_id: string | null;
           title: string;
           updated_at: string;
         };
@@ -189,6 +184,7 @@ export type Database = {
           send_email?: boolean;
           send_whatsapp?: boolean;
           status?: Database["public"]["Enums"]["publish_status"];
+          subject_id?: string | null;
           title: string;
           updated_at?: string;
         };
@@ -206,6 +202,7 @@ export type Database = {
           send_email?: boolean;
           send_whatsapp?: boolean;
           status?: Database["public"]["Enums"]["publish_status"];
+          subject_id?: string | null;
           title?: string;
           updated_at?: string;
         };
@@ -222,6 +219,20 @@ export type Database = {
             columns: ["semester_id"];
             isOneToOne: false;
             referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "announcements_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "absence_summary";
+            referencedColumns: ["subject_id"];
+          },
+          {
+            foreignKeyName: "announcements_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "subjects";
             referencedColumns: ["id"];
           },
         ];
@@ -2512,8 +2523,8 @@ export type Database = {
           display_name: string | null;
           full_name: string;
           hide_contact: boolean;
-          hometown: string | null;
           home_layout: Json | null;
+          hometown: string | null;
           id: string;
           instagram: string | null;
           interests: string[];
@@ -2541,8 +2552,8 @@ export type Database = {
           display_name?: string | null;
           full_name?: string;
           hide_contact?: boolean;
-          hometown?: string | null;
           home_layout?: Json | null;
+          hometown?: string | null;
           id: string;
           instagram?: string | null;
           interests?: string[];
@@ -2569,8 +2580,8 @@ export type Database = {
           display_name?: string | null;
           full_name?: string;
           hide_contact?: boolean;
-          hometown?: string | null;
           home_layout?: Json | null;
+          hometown?: string | null;
           id?: string;
           instagram?: string | null;
           interests?: string[];
@@ -2799,6 +2810,80 @@ export type Database = {
             columns: ["semester_id"];
             isOneToOne: false;
             referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      teacher_subjects: {
+        Row: {
+          created_at: string;
+          subject_id: string;
+          teacher_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          subject_id: string;
+          teacher_id: string;
+        };
+        Update: {
+          created_at?: string;
+          subject_id?: string;
+          teacher_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "teacher_subjects_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "absence_summary";
+            referencedColumns: ["subject_id"];
+          },
+          {
+            foreignKeyName: "teacher_subjects_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "subjects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "teacher_subjects_teacher_id_fkey";
+            columns: ["teacher_id"];
+            isOneToOne: false;
+            referencedRelation: "teachers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      teachers: {
+        Row: {
+          consent_at: string;
+          created_at: string;
+          id: string;
+          note: string | null;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          consent_at?: string;
+          created_at?: string;
+          id: string;
+          note?: string | null;
+          title?: string;
+        };
+        Update: {
+          consent_at?: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "teachers_id_fkey";
+            columns: ["id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -3053,6 +3138,7 @@ export type Database = {
       };
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_teacher: { Args: Record<PropertyKey, never>; Returns: boolean };
       match_kb_chunks: {
         Args: { p_embedding: string; p_limit?: number };
         Returns: {
@@ -3063,6 +3149,16 @@ export type Database = {
           title: string;
           url: string;
         }[];
+      };
+      register_teacher: {
+        Args: {
+          p_display_name: string;
+          p_full_name: string;
+          p_note: string;
+          p_subject_ids: string[];
+          p_title: string;
+        };
+        Returns: undefined;
       };
       search_kb: {
         Args: { p_limit?: number; p_query: string };
@@ -3075,63 +3171,34 @@ export type Database = {
           url: string;
         }[];
       };
+      teaches_subject: { Args: { p_subject_id: string }; Returns: boolean };
     };
     Enums: {
       announcement_audience: "all" | "groups";
       board_kind: "compra_coletiva" | "carona";
       board_status: "open" | "closed" | "canceled";
-      classified_category:
-        | "venda"
-        | "procura"
-        | "servico"
-        | "moradia"
-        | "carona"
-        | "achados"
-        | "outro";
+      classified_category: "venda" | "procura" | "servico" | "moradia" | "carona" | "achados" | "outro";
       classified_status: "active" | "closed" | "hidden";
       delivery_channel: "whatsapp" | "email";
       delivery_status: "pending" | "sent" | "failed" | "skipped";
-      demand_status:
-        | "enviado_coordenacao"
-        | "em_analise"
-        | "resolvido"
-        | "recusado";
+      demand_status: "enviado_coordenacao" | "em_analise" | "resolvido" | "recusado";
       event_kind: "prova" | "entrega" | "feriado" | "aula_extra" | "outro";
       feedback_status: "new" | "triaged" | "converted" | "dismissed";
       fund_method: "pix" | "outro";
       fund_payment_state: "joined" | "reported" | "confirmed";
       fund_status: "open" | "closed" | "canceled";
-      kb_source_type:
-        | "announcement"
-        | "link"
-        | "event"
-        | "schedule"
-        | "faq"
-        | "document"
-        | "decision";
-      link_category:
-        | "secretaria"
-        | "atestado"
-        | "financeiro"
-        | "materiais"
-        | "mapa_salas"
-        | "outro";
+      kb_source_type: "announcement" | "link" | "event" | "schedule" | "faq" | "document" | "decision";
+      link_category: "secretaria" | "atestado" | "financeiro" | "materiais" | "mapa_salas" | "outro";
       message_direction: "in" | "out";
       poll_category: "clima_sala" | "oficial_academica";
-      poll_status:
-        | "draft"
-        | "pending_approval"
-        | "open"
-        | "closed"
-        | "rejected"
-        | "canceled";
+      poll_status: "draft" | "pending_approval" | "open" | "closed" | "rejected" | "canceled";
       post_kind: "post" | "kudos";
       post_status: "visible" | "hidden";
       profile_status: "pending" | "approved" | "rejected" | "blocked";
       publish_status: "draft" | "published" | "archived";
       question_status: "open" | "answered" | "closed";
       request_source: "text" | "audio" | "admin";
-      user_role: "student" | "delegate" | "admin";
+      user_role: "student" | "delegate" | "admin" | "teacher";
       wa_group_kind: "general" | "practical";
     };
     CompositeTypes: {
@@ -3142,10 +3209,7 @@ export type Database = {
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<
-  keyof Database,
-  "public"
->];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
@@ -3166,10 +3230,8 @@ export type Tables<
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R;
       }
       ? R
@@ -3177,9 +3239,7 @@ export type Tables<
     : never;
 
 export type TablesInsert<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -3202,9 +3262,7 @@ export type TablesInsert<
     : never;
 
 export type TablesUpdate<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -3227,9 +3285,7 @@ export type TablesUpdate<
     : never;
 
 export type Enums<
-  DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -3266,63 +3322,28 @@ export const Constants = {
       announcement_audience: ["all", "groups"],
       board_kind: ["compra_coletiva", "carona"],
       board_status: ["open", "closed", "canceled"],
-      classified_category: [
-        "venda",
-        "procura",
-        "servico",
-        "moradia",
-        "carona",
-        "achados",
-        "outro",
-      ],
+      classified_category: ["venda", "procura", "servico", "moradia", "carona", "achados", "outro"],
       classified_status: ["active", "closed", "hidden"],
       delivery_channel: ["whatsapp", "email"],
       delivery_status: ["pending", "sent", "failed", "skipped"],
-      demand_status: [
-        "enviado_coordenacao",
-        "em_analise",
-        "resolvido",
-        "recusado",
-      ],
+      demand_status: ["enviado_coordenacao", "em_analise", "resolvido", "recusado"],
       event_kind: ["prova", "entrega", "feriado", "aula_extra", "outro"],
       feedback_status: ["new", "triaged", "converted", "dismissed"],
       fund_method: ["pix", "outro"],
       fund_payment_state: ["joined", "reported", "confirmed"],
       fund_status: ["open", "closed", "canceled"],
-      kb_source_type: [
-        "announcement",
-        "link",
-        "event",
-        "schedule",
-        "faq",
-        "document",
-        "decision",
-      ],
-      link_category: [
-        "secretaria",
-        "atestado",
-        "financeiro",
-        "materiais",
-        "mapa_salas",
-        "outro",
-      ],
+      kb_source_type: ["announcement", "link", "event", "schedule", "faq", "document", "decision"],
+      link_category: ["secretaria", "atestado", "financeiro", "materiais", "mapa_salas", "outro"],
       message_direction: ["in", "out"],
       poll_category: ["clima_sala", "oficial_academica"],
-      poll_status: [
-        "draft",
-        "pending_approval",
-        "open",
-        "closed",
-        "rejected",
-        "canceled",
-      ],
+      poll_status: ["draft", "pending_approval", "open", "closed", "rejected", "canceled"],
       post_kind: ["post", "kudos"],
       post_status: ["visible", "hidden"],
       profile_status: ["pending", "approved", "rejected", "blocked"],
       publish_status: ["draft", "published", "archived"],
       question_status: ["open", "answered", "closed"],
       request_source: ["text", "audio", "admin"],
-      user_role: ["student", "delegate", "admin"],
+      user_role: ["student", "delegate", "admin", "teacher"],
       wa_group_kind: ["general", "practical"],
     },
   },

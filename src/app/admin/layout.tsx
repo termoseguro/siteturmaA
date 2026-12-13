@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const staff = await requireStaff();
   const supabase = await createClient();
-  const [semester, { count: pending }, { count: openQuestions }, { count: newFeedback }, { count: newSuggestions }, { count: newMaterials }] = await Promise.all([
+  const [semester, { count: pending }, { count: openQuestions }, { count: newFeedback }, { count: newSuggestions }, { count: newMaterials }, { count: pendingTeachers }] = await Promise.all([
     getActiveSemester(),
     supabase
       .from("profiles")
@@ -26,6 +26,11 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       .eq("status", "sugerido")
       .eq("meeting.status", "agendada"),
     supabase.from("materials").select("id", { count: "exact", head: true }).eq("status", "pendente"),
+    supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "teacher")
+      .eq("status", "pending"),
   ]);
   const firstName = staff.display_name || staff.full_name.split(" ")[0];
 
@@ -53,6 +58,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           pendingCount={pending ?? 0}
           inboxCount={(openQuestions ?? 0) + (newFeedback ?? 0)}
           review={{ reunioes: newSuggestions ?? 0, materiais: newMaterials ?? 0 }}
+          teacherCount={pendingTeachers ?? 0}
         />
       </header>
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 pt-6 pb-16">{children}</main>
