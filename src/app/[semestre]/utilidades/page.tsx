@@ -1,6 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarClock, ClipboardCheck, ClipboardList, Gift, HandCoins, Heart, Link2, MessageSquareText, Package, Plus, ShoppingBag } from "lucide-react";
+import {
+  CalendarClock,
+  ClipboardCheck,
+  ClipboardList,
+  FolderOpen,
+  Gift,
+  HandCoins,
+  Heart,
+  Link2,
+  MessageSquareText,
+  Package,
+  Plus,
+  ScrollText,
+  ShoppingBag,
+} from "lucide-react";
 
 import { PageHeader } from "@/components/brand/page-header";
 import { PageTransition } from "@/components/brand/page-transition";
@@ -47,6 +61,8 @@ export default async function UtilidadesPage({ params }: PageProps<"/[semestre]/
         <PageHeader title="Mais" description="Tudo da turma e o passo a passo da burocracia, num lugar só." />
 
         <QuickActionGrid aria-label="Seções do portal">
+          <QuickAction href={`/${semestre}/materiais`} label="Materiais" tone="blue" icon={<FolderOpen aria-hidden />} />
+          <QuickAction href={`/${semestre}/reunioes`} label="Reuniões" tone="violet" icon={<ScrollText aria-hidden />} />
           <QuickAction href={`/${semestre}/classificados`} label="Classificados" tone="coral" icon={<ShoppingBag aria-hidden />} />
           <QuickAction href={`/${semestre}/vaquinhas`} label="Vaquinhas" tone="green" icon={<HandCoins aria-hidden />} />
           <QuickAction href={`/${semestre}/compras`} label="Compras" tone="amber" icon={<Package aria-hidden />} />

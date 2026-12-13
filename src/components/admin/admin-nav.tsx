@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CalendarRange,
   ClipboardList,
+  FolderOpen,
   Gift,
   HandCoins,
   HeartCrack,
@@ -15,6 +16,7 @@ import {
   Link2,
   Megaphone,
   MessageCircle,
+  ScrollText,
   Ticket,
   Users,
   type LucideIcon,
@@ -27,6 +29,8 @@ const tabs: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/alunos", label: "Alunos", icon: Users },
   { href: "/admin/contato", label: "Caixa de entrada", icon: Inbox },
   { href: "/admin/demandas", label: "Demandas", icon: ClipboardList },
+  { href: "/admin/reunioes", label: "Reuniões e atas", icon: ScrollText },
+  { href: "/admin/materiais", label: "Materiais", icon: FolderOpen },
   { href: "/admin/avisos", label: "Avisos", icon: Megaphone },
   { href: "/admin/calendario", label: "Calendário", icon: CalendarDays },
   { href: "/admin/materias", label: "Matérias e horários", icon: BookOpen },
@@ -39,7 +43,16 @@ const tabs: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/semestres", label: "Semestres e grupos", icon: CalendarRange },
 ];
 
-export function AdminNav({ pendingCount = 0, inboxCount = 0 }: { pendingCount?: number; inboxCount?: number }) {
+export function AdminNav({
+  pendingCount = 0,
+  inboxCount = 0,
+  review = { reunioes: 0, materiais: 0 },
+}: {
+  pendingCount?: number;
+  inboxCount?: number;
+  /** Sugestões de pauta e materiais esperando a representação. */
+  review?: { reunioes: number; materiais: number };
+}) {
   const pathname = usePathname();
   return (
     <nav aria-label="Seções do painel" className="mx-auto max-w-4xl overflow-x-auto px-2">
@@ -67,6 +80,14 @@ export function AdminNav({ pendingCount = 0, inboxCount = 0 }: { pendingCount?: 
                     aria-label={`${inboxCount} para ver`}
                   >
                     {inboxCount}
+                  </span>
+                ) : null}
+                {(t.href === "/admin/reunioes" && review.reunioes > 0) || (t.href === "/admin/materiais" && review.materiais > 0) ? (
+                  <span
+                    className="bg-primary text-primary-foreground rounded-full px-1.5 text-[11px] leading-5 font-semibold tabular-nums"
+                    aria-label={`${t.href === "/admin/reunioes" ? review.reunioes : review.materiais} para revisar`}
+                  >
+                    {t.href === "/admin/reunioes" ? review.reunioes : review.materiais}
                   </span>
                 ) : null}
                 {t.href === "/admin/alunos" && pendingCount > 0 ? (

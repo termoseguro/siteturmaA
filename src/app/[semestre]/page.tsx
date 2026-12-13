@@ -18,6 +18,7 @@ import { PageTransition } from "@/components/brand/page-transition";
 import { QuickAction, QuickActionGrid } from "@/components/brand/quick-action";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { EmptyState } from "@/components/common/empty-state";
+import { NextMeetingCard } from "@/components/meetings/next-meeting-card";
 import { NowNextCard } from "@/components/schedule/now-next";
 import { getMyAvatarUrl } from "@/components/layout/my-avatar";
 import { BirthdaysWeek, type BirthdayItem } from "@/components/social/birthdays-week";
@@ -320,6 +321,8 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
         </QuickActionGrid>
 
         {profile ? <NowNextCard semester={semester} studentId={profile.id} href={`${base}/horarios`} /> : null}
+
+        <NextMeetingCard semesterId={semester.id} base={base} />
 
         {needsGroup ? <CompleteProfileCard groups={groups ?? []} /> : null}
 

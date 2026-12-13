@@ -1605,6 +1605,308 @@ export type Database = {
           },
         ];
       };
+      materials: {
+        Row: {
+          created_at: string;
+          description: string | null;
+          file_name: string | null;
+          file_path: string | null;
+          file_size: number | null;
+          id: string;
+          kind: string;
+          mime_type: string | null;
+          review_note: string | null;
+          semester_id: string;
+          status: string;
+          subject_id: string | null;
+          title: string;
+          updated_at: string;
+          uploaded_by: string | null;
+          url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description?: string | null;
+          file_name?: string | null;
+          file_path?: string | null;
+          file_size?: number | null;
+          id?: string;
+          kind?: string;
+          mime_type?: string | null;
+          review_note?: string | null;
+          semester_id: string;
+          status?: string;
+          subject_id?: string | null;
+          title: string;
+          updated_at?: string;
+          uploaded_by?: string | null;
+          url?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          description?: string | null;
+          file_name?: string | null;
+          file_path?: string | null;
+          file_size?: number | null;
+          id?: string;
+          kind?: string;
+          mime_type?: string | null;
+          review_note?: string | null;
+          semester_id?: string;
+          status?: string;
+          subject_id?: string | null;
+          title?: string;
+          updated_at?: string;
+          uploaded_by?: string | null;
+          url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "materials_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "materials_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "absence_summary";
+            referencedColumns: ["subject_id"];
+          },
+          {
+            foreignKeyName: "materials_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "subjects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "materials_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      meeting_agenda_items: {
+        Row: {
+          created_at: string;
+          description: string | null;
+          id: string;
+          meeting_id: string;
+          origin: string;
+          outcome: string | null;
+          proposed_by: string | null;
+          sort_order: number;
+          staff_note: string | null;
+          status: string;
+          support_count: number;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          meeting_id: string;
+          origin?: string;
+          outcome?: string | null;
+          proposed_by?: string | null;
+          sort_order?: number;
+          staff_note?: string | null;
+          status?: string;
+          support_count?: number;
+          title: string;
+        };
+        Update: {
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          meeting_id?: string;
+          origin?: string;
+          outcome?: string | null;
+          proposed_by?: string | null;
+          sort_order?: number;
+          staff_note?: string | null;
+          status?: string;
+          support_count?: number;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "meeting_agenda_items_meeting_id_fkey";
+            columns: ["meeting_id"];
+            isOneToOne: false;
+            referencedRelation: "meetings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "meeting_agenda_items_proposed_by_fkey";
+            columns: ["proposed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      meeting_item_supports: {
+        Row: {
+          created_at: string;
+          item_id: string;
+          student_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          item_id: string;
+          student_id: string;
+        };
+        Update: {
+          created_at?: string;
+          item_id?: string;
+          student_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "meeting_item_supports_item_id_fkey";
+            columns: ["item_id"];
+            isOneToOne: false;
+            referencedRelation: "meeting_agenda_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "meeting_item_supports_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      meeting_minutes: {
+        Row: {
+          attendees_count: number | null;
+          body: string;
+          file_name: string | null;
+          file_path: string | null;
+          meeting_id: string;
+          published_at: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          attendees_count?: number | null;
+          body?: string;
+          file_name?: string | null;
+          file_path?: string | null;
+          meeting_id: string;
+          published_at?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          attendees_count?: number | null;
+          body?: string;
+          file_name?: string | null;
+          file_path?: string | null;
+          meeting_id?: string;
+          published_at?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "meeting_minutes_meeting_id_fkey";
+            columns: ["meeting_id"];
+            isOneToOne: true;
+            referencedRelation: "meetings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "meeting_minutes_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      meetings: {
+        Row: {
+          calendar_event_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          id: string;
+          kind: string;
+          location: string | null;
+          semester_id: string;
+          starts_at: string;
+          status: string;
+          suggestions_open: boolean;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          calendar_event_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          kind?: string;
+          location?: string | null;
+          semester_id: string;
+          starts_at: string;
+          status?: string;
+          suggestions_open?: boolean;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          calendar_event_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          kind?: string;
+          location?: string | null;
+          semester_id?: string;
+          starts_at?: string;
+          status?: string;
+          suggestions_open?: boolean;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "meetings_calendar_event_id_fkey";
+            columns: ["calendar_event_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "meetings_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "meetings_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       partners: {
         Row: {
           address: string | null;
