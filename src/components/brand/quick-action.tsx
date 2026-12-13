@@ -11,6 +11,8 @@ export const QUICK_ACTION_TONES = {
   green: "from-[oklch(0.55_0.14_160)] to-[oklch(0.64_0.15_135)]",
   pink: "from-[oklch(0.58_0.21_345)] to-[oklch(0.64_0.2_10)]",
   amber: "from-[oklch(0.66_0.16_65)] to-[oklch(0.62_0.19_35)]",
+  teal: "from-[oklch(0.56_0.11_200)] to-[oklch(0.64_0.12_175)]",
+  indigo: "from-[oklch(0.5_0.19_268)] to-[oklch(0.58_0.17_245)]",
 } as const;
 
 export type QuickActionTone = keyof typeof QUICK_ACTION_TONES;
