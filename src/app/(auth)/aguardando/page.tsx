@@ -17,6 +17,7 @@ export const metadata: Metadata = { title: "Cadastro em análise" };
 export default async function AguardandoPage() {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
+  if (profile.role === "teacher") redirect("/professor");
   if (!profile.consent_at) redirect("/cadastro");
   if (profile.status === "approved") redirect("/");
 

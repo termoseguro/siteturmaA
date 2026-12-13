@@ -1,6 +1,7 @@
 import "server-only";
 
 import { publicEnv } from "@/lib/env";
+import { teacherName } from "@/lib/teachers";
 import type { Database, TablesInsert } from "@/types/database";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -14,6 +15,8 @@ export type FanoutAnnouncement = {
   audience: Database["public"]["Enums"]["announcement_audience"];
   is_official: boolean;
   is_urgent: boolean;
+  /** Recado de professor: "Profa. Ana, Anatomia" (entra no cabeçalho da mensagem). */
+  byline?: string | null;
 };
 
 export type WhatsAppTarget = {
@@ -81,8 +84,14 @@ export async function resolveWhatsAppTargets(
  * Formatação do WhatsApp: *negrito*, _itálico_.
  */
 export function whatsappText(a: FanoutAnnouncement, target: WhatsAppTarget, url: string): string {
-  const kind = a.is_urgent ? "Aviso urgente" : a.is_official ? "Aviso oficial" : "Aviso";
-  const forWhom = target.practicalGroup ? ` para o ${target.practicalGroup}` : " para a turma";
+  const kind = a.byline
+    ? `${a.is_urgent ? "Recado urgente" : "Recado"} de ${a.byline}`
+    : a.is_urgent
+      ? "Aviso urgente"
+      : a.is_official
+        ? "Aviso oficial"
+        : "Aviso";
+  const forWhom = a.byline ? "" : target.practicalGroup ? ` para o ${target.practicalGroup}` : " para a turma";
   const body = a.body_md.trim();
   const excerpt =
     body.length > MAX_BODY_CHARS ? `${body.slice(0, MAX_BODY_CHARS).replace(/\s+\S*$/, "")}…` : body;
@@ -154,4 +163,37 @@ export async function queueAnnouncementWhatsApp(
     missingGroups,
     noTargets: false,
   };
+}
+
+/** Só recados publicados nas últimas 48 h vão para o grupo (o que é velho fica só no portal). */
+const TEACHER_NOTE_WINDOW_MS = 48 * 3600_000;
+
+/**
+ * Recados de professor publicados que ainda não foram para o WhatsApp entram na fila.
+ * Roda no cron do robô (cliente de serviço), porque o professor não tem acesso à fila.
+ * A idempotência é a mesma dos avisos: announcement_deliveries com unique por destino.
+ */
+export async function queueTeacherNotes(supabase: Client): Promise<number> {
+  const since = new Date(Date.now() - TEACHER_NOTE_WINDOW_MS).toISOString();
+  const { data, error } = await supabase
+    .from("announcements")
+    .select(
+      "id, semester_id, title, body_md, audience, is_official, is_urgent, semesters(code), subjects(name), author:profiles!announcements_created_by_fkey(full_name, display_name, teachers(title)), announcement_deliveries(id)",
+    )
+    .eq("status", "published")
+    .eq("send_whatsapp", true)
+    .not("subject_id", "is", null)
+    .gte("published_at", since)
+    .limit(20);
+  if (error) throw new Error(`Falha ao ler recados de professores: ${error.message}`);
+
+  let queued = 0;
+  for (const a of data ?? []) {
+    if (a.announcement_deliveries.length || !a.semesters || !a.author) continue;
+    const name = teacherName({ ...a.author, title: a.author.teachers?.title });
+    const byline = a.subjects?.name ? `${name}, ${a.subjects.name}` : name;
+    const r = await queueAnnouncementWhatsApp(supabase, { ...a, byline }, [], a.semesters.code);
+    queued += r.queued;
+  }
+  return queued;
 }

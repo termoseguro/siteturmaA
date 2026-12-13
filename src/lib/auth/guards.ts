@@ -26,6 +26,8 @@ export function isStaff(profile: Profile | null): boolean {
 export async function requireStudent(): Promise<Profile> {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
+  // Professor tem área própria e não vê as páginas dos alunos.
+  if (profile.role === "teacher") redirect("/professor");
   if (!profile.consent_at || !profile.full_name) redirect("/cadastro");
   if (profile.status !== "approved") redirect("/aguardando");
   return profile;
@@ -35,5 +37,17 @@ export async function requireStudent(): Promise<Profile> {
 export async function requireStaff(): Promise<Profile> {
   const profile = await requireStudent();
   if (!isStaff(profile)) redirect("/");
+  return profile;
+}
+
+export function isTeacher(profile: Profile | null): boolean {
+  return profile?.status === "approved" && profile.role === "teacher";
+}
+
+/** Exige professor aprovado. Quem ainda não é cai na página inicial da área (/professor). */
+export async function requireTeacher(): Promise<Profile> {
+  const profile = await getCurrentProfile();
+  if (!profile) redirect("/login?next=/professor");
+  if (!isTeacher(profile)) redirect("/professor");
   return profile;
 }
