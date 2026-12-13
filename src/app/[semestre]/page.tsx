@@ -1,17 +1,6 @@
 import Link from "next/link";
-import {
-  CalendarClock,
-  CalendarDays,
-  ChevronRight,
-  ClipboardCheck,
-  ClipboardList,
-  MapPin,
-  Megaphone,
-  MessageSquareText,
-  ShoppingBag,
-  TriangleAlert,
-  Users,
-} from "lucide-react";
+import { Fragment, type ReactNode } from "react";
+import { CalendarDays, ChevronRight, MapPin, Megaphone, SlidersHorizontal, TriangleAlert } from "lucide-react";
 
 import { HeroCard, HeroInset } from "@/components/brand/hero-card";
 import { PageTransition } from "@/components/brand/page-transition";
@@ -22,12 +11,13 @@ import { NowNextCard } from "@/components/schedule/now-next";
 import { getMyAvatarUrl } from "@/components/layout/my-avatar";
 import { BirthdaysWeek, type BirthdayItem } from "@/components/social/birthdays-week";
 import { ProfileCompletionCard } from "@/components/social/profile-completion-card";
-import { CompleteProfileCard } from "@/components/students/complete-profile-card";
+import { ShortcutIcon } from "@/components/home/shortcut-icon";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { List, ListItem } from "@/components/ui/list";
 import { getCurrentProfile } from "@/lib/auth/guards";
 import { formatDate, formatDateTime } from "@/lib/dates";
+import { HOME_SHORTCUTS, normalizeHomeLayout, type HomeBlockId } from "@/lib/home-layout";
 import { APP_TIMEZONE } from "@/lib/env";
 import { getSemesterByCode, type Semester } from "@/lib/semesters";
 import { createClient } from "@/lib/supabase/server";
@@ -165,7 +155,7 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
       .order("published_at", { ascending: false })
       .limit(3),
     // Leituras não sensíveis: grupos do semestre e o grupo do próprio aluno.
-    service.from("practical_groups").select("id, name").eq("semester_id", semester.id).order("sort_order"),
+    service.from("practical_groups").select("id").eq("semester_id", semester.id),
     profile
       ? service
           .from("semester_members")
@@ -177,7 +167,8 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
     // Aniversários: get_directory() devolve só "DD/MM" (nunca o ano).
     supabase.rpc("get_directory", { p_semester_id: semester.id }),
   ]);
-  const needsGroup = !!membership && !membership.practical_group_id && (groups?.length ?? 0) > 0;
+  // Escolha do grupo fica em Editar perfil (só vale para o semestre ativo); aqui ela só entra no "complete seu perfil".
+  const needsGroup = semester.is_active && !!membership && !membership.practical_group_id && (groups?.length ?? 0) > 0;
 
   const firstName = profile?.display_name || profile?.full_name.split(" ")[0] || "";
   const clock = semesterClock(semester, now);
@@ -187,8 +178,218 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
   const fullName = profile?.full_name || firstName || "Aluno";
   const avatarUrl = await getMyAvatarUrl(profile?.avatar_path);
   const today = longToday.format(now);
-  const completion = profile ? profileCompletion(profile) : null;
+  const completion = profile ? profileCompletion(profile, { needsGroup }) : null;
+  const layout = normalizeHomeLayout(profile?.home_layout);
   const birthdays = await upcomingBirthdays(directory ?? [], now, profile?.id ?? null);
+
+  // Cada bloco da home; a ordem e quais aparecem vêm das preferências do aluno (Personalizar início).
+  const blocks: Record<HomeBlockId, ReactNode> = {
+    semestre: (
+      <HeroCard aria-label="Andamento do semestre">
+        <div className="flex flex-col gap-5 p-5 pb-4">
+          <p className="text-sm font-semibold text-white/80">
+            {semesterTitle}
+            {period ? <span data-numeric className="font-medium text-white/65"> · {period}</span> : null}
+          </p>
+
+          {clock.phase === "after" ? (
+            <div className="flex flex-col gap-1.5">
+              <p className="text-[1.75rem] leading-tight font-extrabold tracking-[-0.03em] text-balance">
+                Semestre concluído. Que jornada!
+              </p>
+              <p className="text-sm text-white/80">
+                De <time dateTime={semester.starts_on}>{clean(plainDate.format(dayValue(semester.starts_on)))}</time>{" "}
+                a <time dateTime={semester.ends_on}>{clean(plainDate.format(dayValue(semester.ends_on)))}</time>. Tudo
+                continua guardado aqui.
+              </p>
+            </div>
+          ) : (
+            <div className="flex items-end gap-3">
+              <p data-numeric className="text-[4.5rem] leading-[0.8] font-extrabold tracking-[-0.05em]">
+                {clock.days}
+              </p>
+              <p className="pb-1 text-[0.95rem] leading-snug font-semibold text-balance text-white/90">
+                {clock.phase === "before"
+                  ? clock.days === 1
+                    ? "dia para as aulas começarem"
+                    : "dias para as aulas começarem"
+                  : clock.days === 0
+                    ? "é o último dia do semestre!"
+                    : clock.days === 1
+                      ? "dia para o fim do semestre"
+                      : "dias para o fim do semestre"}
+              </p>
+            </div>
+          )}
+
+          {clock.phase === "running" ? (
+            <div className="flex flex-col gap-2">
+              <div
+                role="progressbar"
+                aria-label="Semestre concluído"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(clock.progress * 100)}
+                className="h-1.5 overflow-hidden rounded-full bg-white/22"
+              >
+                <div
+                  className="h-full rounded-full bg-white shadow-[0_0_12px_oklch(1_0_0/60%)]"
+                  style={{ width: `${Math.max(3, clock.progress * 100)}%` }}
+                />
+              </div>
+              <div data-numeric className="flex justify-between text-xs font-medium text-white/75">
+                <time dateTime={semester.starts_on}>{clean(plainDate.format(dayValue(semester.starts_on)))}</time>
+                <span>{Math.round(clock.progress * 100)}% concluído</span>
+                <time dateTime={semester.ends_on}>{clean(plainDate.format(dayValue(semester.ends_on)))}</time>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        {nextEvent ? (
+          <div className="px-2 pb-2">
+            <HeroInset className="transition-colors hover:bg-white/20">
+              <Link
+                href={`${base}/calendario`}
+                className="flex min-h-16 items-center gap-3 rounded-2xl px-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              >
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/20">
+                  <CalendarDays className="size-5" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-semibold text-white/75">Próximo compromisso</span>
+                  <span className="block truncate font-bold">{nextEvent.title}</span>
+                  <time data-numeric dateTime={nextEvent.starts_at} className="block truncate text-xs text-white/80">
+                    {formatDateTime(nextEvent.starts_at, nextEvent.all_day)}
+                  </time>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-white/70" aria-hidden />
+              </Link>
+            </HeroInset>
+          </div>
+        ) : null}
+      </HeroCard>
+    ),
+    atalhos:
+      layout.shortcuts.length > 0 ? (
+        <QuickActionGrid aria-label="Atalhos">
+          {layout.shortcuts.map((id) => (
+            <QuickAction
+              key={id}
+              href={`${base}${HOME_SHORTCUTS[id].path}`}
+              label={HOME_SHORTCUTS[id].label}
+              tone={HOME_SHORTCUTS[id].tone}
+              icon={<ShortcutIcon id={id} />}
+            />
+          ))}
+        </QuickActionGrid>
+      ) : null,
+    agora: profile ? <NowNextCard semester={semester} studentId={profile.id} href={`${base}/horarios`} /> : null,
+    perfil: completion ? <ProfileCompletionCard percent={completion.percent} missing={completion.missing} /> : null,
+    aniversarios: <BirthdaysWeek items={birthdays} base={base} />,
+    avisos: (
+      <section className="flex flex-col gap-3">
+        <SectionHeading title="Avisos recentes" href={`${base}/avisos`} linkLabel="Ver todos" />
+        {announcements && announcements.length > 0 ? (
+          <List>
+            {announcements.map((a) => (
+              <ListItem
+                key={a.id}
+                href={`${base}/avisos/${a.id}`}
+                leading={
+                  <span
+                    className={cn(
+                      "grid size-10 place-items-center rounded-full",
+                      a.is_urgent ? "bg-destructive/12 text-destructive" : "bg-primary/10 text-primary",
+                    )}
+                  >
+                    {a.is_urgent ? (
+                      <TriangleAlert className="size-[1.1rem]" aria-hidden />
+                    ) : (
+                      <Megaphone className="size-[1.1rem]" aria-hidden />
+                    )}
+                  </span>
+                }
+                title={a.title}
+                subtitle={
+                  a.published_at ? (
+                    <time data-numeric dateTime={a.published_at}>
+                      {formatDate(a.published_at)}
+                    </time>
+                  ) : undefined
+                }
+                trailing={
+                  a.is_urgent || a.is_official ? (
+                    <span className="flex gap-1">
+                      {a.is_urgent ? <Badge variant="destructive">Urgente</Badge> : null}
+                      {a.is_official && !a.is_urgent ? <Badge variant="secondary">Oficial</Badge> : null}
+                    </span>
+                  ) : undefined
+                }
+              />
+            ))}
+          </List>
+        ) : (
+          <EmptyState
+            icon={<Megaphone aria-hidden />}
+            title="Nenhum aviso por enquanto"
+            description="Os recados da turma vão aparecer aqui."
+          />
+        )}
+      </section>
+    ),
+    eventos: (
+      <section className="flex flex-col gap-3">
+        <SectionHeading title="Próximos eventos" href={`${base}/calendario`} linkLabel="Agenda" />
+        {events && events.length > 0 ? (
+          <List>
+            {events.map((e) => {
+              const tone = EVENT_TONE[e.kind as keyof typeof EVENT_TONE] ?? EVENT_TONE.outro;
+              const date = new Date(e.starts_at);
+              return (
+                <ListItem
+                  key={e.id}
+                  leading={
+                    <time
+                      dateTime={e.starts_at}
+                      className={cn(
+                        "squircle flex size-12 flex-col items-center justify-center rounded-xl leading-none",
+                        tone.tile,
+                      )}
+                    >
+                      <span className="text-[0.6rem] font-bold uppercase">{clean(monthShort.format(date))}</span>
+                      <span data-numeric className="mt-0.5 text-lg font-extrabold tracking-tight">
+                        {dayNum.format(date)}
+                      </span>
+                    </time>
+                  }
+                  title={e.title}
+                  subtitle={
+                    <span data-numeric className="flex items-center gap-1">
+                      <span className="shrink-0">{formatDateTime(e.starts_at, e.all_day)}</span>
+                      {e.location ? (
+                        <>
+                          <MapPin className="ml-1 size-3 shrink-0" aria-hidden />
+                          <span className="truncate">{e.location}</span>
+                        </>
+                      ) : null}
+                    </span>
+                  }
+                  trailing={<Badge variant={tone.badge}>{EVENT_LABEL[e.kind] ?? "Evento"}</Badge>}
+                />
+              );
+            })}
+          </List>
+        ) : (
+          <EmptyState
+            icon={<CalendarDays aria-hidden />}
+            title="Agenda livre"
+            description="Quando sair prova, entrega ou feriado, aparece aqui."
+          />
+        )}
+      </section>
+    ),
+  };
 
   return (
     <PageTransition>
@@ -211,223 +412,15 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
           </Link>
         </section>
 
-        {/* Herói: relógio do semestre + próximo compromisso */}
-        <HeroCard aria-label="Andamento do semestre">
-          <div className="flex flex-col gap-5 p-5 pb-4">
-            <p className="text-sm font-semibold text-white/80">
-              {semesterTitle}
-              {period ? <span data-numeric className="font-medium text-white/65"> · {period}</span> : null}
-            </p>
+        {layout.blocks.map((b) => (b.visible && blocks[b.id] ? <Fragment key={b.id}>{blocks[b.id]}</Fragment> : null))}
 
-            {clock.phase === "after" ? (
-              <div className="flex flex-col gap-1.5">
-                <p className="text-[1.75rem] leading-tight font-extrabold tracking-[-0.03em] text-balance">
-                  Semestre concluído. Que jornada!
-                </p>
-                <p className="text-sm text-white/80">
-                  De <time dateTime={semester.starts_on}>{clean(plainDate.format(dayValue(semester.starts_on)))}</time>{" "}
-                  a <time dateTime={semester.ends_on}>{clean(plainDate.format(dayValue(semester.ends_on)))}</time>. Tudo
-                  continua guardado aqui.
-                </p>
-              </div>
-            ) : (
-              <div className="flex items-end gap-3">
-                <p data-numeric className="text-[4.5rem] leading-[0.8] font-extrabold tracking-[-0.05em]">
-                  {clock.days}
-                </p>
-                <p className="pb-1 text-[0.95rem] leading-snug font-semibold text-balance text-white/90">
-                  {clock.phase === "before"
-                    ? clock.days === 1
-                      ? "dia para as aulas começarem"
-                      : "dias para as aulas começarem"
-                    : clock.days === 0
-                      ? "é o último dia do semestre!"
-                      : clock.days === 1
-                        ? "dia para o fim do semestre"
-                        : "dias para o fim do semestre"}
-                </p>
-              </div>
-            )}
+        <Link
+          href="/perfil/inicio"
+          className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring/40 mx-auto inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px]"
+        >
+          <SlidersHorizontal className="size-4" aria-hidden /> Personalizar início
+        </Link>
 
-            {clock.phase === "running" ? (
-              <div className="flex flex-col gap-2">
-                <div
-                  role="progressbar"
-                  aria-label="Semestre concluído"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(clock.progress * 100)}
-                  className="h-1.5 overflow-hidden rounded-full bg-white/22"
-                >
-                  <div
-                    className="h-full rounded-full bg-white shadow-[0_0_12px_oklch(1_0_0/60%)]"
-                    style={{ width: `${Math.max(3, clock.progress * 100)}%` }}
-                  />
-                </div>
-                <div data-numeric className="flex justify-between text-xs font-medium text-white/75">
-                  <time dateTime={semester.starts_on}>{clean(plainDate.format(dayValue(semester.starts_on)))}</time>
-                  <span>{Math.round(clock.progress * 100)}% concluído</span>
-                  <time dateTime={semester.ends_on}>{clean(plainDate.format(dayValue(semester.ends_on)))}</time>
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          {nextEvent ? (
-            <div className="px-2 pb-2">
-              <HeroInset className="transition-colors hover:bg-white/20">
-                <Link
-                  href={`${base}/calendario`}
-                  className="flex min-h-16 items-center gap-3 rounded-2xl px-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                >
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/20">
-                    <CalendarDays className="size-5" aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-semibold text-white/75">Próximo compromisso</span>
-                    <span className="block truncate font-bold">{nextEvent.title}</span>
-                    <time data-numeric dateTime={nextEvent.starts_at} className="block truncate text-xs text-white/80">
-                      {formatDateTime(nextEvent.starts_at, nextEvent.all_day)}
-                    </time>
-                  </span>
-                  <ChevronRight className="size-5 shrink-0 text-white/70" aria-hidden />
-                </Link>
-              </HeroInset>
-            </div>
-          ) : null}
-        </HeroCard>
-
-        {/* Atalhos rápidos */}
-        <QuickActionGrid aria-label="Atalhos" className="-mt-1">
-          <QuickAction href={`${base}/mural`} label="Mural" tone="violet" icon={<Users aria-hidden />} />
-          <QuickAction href={`${base}/avisos`} label="Avisos" tone="coral" icon={<Megaphone aria-hidden />} />
-          <QuickAction
-            href={`${base}/calendario`}
-            label="Calendário"
-            tone="blue"
-            icon={<CalendarDays aria-hidden />}
-          />
-          <QuickAction href={`${base}/demandas`} label="Demandas" tone="green" icon={<ClipboardList aria-hidden />} />
-          <QuickAction href={`${base}/horarios`} label="Horários" tone="amber" icon={<CalendarClock aria-hidden />} />
-          <QuickAction href={`${base}/faltas`} label="Faltas" tone="pink" icon={<ClipboardCheck aria-hidden />} />
-          <QuickAction
-            href={`${base}/classificados`}
-            label="Classificados"
-            tone="coral"
-            icon={<ShoppingBag aria-hidden />}
-          />
-          <QuickAction href={`${base}/contato`} label="Contato" tone="violet" icon={<MessageSquareText aria-hidden />} />
-        </QuickActionGrid>
-
-        {profile ? <NowNextCard semester={semester} studentId={profile.id} href={`${base}/horarios`} /> : null}
-
-        {needsGroup ? <CompleteProfileCard groups={groups ?? []} /> : null}
-
-        {completion ? <ProfileCompletionCard percent={completion.percent} missing={completion.missing} /> : null}
-
-        <BirthdaysWeek items={birthdays} base={base} />
-
-        {/* Avisos recentes */}
-        <section className="flex flex-col gap-3">
-          <SectionHeading title="Avisos recentes" href={`${base}/avisos`} linkLabel="Ver todos" />
-          {announcements && announcements.length > 0 ? (
-            <List>
-              {announcements.map((a) => (
-                <ListItem
-                  key={a.id}
-                  href={`${base}/avisos/${a.id}`}
-                  leading={
-                    <span
-                      className={cn(
-                        "grid size-10 place-items-center rounded-full",
-                        a.is_urgent ? "bg-destructive/12 text-destructive" : "bg-primary/10 text-primary",
-                      )}
-                    >
-                      {a.is_urgent ? (
-                        <TriangleAlert className="size-[1.1rem]" aria-hidden />
-                      ) : (
-                        <Megaphone className="size-[1.1rem]" aria-hidden />
-                      )}
-                    </span>
-                  }
-                  title={a.title}
-                  subtitle={
-                    a.published_at ? (
-                      <time data-numeric dateTime={a.published_at}>
-                        {formatDate(a.published_at)}
-                      </time>
-                    ) : undefined
-                  }
-                  trailing={
-                    a.is_urgent || a.is_official ? (
-                      <span className="flex gap-1">
-                        {a.is_urgent ? <Badge variant="destructive">Urgente</Badge> : null}
-                        {a.is_official && !a.is_urgent ? <Badge variant="secondary">Oficial</Badge> : null}
-                      </span>
-                    ) : undefined
-                  }
-                />
-              ))}
-            </List>
-          ) : (
-            <EmptyState
-              icon={<Megaphone aria-hidden />}
-              title="Nenhum aviso por enquanto"
-              description="Os recados da turma vão aparecer aqui."
-            />
-          )}
-        </section>
-
-        {/* Próximos eventos */}
-        <section className="flex flex-col gap-3">
-          <SectionHeading title="Próximos eventos" href={`${base}/calendario`} linkLabel="Agenda" />
-          {events && events.length > 0 ? (
-            <List>
-              {events.map((e) => {
-                const tone = EVENT_TONE[e.kind as keyof typeof EVENT_TONE] ?? EVENT_TONE.outro;
-                const date = new Date(e.starts_at);
-                return (
-                  <ListItem
-                    key={e.id}
-                    leading={
-                      <time
-                        dateTime={e.starts_at}
-                        className={cn(
-                          "squircle flex size-12 flex-col items-center justify-center rounded-xl leading-none",
-                          tone.tile,
-                        )}
-                      >
-                        <span className="text-[0.6rem] font-bold uppercase">{clean(monthShort.format(date))}</span>
-                        <span data-numeric className="mt-0.5 text-lg font-extrabold tracking-tight">
-                          {dayNum.format(date)}
-                        </span>
-                      </time>
-                    }
-                    title={e.title}
-                    subtitle={
-                      <span data-numeric className="flex items-center gap-1">
-                        <span className="shrink-0">{formatDateTime(e.starts_at, e.all_day)}</span>
-                        {e.location ? (
-                          <>
-                            <MapPin className="ml-1 size-3 shrink-0" aria-hidden />
-                            <span className="truncate">{e.location}</span>
-                          </>
-                        ) : null}
-                      </span>
-                    }
-                    trailing={<Badge variant={tone.badge}>{EVENT_LABEL[e.kind] ?? "Evento"}</Badge>}
-                  />
-                );
-              })}
-            </List>
-          ) : (
-            <EmptyState
-              icon={<CalendarDays aria-hidden />}
-              title="Agenda livre"
-              description="Quando sair prova, entrega ou feriado, aparece aqui."
-            />
-          )}
-        </section>
 
         <footer className="text-muted-foreground flex flex-col items-center gap-0.5 pb-2 text-center text-xs">
           <p className="font-semibold">Feito pela turma, pra turma</p>

@@ -58,8 +58,13 @@ export function profileChecklist(p: ProfileLike) {
   ];
 }
 
-export function profileCompletion(p: ProfileLike): { percent: number; missing: string[] } {
+/**
+ * `needsGroup`: os grupos práticos do semestre já existem e o aluno ainda não escolheu o seu.
+ * Aí "Grupo prático" entra como primeiro item pendente (ele se escolhe em Editar perfil).
+ */
+export function profileCompletion(p: ProfileLike, opts: { needsGroup?: boolean } = {}): { percent: number; missing: string[] } {
   const items = profileChecklist(p);
+  if (opts.needsGroup) items.unshift({ key: "practical_group", label: "Grupo prático", done: false });
   const done = items.filter((i) => i.done).length;
   return { percent: Math.round((done / items.length) * 100), missing: items.filter((i) => !i.done).map((i) => i.label) };
 }

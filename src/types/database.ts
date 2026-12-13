@@ -2211,6 +2211,7 @@ export type Database = {
           full_name: string;
           hide_contact: boolean;
           hometown: string | null;
+          home_layout: Json | null;
           id: string;
           instagram: string | null;
           interests: string[];
@@ -2239,6 +2240,7 @@ export type Database = {
           full_name?: string;
           hide_contact?: boolean;
           hometown?: string | null;
+          home_layout?: Json | null;
           id: string;
           instagram?: string | null;
           interests?: string[];
@@ -2266,6 +2268,7 @@ export type Database = {
           full_name?: string;
           hide_contact?: boolean;
           hometown?: string | null;
+          home_layout?: Json | null;
           id?: string;
           instagram?: string | null;
           interests?: string[];

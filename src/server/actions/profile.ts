@@ -8,7 +8,9 @@ import { CITIES } from "@/lib/cities";
 import { fieldErrorsFrom, type ActionState } from "@/lib/forms";
 import { isPhoneCountry, toE164, type PhoneCountry } from "@/lib/phone";
 import { LANGUAGES, TAG_LIMITS, cleanInstagram, cleanTags } from "@/lib/social";
+import { getActiveSemester } from "@/lib/semesters";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 
 const optionalText = (max: number, message?: string) =>
   z
@@ -45,7 +47,7 @@ const strings = (formData: FormData, key: string) =>
 
 /**
  * O aluno edita o próprio perfil: foto, nome, apelido, WhatsApp, cidade/carona,
- * monitor(a), esconder contato e o perfil social (bio, Instagram, idiomas, ajuda, hobbies). Usa o client do usuário (RLS "self" em
+ * monitor(a), esconder contato, grupo prático (uma vez) e o perfil social (bio, Instagram, idiomas, ajuda, hobbies). Usa o client do usuário (RLS "self" em
  * `profiles` e `student_private`); papel e status continuam protegidos pelo trigger.
  */
 export async function updateMyProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -76,6 +78,27 @@ export async function updateMyProfile(_prev: ActionState, formData: FormData): P
     return { message: "Confira os campos destacados.", fieldErrors: fieldErrorsFrom(parsed.error) };
   }
   const input = parsed.data;
+
+  // Grupo prático (opcional): precisa ser um grupo do semestre ativo.
+  const groupRaw = String(formData.get("practical_group_id") ?? "");
+  let groupId: string | null = null;
+  let semesterId: string | null = null;
+  if (groupRaw) {
+    const semester = z.uuid().safeParse(groupRaw).success ? await getActiveSemester() : null;
+    const { data: group } = semester
+      ? await createServiceClient()
+          .from("practical_groups")
+          .select("id")
+          .eq("id", groupRaw)
+          .eq("semester_id", semester.id)
+          .maybeSingle()
+      : { data: null };
+    if (!group || !semester) {
+      return { message: "Confira os campos destacados.", fieldErrors: { practical_group_id: "Escolha um grupo da lista." } };
+    }
+    groupId = group.id;
+    semesterId = semester.id;
+  }
 
   // Mesma regra do cadastro: celular válido, no formato que o bot do WhatsApp usa.
   const phoneE164 = toE164(input.phone, input.phone_country as PhoneCountry);
@@ -135,6 +158,18 @@ export async function updateMyProfile(_prev: ActionState, formData: FormData): P
       }
       return { message: "Seu perfil foi salvo, mas o WhatsApp não. Tente de novo." };
     }
+  }
+
+  // Matrícula é da equipe (RLS), então o grupo é gravado pelo servidor, e só se o aluno
+  // ainda não tiver um: trocar de grupo depois é com a representação (subgrupos do WhatsApp).
+  if (groupId && semesterId) {
+    const { error } = await createServiceClient()
+      .from("semester_members")
+      .update({ practical_group_id: groupId })
+      .eq("semester_id", semesterId)
+      .eq("student_id", user.id)
+      .is("practical_group_id", null);
+    if (error) return { message: "Seu perfil foi salvo, mas o grupo prático não. Tente de novo." };
   }
 
   // Nome, foto e contato aparecem no portal inteiro (header, carômetro, aniversários).
