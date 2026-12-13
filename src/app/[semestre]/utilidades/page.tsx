@@ -17,6 +17,7 @@ import {
   Plus,
   ScrollText,
   ShoppingBag,
+  Video,
   type LucideIcon,
 } from "lucide-react";
 
@@ -62,7 +63,8 @@ const SECTIONS: { title: string; items: { path: string; title: string; subtitle:
       { path: "/classificados", title: "Classificados", subtitle: "Venda, carona, moradia, achados", icon: ShoppingBag },
       { path: "/beneficios", title: "Benefícios", subtitle: "Descontos para a turma", icon: Gift },
       { path: "/mensalidades", title: "Mensalidades", subtitle: "Tabela da UCP em guaranis e em reais de hoje", icon: Receipt },
-      { path: "/fronteira", title: "Câmbio e ponte", subtitle: "Cotação do dia e a Ponte da Amizade ao vivo", icon: Coins },
+      { path: "/cambio", title: "Câmbio", subtitle: "Real, guarani, dólar e peso de hoje, com calculadora", icon: Coins },
+      { path: "/ponte", title: "Ponte ao vivo", subtitle: "Veja o trânsito antes de atravessar", icon: Video },
     ],
   },
   {

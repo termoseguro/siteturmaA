@@ -169,7 +169,7 @@ export default async function MensalidadesPage({ params }: PageProps<"/[semestre
 
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
-            <Link href={`/${semestre}/fronteira#calculadora`}>
+            <Link href={`/${semestre}/cambio#calculadora`}>
               <Calculator aria-hidden /> Fazer contas na calculadora
             </Link>
           </Button>

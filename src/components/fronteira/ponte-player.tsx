@@ -1,54 +1,42 @@
-"use client";
-
-import { useState } from "react";
-import { ExternalLink, Play } from "lucide-react";
+import { ExternalLink, VideoOff } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { PONTE_CAM, PONTE_EMBED_URL } from "@/lib/fronteira/ponte";
+import { PONTE_CHANNEL, ponteEmbedUrl, type PonteLive } from "@/lib/fronteira/ponte";
 
 /**
- * Câmera da Ponte da Amizade. O player do YouTube só carrega quando a pessoa toca
- * em "Assistir" (não gasta dados nem chama o YouTube para quem só abriu a página).
+ * Player da câmera da Ponte da Amizade, já tocando e sem som.
+ * Quando nenhuma live está no ar, mostra um aviso no lugar do player (nada de tela preta).
  */
-export function PontePlayer() {
-  const [playing, setPlaying] = useState(false);
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="squircle relative aspect-video overflow-hidden rounded-3xl bg-[oklch(0.2_0.03_282)] shadow-card">
-        {playing ? (
-          <iframe
-            src={PONTE_EMBED_URL}
-            title="Câmera ao vivo da Ponte da Amizade"
-            className="absolute inset-0 size-full border-0"
-            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setPlaying(true)}
-            className="focus-visible:ring-ring/40 absolute inset-0 flex flex-col items-center justify-center gap-3 text-white outline-none focus-visible:ring-[3px]"
-          >
-            <span className="bg-brand shadow-glow pressable grid size-16 place-items-center rounded-full">
-              <Play className="size-7 translate-x-0.5 fill-current" aria-hidden />
-            </span>
-            <span className="text-base font-bold">Assistir ao vivo</span>
-            <span className="text-xs text-white/75">Abre o player do YouTube, sem som</span>
-          </button>
-        )}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <p className="text-muted-foreground text-xs text-pretty">
-          Transmissão do canal {PONTE_CAM.channelName}, no YouTube. Não é oficial e pode sair do ar.
+export function PontePlayer({ live }: { live: PonteLive }) {
+  if (!live) {
+    return (
+      <div className="squircle flex aspect-video flex-col items-center justify-center gap-3 rounded-3xl bg-[oklch(0.2_0.03_282)] p-6 text-center text-white">
+        <span className="grid size-12 place-items-center rounded-full bg-white/12">
+          <VideoOff className="size-6" aria-hidden />
+        </span>
+        <p className="text-base font-bold">A câmera está fora do ar agora</p>
+        <p className="max-w-xs text-sm text-white/80 text-pretty">
+          A transmissão costuma voltar sozinha. Tente de novo daqui a pouco.
         </p>
-        <Button asChild variant="outline" size="sm">
-          <a href={PONTE_CAM.watchUrl} target="_blank" rel="noopener noreferrer">
-            <ExternalLink aria-hidden /> Abrir no YouTube
+        <Button asChild variant="secondary" size="sm">
+          <a href={PONTE_CHANNEL.liveUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLink aria-hidden /> Ver no YouTube
           </a>
         </Button>
       </div>
+    );
+  }
+
+  return (
+    <div className="squircle shadow-elevated relative aspect-video overflow-hidden rounded-3xl bg-black">
+      <iframe
+        src={ponteEmbedUrl(live.videoId)}
+        title="Câmera ao vivo da Ponte da Amizade"
+        className="absolute inset-0 size-full border-0"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
     </div>
   );
 }

@@ -19,6 +19,7 @@ import {
   ShoppingBag,
   Users,
   type LucideIcon,
+  Video,
 } from "lucide-react";
 
 import type { HomeShortcutId } from "@/lib/home-layout";
@@ -41,6 +42,7 @@ const ICONS: Record<HomeShortcutId, LucideIcon> = {
   fotos: Images,
   reunioes: ScrollText,
   fronteira: Coins,
+  ponte: Video,
   mensalidades: Receipt,
   utilidades: Link2,
 };
