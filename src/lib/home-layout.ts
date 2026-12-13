@@ -18,6 +18,7 @@ export const HOME_BLOCKS = {
   perfil: { label: "Complete seu perfil", hint: "Some sozinho quando o perfil está completo." },
   fotos: { label: "Fotos da turma", hint: "Os álbuns mais recentes. Some quando ainda não há nenhum." },
   aniversarios: { label: "Aniversariantes da semana", hint: "Quem faz aniversário nos próximos dias." },
+  fronteira: { label: "Câmbio e ponte", hint: "Cotação do dia (dólar, real, guarani, peso) e a Ponte da Amizade ao vivo." },
 } as const;
 
 export type HomeBlockId = keyof typeof HOME_BLOCKS;
@@ -46,6 +47,7 @@ export const HOME_SHORTCUTS = {
   materiais: { label: "Materiais", path: "/materiais", tone: "blue" },
   fotos: { label: "Fotos", path: "/fotos", tone: "pink" },
   reunioes: { label: "Reuniões", path: "/reunioes", tone: "violet" },
+  fronteira: { label: "Câmbio e ponte", path: "/fronteira", tone: "green" },
   utilidades: { label: "Mais", path: "/utilidades", tone: "blue" },
 } as const satisfies Record<string, { label: string; path: string; tone: QuickActionTone }>;
 

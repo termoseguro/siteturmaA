@@ -4,6 +4,7 @@ import {
   CalendarClock,
   ClipboardCheck,
   ClipboardList,
+  Coins,
   FolderOpen,
   Gift,
   HandCoins,
@@ -59,6 +60,7 @@ const SECTIONS: { title: string; items: { path: string; title: string; subtitle:
       { path: "/compras", title: "Compras em grupo", subtitle: "Compras juntos saem mais baratas", icon: Package },
       { path: "/classificados", title: "Classificados", subtitle: "Venda, carona, moradia, achados", icon: ShoppingBag },
       { path: "/beneficios", title: "Benefícios", subtitle: "Descontos para a turma", icon: Gift },
+      { path: "/fronteira", title: "Câmbio e ponte", subtitle: "Cotação do dia e a Ponte da Amizade ao vivo", icon: Coins },
     ],
   },
   {

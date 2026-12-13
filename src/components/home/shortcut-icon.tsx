@@ -3,6 +3,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   ClipboardList,
+  Coins,
   Contact,
   FolderOpen,
   Gift,
@@ -38,6 +39,7 @@ const ICONS: Record<HomeShortcutId, LucideIcon> = {
   materiais: FolderOpen,
   fotos: Images,
   reunioes: ScrollText,
+  fronteira: Coins,
   utilidades: Link2,
 };
 

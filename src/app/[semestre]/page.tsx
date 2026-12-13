@@ -14,6 +14,7 @@ import { getMyAvatarUrl } from "@/components/layout/my-avatar";
 import { BirthdaysWeek, type BirthdayItem } from "@/components/social/birthdays-week";
 import { ProfileCompletionCard } from "@/components/social/profile-completion-card";
 import { FirstStepsCard } from "@/components/home/first-steps-card";
+import { FronteiraCard } from "@/components/fronteira/fronteira-card";
 import { ShortcutIcon } from "@/components/home/shortcut-icon";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -295,6 +296,7 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
     perfil: completion ? <ProfileCompletionCard percent={completion.percent} missing={completion.missing} /> : null,
     fotos: <RecentAlbums base={base} />,
     aniversarios: <BirthdaysWeek items={birthdays} base={base} />,
+    fronteira: <FronteiraCard base={base} />,
     avisos: (
       <section className="flex flex-col gap-3">
         <SectionHeading title="Avisos recentes" href={`${base}/avisos`} linkLabel="Ver todos" />
