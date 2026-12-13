@@ -32,11 +32,15 @@ function useRun() {
   const [pending, start] = useTransition();
   function run(fn: () => Promise<Result>, after?: () => void) {
     start(async () => {
-      const res = await fn();
-      if (res.ok) {
-        toast.success(res.message ?? "Feito.");
-        after?.();
-      } else toast.error(res.message ?? "Não deu certo.");
+      try {
+        const res = await fn();
+        if (res.ok) {
+          toast.success(res.message ?? "Alteração salva.");
+          after?.();
+        } else toast.error(res.message ?? "Não foi possível salvar. Confira sua internet e tente de novo.");
+      } catch {
+        toast.error("Não foi possível salvar. Confira sua internet e tente de novo.");
+      }
     });
   }
   return [pending, run] as const;
@@ -275,7 +279,7 @@ export function ExpenseForm({ fundId, userId }: { fundId: string; userId: string
   }
 
   useEffect(() => {
-    if (state.ok) toast.success(state.message ?? "Lançado.");
+    if (state.ok) toast.success(state.message ?? "Gasto lançado na prestação de contas.");
   }, [state]);
 
   if (!open) {

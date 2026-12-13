@@ -231,7 +231,7 @@ export default async function MateriaisPage({ params, searchParams }: PageProps<
         ) : (
           <EmptyState
             icon={<FolderOpen aria-hidden />}
-            title={q ? "Nada com esse título" : "O banco ainda está vazio"}
+            title={q ? "Nada com esse título" : "Nenhum material ainda"}
             description={
               q
                 ? "Tente outra palavra ou veja tudo da matéria."

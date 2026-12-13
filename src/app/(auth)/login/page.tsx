@@ -43,7 +43,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <p className="max-w-[18rem] text-[1.05rem] leading-snug font-medium text-white/85 text-pretty">
             {forTeacher
               ? "Área do professor: recados e datas de prova direto para a turma."
-              : "Avisos, agenda, aniversários e a turma inteira no seu bolso."}
+              : "O app da turma: avisos, provas, horários e colegas num lugar só. Só para alunos da turma."}
           </p>
         </div>
       </HeroCard>
@@ -64,6 +64,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             Continuar com Google
           </SubmitButton>
         </form>
+        {forTeacher ? null : (
+          <p className="text-muted-foreground -mt-1 text-center text-sm text-pretty">
+            Primeira vez? Entre com o Google e preencha seu cadastro.
+          </p>
+        )}
 
         <EmailCodeForm next={next} />
 

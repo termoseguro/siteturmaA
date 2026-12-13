@@ -15,23 +15,60 @@ import {
   Plus,
   ScrollText,
   ShoppingBag,
+  type LucideIcon,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/brand/page-header";
 import { PageTransition } from "@/components/brand/page-transition";
-import { QuickAction, QuickActionGrid } from "@/components/brand/quick-action";
+import { SectionHeading } from "@/components/brand/section-heading";
 import { EmptyState } from "@/components/common/empty-state";
 import { CATEGORY_TONE, CategoryIcon } from "@/components/links/category-icon";
 import { LinkRow, type QuickLink } from "@/components/links/link-row";
 import { Button } from "@/components/ui/button";
-import { List } from "@/components/ui/list";
+import { List, ListItem } from "@/components/ui/list";
 import { getCurrentProfile, isStaff } from "@/lib/auth/guards";
 import { LINK_CATEGORIES, LINK_CATEGORY_HINT, LINK_CATEGORY_LABEL, type LinkCategory } from "@/lib/links/categories";
 import { getSemesterByCode } from "@/lib/semesters";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Utilidades" };
+export const metadata: Metadata = { title: "Mais" };
+
+/** Tudo que não cabe na tab bar, agrupado por assunto. Os nomes são os mesmos dos atalhos da home. */
+const SECTIONS: { title: string; items: { path: string; title: string; subtitle: string; icon: LucideIcon }[] }[] = [
+  {
+    title: "Estudos",
+    items: [
+      { path: "/horarios", title: "Horários", subtitle: "Aulas e salas da semana", icon: CalendarClock },
+      { path: "/faltas", title: "Faltas", subtitle: "Quantas faltas você ainda pode ter", icon: ClipboardCheck },
+      { path: "/materiais", title: "Materiais", subtitle: "Resumos, slides e provas antigas", icon: FolderOpen },
+    ],
+  },
+  {
+    title: "Falar com a representação",
+    items: [
+      { path: "/contato", title: "Contato", subtitle: "Mensagem com seu nome ou anônima", icon: MessageSquareText },
+      { path: "/demandas", title: "Pedidos à coordenação", subtitle: "Problemas da turma e o andamento", icon: ClipboardList },
+      { path: "/reunioes", title: "Reuniões", subtitle: "Pauta, atas e sugestões", icon: ScrollText },
+    ],
+  },
+  {
+    title: "Dinheiro e compras",
+    items: [
+      { path: "/vaquinhas", title: "Vaquinhas", subtitle: "Pague pelo Pix e veja as contas", icon: HandCoins },
+      { path: "/compras", title: "Compras em grupo", subtitle: "Compras juntos saem mais baratas", icon: Package },
+      { path: "/classificados", title: "Classificados", subtitle: "Venda, carona, moradia, achados", icon: ShoppingBag },
+      { path: "/beneficios", title: "Benefícios", subtitle: "Descontos para a turma", icon: Gift },
+    ],
+  },
+  {
+    title: "Social",
+    items: [
+      { path: "/fotos", title: "Fotos da turma", subtitle: "Álbuns dos nossos dias, mande as suas", icon: Images },
+      { path: "/crush", title: "Crush secreto", subtitle: "Match anônimo, só 18+", icon: Heart },
+    ],
+  },
+];
 
 export default async function UtilidadesPage({ params }: PageProps<"/[semestre]/utilidades">) {
   const { semestre } = await params;
@@ -59,22 +96,34 @@ export default async function UtilidadesPage({ params }: PageProps<"/[semestre]/
   return (
     <PageTransition>
       <div className="flex flex-col gap-7">
-        <PageHeader title="Mais" description="Tudo da turma e o passo a passo da burocracia, num lugar só." />
+        <PageHeader title="Mais" description="O resto do portal e o passo a passo da burocracia." />
 
-        <QuickActionGrid aria-label="Seções do portal">
-          <QuickAction href={`/${semestre}/materiais`} label="Materiais" tone="blue" icon={<FolderOpen aria-hidden />} />
-          <QuickAction href={`/${semestre}/fotos`} label="Fotos" tone="pink" icon={<Images aria-hidden />} />
-          <QuickAction href={`/${semestre}/reunioes`} label="Reuniões" tone="violet" icon={<ScrollText aria-hidden />} />
-          <QuickAction href={`/${semestre}/classificados`} label="Classificados" tone="coral" icon={<ShoppingBag aria-hidden />} />
-          <QuickAction href={`/${semestre}/vaquinhas`} label="Vaquinhas" tone="green" icon={<HandCoins aria-hidden />} />
-          <QuickAction href={`/${semestre}/compras`} label="Compras" tone="amber" icon={<Package aria-hidden />} />
-          <QuickAction href={`/${semestre}/beneficios`} label="Benefícios" tone="pink" icon={<Gift aria-hidden />} />
-          <QuickAction href={`/${semestre}/crush`} label="Crush secreto" tone="coral" icon={<Heart aria-hidden />} />
-          <QuickAction href={`/${semestre}/demandas`} label="Demandas" tone="green" icon={<ClipboardList aria-hidden />} />
-          <QuickAction href={`/${semestre}/contato`} label="Contato" tone="violet" icon={<MessageSquareText aria-hidden />} />
-          <QuickAction href={`/${semestre}/faltas`} label="Faltas" tone="pink" icon={<ClipboardCheck aria-hidden />} />
-          <QuickAction href={`/${semestre}/horarios`} label="Horários" tone="amber" icon={<CalendarClock aria-hidden />} />
-        </QuickActionGrid>
+        <nav aria-label="Seções do portal" className="flex flex-col gap-6">
+          {SECTIONS.map((section) => (
+            <section key={section.title} className="flex flex-col gap-3">
+              <SectionHeading title={section.title} />
+              <List>
+                {section.items.map(({ path, title, subtitle, icon: Icon }) => (
+                  <ListItem
+                    key={path}
+                    href={`/${semestre}${path}`}
+                    leading={
+                      <span className="bg-secondary text-primary grid size-9 place-items-center rounded-xl">
+                        <Icon className="size-[1.1rem]" aria-hidden />
+                      </span>
+                    }
+                    title={title}
+                    subtitle={subtitle}
+                  />
+                ))}
+              </List>
+            </section>
+          ))}
+        </nav>
+
+        {categories.length > 0 ? (
+          <SectionHeading title="Links e passo a passo" className="-mb-2" />
+        ) : null}
 
         {categories.length > 2 ? (
           <nav aria-label="Categorias" className="-mx-4 -mt-2 overflow-x-auto px-4 [scrollbar-width:none]">

@@ -28,7 +28,7 @@ export function DeleteMaterialButton({ materialId, label = "Excluir" }: { materi
           start(async () => {
             const res = await deleteMaterial(materialId);
             if (res.ok) toast.success(res.message ?? "Excluído.");
-            else toast.error(res.message ?? "Não deu certo.");
+            else toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
             setConfirm(false);
           })
         }

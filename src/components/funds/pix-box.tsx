@@ -4,7 +4,20 @@ import { CopyButton } from "@/components/admin/copy-button";
  * QR Code + "copia e cola". O SVG é gerado no servidor pela biblioteca qrcode a partir do
  * payload Pix (só letras/números), então é seguro injetar.
  */
-export function PixBox({ svg, payload, name, amountLabel }: { svg: string; payload: string; name: string; amountLabel: string | null }) {
+export function PixBox({
+  svg,
+  payload,
+  name,
+  amountLabel,
+  otherPayment,
+}: {
+  svg: string;
+  payload: string;
+  name: string;
+  amountLabel: string | null;
+  /** Outra forma de pagar configurada pela representação (ex.: dinheiro em mãos). */
+  otherPayment?: string | null;
+}) {
   return (
     <div className="surface squircle flex flex-col items-center gap-4 rounded-3xl p-5 text-center">
       <div className="flex flex-col gap-0.5">
@@ -37,6 +50,14 @@ export function PixBox({ svg, payload, name, amountLabel }: { svg: string; paylo
           <CopyButton text={payload} label="Copiar código Pix" toastTitle="Código Pix copiado" variant="default" />
         </div>
       </div>
+      {otherPayment ? (
+        <p className="bg-muted w-full rounded-2xl px-4 py-3 text-left text-sm whitespace-pre-line">
+          <span className="text-muted-foreground block text-xs font-semibold">Não tem Pix? Outra forma de pagar</span>
+          {otherPayment}
+        </p>
+      ) : (
+        <p className="text-muted-foreground text-xs text-pretty">Não tem Pix? Fale com quem organiza para combinar outro jeito.</p>
+      )}
     </div>
   );
 }

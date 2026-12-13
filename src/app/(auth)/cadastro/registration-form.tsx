@@ -175,11 +175,11 @@ export function RegistrationForm({
           id="hide_contact"
           name="hide_contact"
           label="Esconder meu telefone e e-mail dos colegas"
-          description="O delegado continua vendo. Dá para mudar depois."
+          description="A representação continua vendo. Dá para mudar depois."
         />
       </Section>
 
-      <Section id="mora" icon={MapPin} title="Onde mora" description="Ajuda a organizar caronas e avisos de trânsito na ponte." done={parts.mora}>
+      <Section id="mora" icon={MapPin} title="Onde mora" description="Ajuda a organizar caronas e avisos de trânsito na Ponte da Amizade." done={parts.mora}>
         <Field id="city" label="Cidade" error={err.city}>
           <CitySelect id="city" value={city} onChange={(e) => setCity(e.target.value)} required className="h-11" />
         </Field>
@@ -208,7 +208,7 @@ export function RegistrationForm({
           id="invite_code"
           label="Código de convite"
           optional
-          hint="Se o delegado te passou um código, seu acesso é liberado na hora."
+          hint="Se a representação te passou um código, seu acesso é liberado na hora."
           error={err.invite_code}
         >
           <Input

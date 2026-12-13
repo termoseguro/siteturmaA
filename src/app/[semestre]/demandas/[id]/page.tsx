@@ -19,7 +19,7 @@ import {
 } from "@/lib/demands";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Demanda" };
+export const metadata: Metadata = { title: "Pedido à coordenação" };
 
 export default async function DemandaPage({ params }: PageProps<"/[semestre]/demandas/[id]">) {
   const { semestre, id } = await params;
@@ -45,7 +45,7 @@ export default async function DemandaPage({ params }: PageProps<"/[semestre]/dem
           href={`/${semestre}/demandas`}
           className="text-primary focus-visible:ring-ring/40 -ml-1 inline-flex w-fit items-center gap-0.5 rounded-lg text-sm font-semibold outline-none focus-visible:ring-[3px]"
         >
-          <ChevronLeft className="size-4" aria-hidden /> Demandas
+          <ChevronLeft className="size-4" aria-hidden /> Pedidos
         </Link>
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-1.5">

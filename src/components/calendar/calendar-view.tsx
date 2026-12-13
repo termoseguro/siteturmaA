@@ -19,8 +19,9 @@ type View = "agenda" | "mes";
 const WEEK_INITIALS = ["D", "S", "T", "Q", "Q", "S", "S"];
 const WEEK_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
+// Chip com 36px de visual e 44px de área de toque (hit-slop; o trilho tem py-1 para não recortar).
 const chipBase =
-  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40";
+  "hit-slop relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40";
 const chipIdle = "bg-card text-muted-foreground hover:text-foreground border-border";
 
 /**
@@ -106,7 +107,7 @@ export function CalendarView({
       {/* Filtros */}
       <div className="flex flex-col gap-2.5">
         <div
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]"
+          className="-mx-4 -my-1 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]"
           role="group"
           aria-label="Filtrar por tipo"
         >
@@ -255,9 +256,10 @@ function AgendaList({
 function DaySection({ day, today, items, past }: { day: string; today: string; items: CalendarItem[]; past?: boolean }) {
   const isToday = day === today;
   return (
-    <section aria-labelledby={`dia-${day}`} className={cn("flex flex-col gap-2", past && "opacity-70")}>
+    <section aria-labelledby={`dia-${day}`} className="flex flex-col gap-2">
+      {/* Dia passado: só o título fica apagado; os eventos mantêm o contraste para leitura. */}
       <h3 id={`dia-${day}`} className="flex items-center gap-2 px-1 text-[0.95rem] font-bold tracking-[-0.01em]">
-        <span className={cn(isToday && "text-primary")}>{relativeDayLabel(day, today)}</span>
+        <span className={cn(isToday && "text-primary", past && "text-muted-foreground")}>{relativeDayLabel(day, today)}</span>
         {isToday || day === addDays(today, 1) ? (
           <time dateTime={day} className="text-muted-foreground text-sm font-medium">
             {longDate(day)}

@@ -30,7 +30,7 @@ export function OwnerActions({
   function run(fn: () => Promise<{ ok?: boolean; message?: string }>, after?: () => void) {
     startTransition(async () => {
       const res = await fn();
-      if (!res.ok) toast.error(res.message ?? "Não deu certo. Tente de novo.");
+      if (!res.ok) toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
       else {
         if (res.message) toast.success(res.message);
         after?.();

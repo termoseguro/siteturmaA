@@ -178,7 +178,7 @@ export async function joinFund(fundId: string): Promise<ActionState> {
   const { error } = await supabase.from("fund_participants").insert({ fund_id: id.data, student_id: profile.id });
   if (error && error.code !== "23505") return { message: dbMessage(error.message, "Não foi possível entrar.") };
   refresh();
-  return { ok: true, message: "Você entrou! Agora é só pagar e avisar aqui." };
+  return { ok: true, message: "Você entrou na vaquinha. Agora é só pagar e avisar aqui." };
 }
 
 const reportSchema = z.object({
@@ -255,7 +255,7 @@ export async function undoReport(fundId: string, leave = false): Promise<ActionS
   if (error) return { message: dbMessage(error.message, "Não foi possível desfazer.") };
   if (current.proof_path) await supabase.storage.from("funds").remove([current.proof_path]);
   refresh();
-  return { ok: true, message: leave ? "Você saiu da vaquinha." : "Aviso desfeito." };
+  return { ok: true, message: leave ? "Você saiu da vaquinha." : "Aviso apagado. Você continua na vaquinha." };
 }
 
 // ----- Representação: pagamentos e gastos ------------------------------------

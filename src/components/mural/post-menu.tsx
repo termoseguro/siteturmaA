@@ -33,7 +33,7 @@ export function PostMenu({ postId, own, afterDeleteHref }: { postId: string; own
           onClick={() =>
             startTransition(async () => {
               const res = await deletePost(postId);
-              if (!res.ok) toast.error(res.message ?? "Não deu certo.");
+              if (!res.ok) toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
               else {
                 toast.success(res.message ?? "Apagado.");
                 if (afterDeleteHref) router.push(afterDeleteHref);

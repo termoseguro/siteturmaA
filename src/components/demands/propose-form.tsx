@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DEMAND_CATEGORIES, DEMAND_CATEGORY_LABEL } from "@/lib/demands";
 import { proposeDemand } from "@/server/actions/demands";
 
-/** "Propor uma demanda": vai para a triagem da representação antes de aparecer para a turma. */
+/** "Propor um pedido": vai para a triagem da representação antes de aparecer para a turma. */
 export function ProposeForm() {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useIdempotentAction(proposeDemand);
@@ -34,7 +34,7 @@ export function ProposeForm() {
   if (!open) {
     return (
       <Button variant="outline" className="self-start" onClick={() => setOpen(true)}>
-        <Plus aria-hidden /> Propor uma demanda
+        <Plus aria-hidden /> Propor um pedido
       </Button>
     );
   }
@@ -42,7 +42,7 @@ export function ProposeForm() {
   return (
     <form ref={ref} onSubmit={onSubmit} className="surface squircle flex flex-col gap-4 rounded-3xl p-5">
       <div>
-        <h2 className="text-lg font-bold tracking-[-0.02em]">Propor uma demanda</h2>
+        <h2 className="text-lg font-bold tracking-[-0.02em]">Propor um pedido à coordenação</h2>
         <p className="text-muted-foreground text-sm text-pretty">
           A representação analisa e, se fizer sentido para a turma, publica e leva à coordenação. Quer reclamar sem se
           identificar? Use a ouvidoria anônima em Contato.

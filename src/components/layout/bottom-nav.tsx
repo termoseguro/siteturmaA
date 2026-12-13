@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const items = [
   { href: "", label: "Início", icon: House, also: null },
   { href: "/avisos", label: "Avisos", icon: Megaphone, also: null },
-  { href: "/mural", label: "Turma", icon: Users, also: "/carometro" },
+  { href: "/carometro", label: "Turma", icon: Users, also: "/mural" },
   { href: "/calendario", label: "Agenda", icon: CalendarDays, also: null },
   { href: "/utilidades", label: "Mais", icon: LayoutGrid, also: null },
 ] as const;
@@ -40,7 +40,7 @@ export function BottomNav({ semesterCode }: { semesterCode: string }) {
                 href={target}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group flex min-h-13 flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-[0.68rem] font-semibold tracking-[-0.005em] transition-colors duration-200",
+                  "group flex min-h-13 flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-[0.75rem] font-semibold tracking-[-0.005em] transition-colors duration-200",
                   "focus-visible:ring-ring/40 rounded-xl outline-none focus-visible:ring-[3px]",
                   active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                 )}

@@ -41,6 +41,7 @@ tons de estado só como texto sobre o fundo tingido do próprio tom (`bg-success
 - `glass` — vidro fosco para barras fixas/menus (header, bottom nav, toasts).
 - `bg-brand`, `bg-brand-soft`, `text-brand` — gradiente da marca.
 - `pressable` — encolhe ao pressionar (transição interrompível).
+- `hit-slop` — aumenta a área de toque para 44px sem mudar o visual (já vem no `Button size="sm"`).
 - `squircle` — cantos contínuos onde o navegador suporta.
 - `pt-safe`, `pb-safe`, `px-safe` — safe areas (iPhone).
 - Sombras: `shadow-card`, `shadow-elevated` (menus, toasts), `shadow-glow` (elementos de marca).
@@ -61,6 +62,8 @@ tons de estado só como texto sobre o fundo tingido do próprio tom (`bg-success
 - `Card` (+ Header/Title/Description/Content/Footer), `Input`, `Textarea`, `NativeSelect`,
   `Label`, `Separator` (hairline), `Skeleton`/`SkeletonGroup`, `Toaster` (topo no celular,
   canto inferior direito em telas grandes; dispare com `toast()` de `@/lib/toast`).
+- `skeletons.tsx` — moldes de carregamento (lista, feed, detalhe); cada rota tem seu `loading.tsx` imitando a tela real.
+- `use-sheet-drag.ts` — arrastar para baixo fecha uma folha (bottom sheet) no celular.
 
 `src/components/brand/`
 - `HeroCard` + `HeroInset` — cartão em gradiente, um por tela, no topo; `HeroInset` é o bloco
@@ -89,3 +92,12 @@ tons de estado só como texto sobre o fundo tingido do próprio tom (`bg-success
 6. Carregamento: `loading.tsx` com `Skeleton` imitando a forma real da tela.
 7. Teste claro **e** escuro (DevTools → Rendering → `prefers-color-scheme`).
 8. Ícones: `lucide-react`, `strokeWidth` ~1.9 (2.4 quando ativo), `aria-hidden` quando há rótulo.
+
+## Clareza (revisão de UX, dez/2026)
+
+9. Um nome por destino: Início, Avisos, Turma, Agenda, Mais. O mesmo nome na aba, no atalho e no título.
+10. Toda tela diz em uma linha para que serve (`PageHeader` com descrição) e o estado vazio ensina o próximo passo.
+11. Para o aluno, "a representação" é o grupo (delegado e vices); "o delegado" só quando for a pessoa.
+12. Mensagem de erro diz o que fazer ("Confira sua internet e tente de novo"); sucesso diz o que aconteceu.
+13. Ação que apaga algo do aluno tem "Desfazer" no toast ou confirmação em dois toques.
+14. Fonte mínima de 12px (`text-xs`) no celular.

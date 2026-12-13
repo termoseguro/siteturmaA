@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Clock, HandCoins, Plus, Users } from "lucide-react";
+import { ChevronRight, Clock, HandCoins, Plus, Users } from "lucide-react";
 
 import { PageHeader } from "@/components/brand/page-header";
 import { PageTransition } from "@/components/brand/page-transition";
@@ -39,63 +39,72 @@ export default async function VaquinhasPage({ params }: PageProps<"/[semestre]/v
     const s = summarize(f.participants, f.expenses);
     const mine = f.participants.find((p) => p.student_id === me.id);
     const progress = f.goal ? Math.min(1, s.raised / f.goal) : null;
+    const owes = mine?.status === "joined" && f.status === "open";
+    const badges = [
+      mine?.status === "confirmed" ? <Badge key="pago" variant="success">Você pagou</Badge> : null,
+      mine?.status === "reported" ? <Badge key="conf" variant="warning">Conferindo seu pagamento</Badge> : null,
+      f.status === "closed" ? <Badge key="enc" variant="muted">Encerrada</Badge> : null,
+      f.status === "canceled" ? <Badge key="canc" variant="danger">Cancelada</Badge> : null,
+    ].filter(Boolean);
     return (
       <li key={f.id}>
         <Link
           href={`${base}/${f.id}`}
-          className="squircle bg-card shadow-card focus-visible:ring-ring/40 flex gap-3 rounded-3xl border p-4 outline-none transition-transform focus-visible:ring-[3px] active:scale-[0.99]"
+          className="surface squircle pressable focus-visible:ring-ring/40 flex flex-col gap-3 rounded-2xl p-4 outline-none focus-visible:ring-[3px]"
         >
-          <span className="squircle bg-success/12 text-success grid size-12 shrink-0 place-items-center rounded-2xl">
-            <HandCoins className="size-6" aria-hidden />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="flex items-start gap-2">
-              <span className="line-clamp-2 flex-1 leading-snug font-bold">{f.title}</span>
-              {mine?.status === "confirmed" ? <Badge variant="success">Pago</Badge> : null}
-              {mine?.status === "reported" ? <Badge variant="warning">Conferindo</Badge> : null}
-              {mine?.status === "joined" && f.status === "open" ? <Badge variant="highlight">Falta pagar</Badge> : null}
-              {f.status === "closed" ? <Badge variant="muted">Encerrada</Badge> : null}
-              {f.status === "canceled" ? <Badge variant="danger">Cancelada</Badge> : null}
+          <span className="flex gap-3">
+            <span className="squircle bg-success/12 text-success grid size-12 shrink-0 place-items-center rounded-2xl">
+              <HandCoins className="size-6" aria-hidden />
             </span>
-            <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
-              {f.amount_per_person ? (
-                <span data-numeric className="text-primary text-sm font-extrabold">
-                  {money(f.amount_per_person, f.currency)} por pessoa
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="line-clamp-2 leading-snug font-bold">{f.title}</span>
+              {badges.length ? <span className="flex flex-wrap gap-1.5">{badges}</span> : null}
+              <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
+                {f.amount_per_person ? (
+                  <span data-numeric className="text-primary text-sm font-extrabold">
+                    {money(f.amount_per_person, f.currency)} por pessoa
+                  </span>
+                ) : (
+                  <span className="text-primary text-sm font-bold">Valor livre</span>
+                )}
+                <span className="inline-flex items-center gap-1">
+                  <Users className="size-3" aria-hidden /> <span data-numeric>{s.confirmedCount} de {s.people}</span> pagaram
+                </span>
+                {f.status === "open" && f.deadline ? (
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="size-3" aria-hidden /> {deadlineLabel(f.deadline, now)}
+                  </span>
+                ) : null}
+              </span>
+              {progress !== null ? (
+                <span className="mt-1 flex items-center gap-2">
+                  <span
+                    role="progressbar"
+                    aria-label="Arrecadado da meta"
+                    aria-valuemin={0}
+                    aria-valuemax={f.goal ?? 0}
+                    aria-valuenow={s.raised}
+                    className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full"
+                  >
+                    <span className={progress >= 1 ? "bg-success block h-full" : "bg-primary block h-full"} style={{ width: `${Math.max(4, progress * 100)}%` }} />
+                  </span>
+                  <span data-numeric className="text-muted-foreground text-xs">
+                    {money(s.raised, f.currency)} de {money(f.goal, f.currency)}
+                  </span>
                 </span>
               ) : (
-                <span className="text-primary text-sm font-bold">Valor livre</span>
-              )}
-              <span className="inline-flex items-center gap-1">
-                <Users className="size-3" aria-hidden /> {s.confirmedCount} de {s.people} pagaram
-              </span>
-              {f.status === "open" && f.deadline ? (
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="size-3" aria-hidden /> {deadlineLabel(f.deadline, now)}
-                </span>
-              ) : null}
-            </span>
-            {progress !== null ? (
-              <span className="mt-1 flex items-center gap-2">
-                <span
-                  role="progressbar"
-                  aria-label="Arrecadado da meta"
-                  aria-valuemin={0}
-                  aria-valuemax={f.goal ?? 0}
-                  aria-valuenow={s.raised}
-                  className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full"
-                >
-                  <span className={progress >= 1 ? "bg-success block h-full" : "bg-primary block h-full"} style={{ width: `${Math.max(4, progress * 100)}%` }} />
-                </span>
                 <span data-numeric className="text-muted-foreground text-xs">
-                  {money(s.raised, f.currency)} de {money(f.goal, f.currency)}
+                  Arrecadado: {money(s.raised, f.currency)}
                 </span>
-              </span>
-            ) : (
-              <span data-numeric className="text-muted-foreground text-xs">
-                Arrecadado: {money(s.raised, f.currency)}
-              </span>
-            )}
+              )}
+            </span>
           </span>
+          {owes ? (
+            <span className="bg-highlight/12 text-foreground flex min-h-10 items-center justify-between gap-2 rounded-xl px-3 text-sm font-semibold">
+              Você ainda não pagou
+              <ChevronRight className="text-highlight size-4 shrink-0" aria-hidden />
+            </span>
+          ) : null}
         </Link>
       </li>
     );
@@ -127,7 +136,7 @@ export default async function VaquinhasPage({ params }: PageProps<"/[semestre]/v
         {past.length > 0 ? (
           <section className="flex flex-col gap-3">
             <SectionHeading title="Encerradas" />
-            <ul className="flex flex-col gap-3 opacity-80">{past.map(card)}</ul>
+            <ul className="flex flex-col gap-3">{past.map(card)}</ul>
           </section>
         ) : null}
       </div>

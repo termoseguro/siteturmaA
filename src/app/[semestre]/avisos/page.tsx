@@ -110,7 +110,7 @@ export default async function AvisosPage({ params, searchParams }: PageProps<"/[
           <nav aria-label="Quais avisos mostrar" className="flex gap-2">
             {[
               { href: base, label: "Para mim", active: !showAll },
-              { href: `${base}?todos=1`, label: "Todos os grupos", active: showAll },
+              { href: `${base}?todos=1`, label: "Todos os grupos práticos", active: showAll },
             ].map((t) => (
               <Link
                 key={t.href}

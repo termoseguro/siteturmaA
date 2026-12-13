@@ -62,7 +62,7 @@ export function LotForm({ userId, initial, doneHref }: { userId: string; initial
         <Field id="unit_price" label="Preço por unidade" optional error={err.unit_price} hint="Em reais (R$).">
           <Input id="unit_price" name="unit_price" defaultValue={initial.unitPrice} inputMode="decimal" placeholder="0,00" />
         </Field>
-        <Field id="min_quantity" label="Mínimo do lote" optional error={err.min_quantity} hint="Unidades para fechar.">
+        <Field id="min_quantity" label="Mínimo para fechar" optional error={err.min_quantity} hint="Unidades para fechar.">
           <Input id="min_quantity" name="min_quantity" defaultValue={initial.minQuantity} inputMode="numeric" placeholder="Ex.: 20" />
         </Field>
       </div>
@@ -78,7 +78,7 @@ export function LotForm({ userId, initial, doneHref }: { userId: string; initial
       <PhotoPicker userId={userId} bucket="board" initialUrl={initial.photoUrl} />
       <FormMessage state={state.ok ? {} : state} />
       <SubmitButton pending={pending} pendingText="Salvando…" variant="brand" size="lg">
-        {initial.id ? "Salvar alterações" : "Abrir lote"}
+        {initial.id ? "Salvar alterações" : "Abrir compra"}
       </SubmitButton>
     </form>
   );

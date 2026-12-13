@@ -58,7 +58,7 @@ function ListItem({
           ) : null}
         </span>
         {trailing ? <span className="shrink-0">{trailing}</span> : null}
-        {showChevron ? <ChevronRight className="text-muted-foreground/60 size-4 shrink-0" aria-hidden /> : null}
+        {showChevron ? <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden /> : null}
       </span>
     </>
   );
@@ -71,7 +71,7 @@ function ListItem({
           href={href}
           className={cn(
             row,
-            "hover:bg-accent/70 active:bg-accent focus-visible:bg-accent transition-colors outline-none",
+            "hover:bg-accent/70 active:bg-accent focus-visible:bg-accent focus-visible:ring-ring/40 transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset",
           )}
         >
           {content}

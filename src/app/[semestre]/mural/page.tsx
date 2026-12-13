@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Newspaper } from "lucide-react";
 
+import { PageHeader } from "@/components/brand/page-header";
 import { PageTransition } from "@/components/brand/page-transition";
 import { EmptyState } from "@/components/common/empty-state";
 import { getMyAvatarUrl } from "@/components/layout/my-avatar";
@@ -45,6 +46,7 @@ export default async function MuralPage({ params, searchParams }: PageProps<"/[s
     <PageTransition>
       <div className="flex flex-col gap-5">
         <TurmaTabs base={base} active="mural" />
+        <PageHeader title="Mural" description="Recados, fotos e elogios da turma. Todo mundo da turma vê." />
 
         {before ? null : (
           <PostComposer

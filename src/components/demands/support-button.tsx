@@ -7,7 +7,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { setSupport } from "@/server/actions/demands";
 
-/** "Eu também" (+1) numa demanda, com resposta imediata. */
+/** "Eu também" (+1) num pedido à coordenação, com resposta imediata. */
 export function SupportButton({ demandId, supported, count }: { demandId: string; supported: boolean; count: number }) {
   const [, startTransition] = useTransition();
   const [state, setState] = useOptimistic({ supported, count });
@@ -17,7 +17,7 @@ export function SupportButton({ demandId, supported, count }: { demandId: string
     startTransition(async () => {
       setState({ supported: next, count: Math.max(0, state.count + (next ? 1 : -1)) });
       const res = await setSupport(demandId, next);
-      if (!res.ok) toast.error(res.message ?? "Não deu agora.");
+      if (!res.ok) toast.error(res.message ?? "Não foi possível registrar seu apoio. Confira sua internet e tente de novo.");
     });
   }
 

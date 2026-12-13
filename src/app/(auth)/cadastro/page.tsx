@@ -26,7 +26,7 @@ export default async function CadastroPage() {
           {firstName ? `Oi, ${firstName}! Vamos criar seu perfil` : "Vamos criar seu perfil"}
         </h1>
         <p className="text-muted-foreground text-[0.95rem] text-pretty">
-          São 5 partes rápidas. Depois o delegado confere e libera seu acesso.
+          São 5 partes rápidas. Depois a representação confere e libera seu acesso.
         </p>
       </header>
 

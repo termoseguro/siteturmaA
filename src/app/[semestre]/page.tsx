@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { CalendarDays, ChevronRight, MapPin, Megaphone, SlidersHorizontal, TriangleAlert } from "lucide-react";
+import { CalendarDays, ChevronRight, MapPin, Megaphone, TriangleAlert } from "lucide-react";
 
 import { HeroCard, HeroInset } from "@/components/brand/hero-card";
 import { PageTransition } from "@/components/brand/page-transition";
@@ -13,6 +13,7 @@ import { RecentAlbums } from "@/components/photos/recent-albums";
 import { getMyAvatarUrl } from "@/components/layout/my-avatar";
 import { BirthdaysWeek, type BirthdayItem } from "@/components/social/birthdays-week";
 import { ProfileCompletionCard } from "@/components/social/profile-completion-card";
+import { FirstStepsCard } from "@/components/home/first-steps-card";
 import { ShortcutIcon } from "@/components/home/shortcut-icon";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -183,15 +184,18 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
   const completion = profile ? profileCompletion(profile, { needsGroup }) : null;
   const layout = normalizeHomeLayout(profile?.home_layout);
   const birthdays = await upcomingBirthdays(directory ?? [], now, profile?.id ?? null);
+  // "Primeiros passos" só nas primeiras semanas depois da aprovação (e até o aluno fechar).
+  const joinedAt = profile ? Date.parse(profile.approved_at ?? profile.created_at) : Number.NaN;
+  const isNewcomer = Number.isFinite(joinedAt) && now.getTime() - joinedAt < 30 * DAY_MS;
 
   // Cada bloco da home; a ordem e quais aparecem vêm das preferências do aluno (Personalizar início).
   const blocks: Record<HomeBlockId, ReactNode> = {
     semestre: (
       <HeroCard aria-label="Andamento do semestre">
         <div className="flex flex-col gap-5 p-5 pb-4">
-          <p className="text-sm font-semibold text-white/80">
+          <p className="text-sm font-semibold text-white/90">
             {semesterTitle}
-            {period ? <span data-numeric className="font-medium text-white/65"> · {period}</span> : null}
+            {period ? <span data-numeric className="font-medium text-white/85"> · {period}</span> : null}
           </p>
 
           {clock.phase === "after" ? (
@@ -199,7 +203,7 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
               <p className="text-[1.75rem] leading-tight font-extrabold tracking-[-0.03em] text-balance">
                 Semestre concluído. Que jornada!
               </p>
-              <p className="text-sm text-white/80">
+              <p className="text-sm text-white/85">
                 De <time dateTime={semester.starts_on}>{clean(plainDate.format(dayValue(semester.starts_on)))}</time>{" "}
                 a <time dateTime={semester.ends_on}>{clean(plainDate.format(dayValue(semester.ends_on)))}</time>. Tudo
                 continua guardado aqui.
@@ -207,7 +211,7 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
             </div>
           ) : (
             <div className="flex items-end gap-3">
-              <p data-numeric className="text-[4.5rem] leading-[0.8] font-extrabold tracking-[-0.05em]">
+              <p data-numeric className="text-[3.25rem] leading-[0.8] font-extrabold tracking-[-0.05em]">
                 {clock.days}
               </p>
               <p className="pb-1 text-[0.95rem] leading-snug font-semibold text-balance text-white/90">
@@ -239,7 +243,7 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
                   style={{ width: `${Math.max(3, clock.progress * 100)}%` }}
                 />
               </div>
-              <div data-numeric className="flex justify-between text-xs font-medium text-white/75">
+              <div data-numeric className="flex justify-between text-xs font-medium text-white/85">
                 <time dateTime={semester.starts_on}>{clean(plainDate.format(dayValue(semester.starts_on)))}</time>
                 <span>{Math.round(clock.progress * 100)}% concluído</span>
                 <time dateTime={semester.ends_on}>{clean(plainDate.format(dayValue(semester.ends_on)))}</time>
@@ -259,13 +263,13 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
                   <CalendarDays className="size-5" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-semibold text-white/75">Próximo compromisso</span>
-                  <span className="block truncate font-bold">{nextEvent.title}</span>
-                  <time data-numeric dateTime={nextEvent.starts_at} className="block truncate text-xs text-white/80">
+                  <span className="block text-xs font-semibold text-white/85">Próximo compromisso</span>
+                  <span className="block truncate text-[1.05rem] font-bold">{nextEvent.title}</span>
+                  <time data-numeric dateTime={nextEvent.starts_at} className="block truncate text-sm text-white/85">
                     {formatDateTime(nextEvent.starts_at, nextEvent.all_day)}
                   </time>
                 </span>
-                <ChevronRight className="size-5 shrink-0 text-white/70" aria-hidden />
+                <ChevronRight className="size-5 shrink-0 text-white/85" aria-hidden />
               </Link>
             </HeroInset>
           </div>
@@ -361,7 +365,7 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
                         tone.tile,
                       )}
                     >
-                      <span className="text-[0.6rem] font-bold uppercase">{clean(monthShort.format(date))}</span>
+                      <span className="text-[0.7rem] font-bold uppercase">{clean(monthShort.format(date))}</span>
                       <span data-numeric className="mt-0.5 text-lg font-extrabold tracking-tight">
                         {dayNum.format(date)}
                       </span>
@@ -416,14 +420,9 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
           </Link>
         </section>
 
-        {layout.blocks.map((b) => (b.visible && blocks[b.id] ? <Fragment key={b.id}>{blocks[b.id]}</Fragment> : null))}
+        {isNewcomer ? <FirstStepsCard base={base} /> : null}
 
-        <Link
-          href="/perfil/inicio"
-          className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring/40 mx-auto inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px]"
-        >
-          <SlidersHorizontal className="size-4" aria-hidden /> Personalizar início
-        </Link>
+        {layout.blocks.map((b) => (b.visible && blocks[b.id] ? <Fragment key={b.id}>{blocks[b.id]}</Fragment> : null))}
 
 
         <footer className="text-muted-foreground flex flex-col items-center gap-0.5 pb-2 text-center text-xs">

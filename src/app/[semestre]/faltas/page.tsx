@@ -81,6 +81,9 @@ export default async function FaltasPage({ params }: PageProps<"/[semestre]/falt
     <PageTransition>
       <div className="flex flex-col gap-7">
         <PageHeader title="Faltas">
+          <p className="text-[0.95rem] text-pretty">
+            Anote suas faltas e veja quantas ainda pode ter em cada matéria antes de reprovar.
+          </p>
           <p className="text-muted-foreground flex items-center gap-1.5 text-[0.95rem]">
             <Lock className="size-4 shrink-0" aria-hidden />
             Seus colegas não veem as suas faltas; só você e a representação da turma.
@@ -91,7 +94,7 @@ export default async function FaltasPage({ params }: PageProps<"/[semestre]/falt
           <EmptyState
             icon={<BookOpen aria-hidden />}
             title="As matérias ainda não foram cadastradas"
-            description="Quando o delegado cadastrar as matérias e a carga horária, o faltômetro começa a contar."
+            description="Quando a representação cadastrar as matérias e a carga horária, o contador de faltas começa a funcionar."
           />
         ) : (
           <>

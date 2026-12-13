@@ -51,7 +51,7 @@ export function QuickAction({
       >
         {icon}
       </span>
-      <span className="text-foreground/90 w-full truncate text-xs font-semibold">{label}</span>
+      <span className="text-foreground/90 line-clamp-2 w-full text-xs leading-tight font-semibold text-balance">{label}</span>
     </Link>
   );
 }

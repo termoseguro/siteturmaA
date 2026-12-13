@@ -14,7 +14,7 @@ import { getSemesterByCode } from "@/lib/semesters";
 import { signedUrlsFor } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Compras coletivas" };
+export const metadata: Metadata = { title: "Compras em grupo" };
 
 export default async function ComprasPage({ params }: PageProps<"/[semestre]/compras">) {
   const { semestre } = await params;
@@ -79,7 +79,7 @@ export default async function ComprasPage({ params }: PageProps<"/[semestre]/com
             {progress !== null ? (
               <span
                 role="progressbar"
-                aria-label="Andamento do lote"
+                aria-label="Andamento da compra"
                 aria-valuemin={0}
                 aria-valuemax={l.min_quantity ?? 0}
                 aria-valuenow={total}
@@ -100,7 +100,7 @@ export default async function ComprasPage({ params }: PageProps<"/[semestre]/com
   return (
     <PageTransition>
       <div className="flex flex-col gap-6">
-        <PageHeader title="Compras coletivas" description="Jaleco, scrub, livro, camiseta da turma: junta o pessoal e sai mais barato.">
+        <PageHeader title="Compras em grupo" description="Jaleco, scrub, livro, camiseta da turma: junta o pessoal e sai mais barato.">
           <Button asChild variant="brand" className="mt-3 self-start">
             <Link href={`${base}/novo`}>
               <Plus aria-hidden /> Organizar uma compra
@@ -113,7 +113,7 @@ export default async function ComprasPage({ params }: PageProps<"/[semestre]/com
         ) : (
           <EmptyState
             icon={<Package aria-hidden />}
-            title="Nenhum lote aberto"
+            title="Nenhuma compra aberta"
             description="Organize o primeiro: diga o que é, as opções (tamanhos) e até quando a turma pode entrar."
           />
         )}

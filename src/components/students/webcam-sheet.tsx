@@ -5,11 +5,9 @@ import { Camera, ImageUp, X } from "lucide-react";
 
 import { toSquareJpeg } from "@/components/students/square-jpeg";
 import { Button } from "@/components/ui/button";
+import { useSheetDrag } from "@/components/ui/use-sheet-drag";
 import { cn } from "@/lib/utils";
 
-/** Arrastou mais que isso (px) ou rápido o bastante (px/ms): fecha. */
-const DISMISS_DISTANCE = 120;
-const DISMISS_VELOCITY = 0.6;
 const EXIT_MS = 220;
 
 function prefersReducedMotion() {
@@ -18,9 +16,10 @@ function prefersReducedMotion() {
 
 /**
  * Webcam do notebook/computador: prévia ao vivo e botão para tirar a foto.
+ * Usa <dialog> nativo com showModal(): foco preso, Esc e o "voltar" do Android fecham.
  * No celular (tela estreita) vira uma "bottom sheet" que fecha ao arrastar para baixo;
  * em telas largas, um diálogo centralizado. Animações por transition (interrompíveis)
- * e desligadas com prefers-reduced-motion.
+ * e desligadas com prefers-reduced-motion. A câmera é desligada ao desmontar.
  */
 export function WebcamSheet({
   onClose,
@@ -32,13 +31,13 @@ export function WebcamSheet({
   onFallback: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ startY: number; lastY: number; lastT: number; velocity: number } | null>(null);
   const closing = useRef(false);
+  const finished = useRef(false);
   const [error, setError] = useState(false);
   const [shown, setShown] = useState(false);
-  const [offset, setOffset] = useState(0);
-  const [dragging, setDragging] = useState(false);
+  const sheet = useSheetDrag({ onDismiss: () => close() });
 
   // Abre a câmera uma vez; desliga ao desmontar.
   useEffect(() => {
@@ -58,8 +57,10 @@ export function WebcamSheet({
     };
   }, []);
 
-  // Entrada animada, trava a rolagem da página e leva o foco para dentro.
+  // Abre como modal (top layer), anima a entrada, trava a rolagem e leva o foco para dentro.
   useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
     const frame = requestAnimationFrame(() => setShown(true));
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
@@ -75,61 +76,22 @@ export function WebcamSheet({
     if (error) panelRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
   }, [error]);
 
+  /** Avisa o pai uma única vez (ele desmonta o componente e a câmera desliga). */
+  function finish() {
+    if (finished.current) return;
+    finished.current = true;
+    onClose();
+  }
+
+  /** Fecha com animação de saída; depois fecha o <dialog> (dispara onClose → finish). */
   function close() {
     if (closing.current) return;
     closing.current = true;
     setShown(false);
-    window.setTimeout(onClose, prefersReducedMotion() ? 0 : EXIT_MS);
-  }
-
-  function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      close();
-      return;
-    }
-    // Mantém o Tab dentro do diálogo.
-    if (e.key !== "Tab" || !panelRef.current) return;
-    const items = panelRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])");
-    if (items.length === 0) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  }
-
-  function onPointerDown(e: React.PointerEvent) {
-    if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { startY: e.clientY, lastY: e.clientY, lastT: e.timeStamp, velocity: 0 };
-    setDragging(true);
-  }
-
-  function onPointerMove(e: React.PointerEvent) {
-    const d = drag.current;
-    if (!d) return;
-    const dt = Math.max(1, e.timeStamp - d.lastT);
-    d.velocity = (e.clientY - d.lastY) / dt;
-    d.lastY = e.clientY;
-    d.lastT = e.timeStamp;
-    const dy = e.clientY - d.startY;
-    // Para cima, resiste (efeito elástico); para baixo, acompanha o dedo.
-    setOffset(dy > 0 ? dy : dy / 4);
-  }
-
-  function onPointerUp() {
-    const d = drag.current;
-    if (!d) return;
-    drag.current = null;
-    setDragging(false);
-    const dy = d.lastY - d.startY;
-    if (dy > DISMISS_DISTANCE || d.velocity > DISMISS_VELOCITY) close();
-    else setOffset(0);
+    window.setTimeout(() => {
+      if (dialogRef.current?.open) dialogRef.current.close();
+      else finish();
+    }, prefersReducedMotion() ? 0 : EXIT_MS);
   }
 
   async function capture() {
@@ -147,12 +109,17 @@ export function WebcamSheet({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-labelledby="webcam-title"
-      onKeyDown={onKeyDown}
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
+      onCancel={(e) => {
+        // Esc / "voltar" do Android: anima a saída em vez de sumir de uma vez.
+        // Se o navegador não deixar cancelar, o onClose abaixo cobre.
+        e.preventDefault();
+        close();
+      }}
+      onClose={finish}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none items-end justify-center overflow-hidden bg-transparent p-0 backdrop:bg-transparent open:flex sm:items-center sm:p-4"
     >
       <div
         aria-hidden
@@ -165,24 +132,21 @@ export function WebcamSheet({
 
       {/* Camada externa: segue o dedo. Camada interna: entrada e saída. */}
       <div
-        className={cn("relative w-full sm:max-w-sm", !dragging && "transition-transform duration-200 ease-out motion-reduce:transition-none")}
-        style={offset ? { transform: `translateY(${offset}px)` } : undefined}
+        className={cn("relative w-full sm:max-w-sm", !sheet.dragging && "transition-transform duration-200 ease-out motion-reduce:transition-none")}
+        style={sheet.style}
       >
         <div
           ref={panelRef}
           className={cn(
-            "bg-background flex flex-col gap-3 rounded-t-3xl px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:pt-4 sm:pb-4",
+            "bg-background text-foreground flex flex-col gap-3 rounded-t-3xl px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:pt-4 sm:pb-4",
             "transition-[translate,opacity] duration-200 ease-out motion-reduce:transition-none",
             shown ? "translate-y-0 opacity-100" : "translate-y-full opacity-100 sm:translate-y-4 sm:opacity-0",
           )}
         >
           {/* Alça + cabeçalho: área de arrasto */}
           <div
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            className="-mx-4 cursor-grab touch-none px-4 pt-1 select-none active:cursor-grabbing"
+            {...sheet.handlers}
+            className="-mx-4 cursor-grab touch-none px-4 pt-1 select-none active:cursor-grabbing sm:cursor-auto"
           >
             <span aria-hidden className="bg-muted-foreground/30 mx-auto mb-2 block h-1.5 w-10 rounded-full sm:hidden" />
             <div className="flex items-center justify-between gap-2">
@@ -219,6 +183,6 @@ export function WebcamSheet({
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
