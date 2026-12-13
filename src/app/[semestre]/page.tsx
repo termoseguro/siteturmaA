@@ -9,6 +9,7 @@ import { SectionHeading } from "@/components/brand/section-heading";
 import { EmptyState } from "@/components/common/empty-state";
 import { NextMeetingCard } from "@/components/meetings/next-meeting-card";
 import { NowNextCard } from "@/components/schedule/now-next";
+import { RecentAlbums } from "@/components/photos/recent-albums";
 import { getMyAvatarUrl } from "@/components/layout/my-avatar";
 import { BirthdaysWeek, type BirthdayItem } from "@/components/social/birthdays-week";
 import { ProfileCompletionCard } from "@/components/social/profile-completion-card";
@@ -288,6 +289,7 @@ export default async function SemesterHome({ params }: PageProps<"/[semestre]">)
     agora: profile ? <NowNextCard semester={semester} studentId={profile.id} href={`${base}/horarios`} /> : null,
     reuniao: <NextMeetingCard semesterId={semester.id} base={base} />,
     perfil: completion ? <ProfileCompletionCard percent={completion.percent} missing={completion.missing} /> : null,
+    fotos: <RecentAlbums base={base} />,
     aniversarios: <BirthdaysWeek items={birthdays} base={base} />,
     avisos: (
       <section className="flex flex-col gap-3">

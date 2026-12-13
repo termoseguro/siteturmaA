@@ -67,6 +67,67 @@ export type Database = {
           },
         ];
       };
+      album_photos: {
+        Row: {
+          album_id: string;
+          caption: string | null;
+          created_at: string;
+          file_path: string;
+          file_size: number | null;
+          height: number | null;
+          id: string;
+          review_note: string | null;
+          status: string;
+          thumb_path: string;
+          uploaded_by: string | null;
+          width: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          album_id: string;
+          caption?: string | null;
+          created_at?: string;
+          file_path: string;
+          file_size?: number | null;
+          height?: number | null;
+          id?: string;
+          review_note?: string | null;
+          status?: string;
+          thumb_path: string;
+          uploaded_by?: string | null;
+          width?: number | null;
+        };
+        Update: {
+          album_id?: string;
+          caption?: string | null;
+          created_at?: string;
+          file_path?: string;
+          file_size?: number | null;
+          height?: number | null;
+          id?: string;
+          review_note?: string | null;
+          status?: string;
+          thumb_path?: string;
+          uploaded_by?: string | null;
+          width?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "album_photos_album_id_fkey";
+            columns: ["album_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_albums";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "album_photos_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       announcement_deliveries: {
         Row: {
           announcement_id: string;
@@ -171,6 +232,7 @@ export type Database = {
           send_email: boolean;
           send_whatsapp: boolean;
           status: Database["public"]["Enums"]["publish_status"];
+          subject_id: string | null;
           title: string;
           updated_at: string;
         };
@@ -189,6 +251,7 @@ export type Database = {
           send_email?: boolean;
           send_whatsapp?: boolean;
           status?: Database["public"]["Enums"]["publish_status"];
+          subject_id?: string | null;
           title: string;
           updated_at?: string;
         };
@@ -206,6 +269,7 @@ export type Database = {
           send_email?: boolean;
           send_whatsapp?: boolean;
           status?: Database["public"]["Enums"]["publish_status"];
+          subject_id?: string | null;
           title?: string;
           updated_at?: string;
         };
@@ -222,6 +286,20 @@ export type Database = {
             columns: ["semester_id"];
             isOneToOne: false;
             referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "announcements_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "absence_summary";
+            referencedColumns: ["subject_id"];
+          },
+          {
+            foreignKeyName: "announcements_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "subjects";
             referencedColumns: ["id"];
           },
         ];
@@ -1962,6 +2040,71 @@ export type Database = {
         };
         Relationships: [];
       };
+      photo_albums: {
+        Row: {
+          accepts_uploads: boolean;
+          cover_photo_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          event_date: string;
+          id: string;
+          location: string | null;
+          semester_id: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepts_uploads?: boolean;
+          cover_photo_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          event_date: string;
+          id?: string;
+          location?: string | null;
+          semester_id?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          accepts_uploads?: boolean;
+          cover_photo_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          event_date?: string;
+          id?: string;
+          location?: string | null;
+          semester_id?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_albums_cover_fkey";
+            columns: ["cover_photo_id"];
+            isOneToOne: false;
+            referencedRelation: "album_photos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "photo_albums_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "photo_albums_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       poll_alert_rules: {
         Row: {
           id: string;
@@ -2512,8 +2655,8 @@ export type Database = {
           display_name: string | null;
           full_name: string;
           hide_contact: boolean;
-          hometown: string | null;
           home_layout: Json | null;
+          hometown: string | null;
           id: string;
           instagram: string | null;
           interests: string[];
@@ -2541,8 +2684,8 @@ export type Database = {
           display_name?: string | null;
           full_name?: string;
           hide_contact?: boolean;
-          hometown?: string | null;
           home_layout?: Json | null;
+          hometown?: string | null;
           id: string;
           instagram?: string | null;
           interests?: string[];
@@ -2569,8 +2712,8 @@ export type Database = {
           display_name?: string | null;
           full_name?: string;
           hide_contact?: boolean;
-          hometown?: string | null;
           home_layout?: Json | null;
+          hometown?: string | null;
           id?: string;
           instagram?: string | null;
           interests?: string[];
@@ -2799,6 +2942,80 @@ export type Database = {
             columns: ["semester_id"];
             isOneToOne: false;
             referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      teacher_subjects: {
+        Row: {
+          created_at: string;
+          subject_id: string;
+          teacher_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          subject_id: string;
+          teacher_id: string;
+        };
+        Update: {
+          created_at?: string;
+          subject_id?: string;
+          teacher_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "teacher_subjects_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "absence_summary";
+            referencedColumns: ["subject_id"];
+          },
+          {
+            foreignKeyName: "teacher_subjects_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "subjects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "teacher_subjects_teacher_id_fkey";
+            columns: ["teacher_id"];
+            isOneToOne: false;
+            referencedRelation: "teachers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      teachers: {
+        Row: {
+          consent_at: string;
+          created_at: string;
+          id: string;
+          note: string | null;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          consent_at?: string;
+          created_at?: string;
+          id: string;
+          note?: string | null;
+          title?: string;
+        };
+        Update: {
+          consent_at?: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "teachers_id_fkey";
+            columns: ["id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -3053,6 +3270,7 @@ export type Database = {
       };
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_teacher: { Args: Record<PropertyKey, never>; Returns: boolean };
       match_kb_chunks: {
         Args: { p_embedding: string; p_limit?: number };
         Returns: {
@@ -3063,6 +3281,16 @@ export type Database = {
           title: string;
           url: string;
         }[];
+      };
+      register_teacher: {
+        Args: {
+          p_display_name: string;
+          p_full_name: string;
+          p_note: string;
+          p_subject_ids: string[];
+          p_title: string;
+        };
+        Returns: undefined;
       };
       search_kb: {
         Args: { p_limit?: number; p_query: string };
@@ -3075,6 +3303,7 @@ export type Database = {
           url: string;
         }[];
       };
+      teaches_subject: { Args: { p_subject_id: string }; Returns: boolean };
     };
     Enums: {
       announcement_audience: "all" | "groups";
@@ -3131,7 +3360,7 @@ export type Database = {
       publish_status: "draft" | "published" | "archived";
       question_status: "open" | "answered" | "closed";
       request_source: "text" | "audio" | "admin";
-      user_role: "student" | "delegate" | "admin";
+      user_role: "student" | "delegate" | "admin" | "teacher";
       wa_group_kind: "general" | "practical";
     };
     CompositeTypes: {
@@ -3322,7 +3551,7 @@ export const Constants = {
       publish_status: ["draft", "published", "archived"],
       question_status: ["open", "answered", "closed"],
       request_source: ["text", "audio", "admin"],
-      user_role: ["student", "delegate", "admin"],
+      user_role: ["student", "delegate", "admin", "teacher"],
       wa_group_kind: ["general", "practical"],
     },
   },

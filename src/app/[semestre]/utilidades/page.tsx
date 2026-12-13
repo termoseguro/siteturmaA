@@ -8,6 +8,7 @@ import {
   Gift,
   HandCoins,
   Heart,
+  Images,
   Link2,
   MessageSquareText,
   Package,
@@ -62,6 +63,7 @@ export default async function UtilidadesPage({ params }: PageProps<"/[semestre]/
 
         <QuickActionGrid aria-label="Seções do portal">
           <QuickAction href={`/${semestre}/materiais`} label="Materiais" tone="blue" icon={<FolderOpen aria-hidden />} />
+          <QuickAction href={`/${semestre}/fotos`} label="Fotos" tone="pink" icon={<Images aria-hidden />} />
           <QuickAction href={`/${semestre}/reunioes`} label="Reuniões" tone="violet" icon={<ScrollText aria-hidden />} />
           <QuickAction href={`/${semestre}/classificados`} label="Classificados" tone="coral" icon={<ShoppingBag aria-hidden />} />
           <QuickAction href={`/${semestre}/vaquinhas`} label="Vaquinhas" tone="green" icon={<HandCoins aria-hidden />} />

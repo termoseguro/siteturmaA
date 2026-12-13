@@ -14,6 +14,7 @@ export const HOME_BLOCKS = {
   agora: { label: "Aula agora / próxima aula", hint: "O que está rolando e o que vem depois." },
   reuniao: { label: "Próxima reunião", hint: "A próxima reunião ou assembleia e a pauta. Some quando não há nenhuma marcada." },
   perfil: { label: "Complete seu perfil", hint: "Some sozinho quando o perfil está completo." },
+  fotos: { label: "Fotos da turma", hint: "Os álbuns mais recentes. Some quando ainda não há nenhum." },
   aniversarios: { label: "Aniversariantes da semana", hint: "Quem faz aniversário nos próximos dias." },
   avisos: { label: "Avisos recentes", hint: "Os últimos recados da turma." },
   eventos: { label: "Próximos eventos", hint: "Provas, entregas e feriados que vêm aí." },
@@ -40,6 +41,7 @@ export const HOME_SHORTCUTS = {
   beneficios: { label: "Benefícios", path: "/beneficios", tone: "pink" },
   crush: { label: "Crush secreto", path: "/crush", tone: "coral" },
   materiais: { label: "Materiais", path: "/materiais", tone: "blue" },
+  fotos: { label: "Fotos", path: "/fotos", tone: "pink" },
   reunioes: { label: "Reuniões", path: "/reunioes", tone: "violet" },
   utilidades: { label: "Links úteis", path: "/utilidades", tone: "blue" },
 } as const satisfies Record<string, { label: string; path: string; tone: QuickActionTone }>;

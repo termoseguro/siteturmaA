@@ -8,6 +8,7 @@ import {
   Gift,
   HandCoins,
   Heart,
+  Images,
   Link2,
   Megaphone,
   MessageSquareText,
@@ -35,6 +36,7 @@ const ICONS: Record<HomeShortcutId, LucideIcon> = {
   beneficios: Gift,
   crush: Heart,
   materiais: FolderOpen,
+  fotos: Images,
   reunioes: ScrollText,
   utilidades: Link2,
 };
