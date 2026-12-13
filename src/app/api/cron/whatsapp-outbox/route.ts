@@ -1,4 +1,8 @@
+import { queueTeacherNotes } from "@/lib/announcements/fanout";
+import { createServiceClient } from "@/lib/supabase/service";
+import { isBotEnabled } from "@/lib/whatsapp/config";
 import { drainOutbox } from "@/lib/whatsapp/sender";
+import { zapiConfig } from "@/lib/whatsapp/zapi";
 import { isCronAuthorized } from "@/lib/whatsapp/secret";
 
 /**
@@ -20,6 +24,12 @@ async function handle(request: Request) {
     return Response.json({ error: "Não autorizado." }, { status: 401 });
   }
   try {
+    // Recados novos de professores entram na fila antes de drenar (só com o robô ligado,
+    // para não acumular mensagens velhas enquanto ele está desligado).
+    const db = createServiceClient();
+    if (zapiConfig() && (await isBotEnabled(db))) {
+      await queueTeacherNotes(db).catch((e) => console.error("[cron/whatsapp-outbox] recados:", e instanceof Error ? e.message : e));
+    }
     const result = await drainOutbox({ budgetMs: BUDGET_MS, maxMessages: MAX_MESSAGES_PER_RUN });
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {

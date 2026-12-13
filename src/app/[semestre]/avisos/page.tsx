@@ -12,6 +12,7 @@ import { isStaff, requireStudent } from "@/lib/auth/guards";
 import { formatDate } from "@/lib/dates";
 import { getSemesterByCode } from "@/lib/semesters";
 import { createClient } from "@/lib/supabase/server";
+import { teacherName } from "@/lib/teachers";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Avisos" };
@@ -25,6 +26,9 @@ type Row = {
   audience: string;
   published_at: string | null;
   announcement_groups: { practical_group_id: string; practical_groups: { name: string } | null }[];
+  /** Recado de professor: matéria e autor. */
+  subjects: { name: string } | null;
+  author: { full_name: string; display_name: string | null; teachers: { title: string } | null } | null;
 };
 
 export default async function AvisosPage({ params, searchParams }: PageProps<"/[semestre]/avisos">) {
@@ -37,7 +41,7 @@ export default async function AvisosPage({ params, searchParams }: PageProps<"/[
     supabase
       .from("announcements")
       .select(
-        "id, title, is_urgent, is_official, pinned, audience, published_at, announcement_groups(practical_group_id, practical_groups(name))",
+        "id, title, is_urgent, is_official, pinned, audience, published_at, announcement_groups(practical_group_id, practical_groups(name)), subjects(name), author:profiles!announcements_created_by_fkey(full_name, display_name, teachers(title))",
       )
       .eq("semester_id", semester.id)
       .eq("status", "published")
@@ -83,6 +87,11 @@ export default async function AvisosPage({ params, searchParams }: PageProps<"/[
                   </time>
                 ) : null}
                 {a.audience === "groups" && groups.length ? <span>, para {groups.join(", ")}</span> : null}
+                {a.subjects && a.author?.teachers ? (
+                  <span>
+                    , {teacherName({ ...a.author, title: a.author.teachers.title })} ({a.subjects.name})
+                  </span>
+                ) : null}
               </>
             }
             trailing={<AnnouncementBadges a={a} />}
@@ -95,7 +104,7 @@ export default async function AvisosPage({ params, searchParams }: PageProps<"/[
   return (
     <PageTransition>
       <div className="flex flex-col gap-6">
-        <PageHeader title="Avisos" description="Recados oficiais da turma, num lugar só." />
+        <PageHeader title="Avisos" description="Recados da representação e dos professores, num lugar só." />
 
         {!isStaff(profile) && myGroup && hiddenCount > 0 ? (
           <nav aria-label="Quais avisos mostrar" className="flex gap-2">

@@ -24,6 +24,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const next = typeof params.next === "string" ? params.next : "/";
   const error = typeof params.erro === "string" ? ERRORS[params.erro] : undefined;
   const appName = publicEnv.NEXT_PUBLIC_APP_NAME;
+  const forTeacher = next.startsWith("/professor");
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-1 flex-col gap-8 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -40,7 +41,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             {appName}
           </h1>
           <p className="max-w-[18rem] text-[1.05rem] leading-snug font-medium text-white/85 text-pretty">
-            Avisos, agenda, aniversários e a turma inteira no seu bolso.
+            {forTeacher
+              ? "Área do professor: recados e datas de prova direto para a turma."
+              : "Avisos, agenda, aniversários e a turma inteira no seu bolso."}
           </p>
         </div>
       </HeroCard>
