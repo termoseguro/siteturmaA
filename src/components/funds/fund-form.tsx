@@ -36,7 +36,7 @@ export function FundForm({ initial, doneHref }: { initial: FundFormValues; doneH
 
   useEffect(() => {
     if (state.ok) {
-      toast.success(state.message ?? "Salvo.");
+      toast.success(state.message ?? "Vaquinha salva.");
       const id = "id" in state && typeof state.id === "string" ? state.id : "";
       router.push(doneHref.replace(":id", id));
     }

@@ -59,9 +59,11 @@ export default async function VaquinhaPage({ params }: PageProps<"/[semestre]/va
     ...(staff ? f.participants.map((p) => p.proof_path) : [mine?.proof_path]),
   ]);
 
-  // Pix: QR e copia e cola com o valor por pessoa (só reais).
+  // Pix: QR e copia e cola com o valor por pessoa (só reais). Só aparece para quem entrou e
+  // ainda não pagou (passo 2) ou para a representação conferir o que a turma vê.
+  const needsToPay = open && mine?.status === "joined";
   let pix: { svg: string; payload: string } | null = null;
-  if (open && f.currency === "BRL" && f.pix_key && f.pix_name && mine?.status !== "confirmed") {
+  if (open && f.currency === "BRL" && f.pix_key && f.pix_name && (needsToPay || staff)) {
     const payload = buildPixPayload({
       key: f.pix_key,
       name: f.pix_name,
@@ -72,6 +74,18 @@ export default async function VaquinhaPage({ params }: PageProps<"/[semestre]/va
     const svg = await QRCode.toString(payload, { type: "svg", margin: 0, errorCorrectionLevel: "M" });
     pix = { svg, payload };
   }
+
+  const pixBox = pix ? (
+    <PixBox svg={pix.svg} payload={pix.payload} name={f.pix_name!} amountLabel={f.amount_per_person ? fmt(f.amount_per_person) : null} otherPayment={f.other_payment} />
+  ) : null;
+  const payBox =
+    pixBox ??
+    (f.other_payment ? (
+      <p className="surface squircle rounded-2xl px-4 py-3 text-sm whitespace-pre-line">
+        <span className="text-muted-foreground block text-xs font-semibold">Como pagar</span>
+        {f.other_payment}
+      </p>
+    ) : null);
 
   const participants = [...f.participants].sort((a, b) =>
     staff ? ORDER[a.status] - ORDER[b.status] || a.created_at.localeCompare(b.created_at) : nameOf(a.student_id).localeCompare(nameOf(b.student_id), "pt-BR"),
@@ -123,6 +137,18 @@ export default async function VaquinhaPage({ params }: PageProps<"/[semestre]/va
           </p>
         </div>
         {f.description ? <p className="text-foreground/90 whitespace-pre-line text-pretty">{f.description}</p> : null}
+
+        <PayPanel
+          fundId={f.id}
+          userId={me.id}
+          mine={mine ? { status: mine.status, amount: mine.amount, method: mine.method, note: mine.note } : null}
+          open={open}
+          freeAmount={f.amount_per_person === null}
+          currency={f.currency}
+          hasPix={Boolean(f.pix_key)}
+          proofUrl={mine?.proof_path ? (files[mine.proof_path] ?? null) : null}
+          payBox={needsToPay ? payBox : null}
+        />
 
         {/* Prestação de contas: sempre visível para a turma aprovada. */}
         <section aria-labelledby="contas" className="surface squircle flex flex-col gap-4 rounded-3xl p-5">
@@ -178,28 +204,9 @@ export default async function VaquinhaPage({ params }: PageProps<"/[semestre]/va
           ) : null}
         </section>
 
-        {pix ? <PixBox svg={pix.svg} payload={pix.payload} name={f.pix_name!} amountLabel={f.amount_per_person ? fmt(f.amount_per_person) : null} /> : null}
-        {open && f.other_payment && mine?.status !== "confirmed" ? (
-          <p className="bg-card rounded-2xl border px-4 py-3 text-sm">
-            <span className="text-muted-foreground block text-xs font-semibold">{pix ? "Outra forma de pagar" : "Como pagar"}</span>
-            {f.other_payment}
-          </p>
-        ) : null}
-
-        <PayPanel
-          fundId={f.id}
-          userId={me.id}
-          mine={mine ? { status: mine.status, amount: mine.amount, method: mine.method, note: mine.note } : null}
-          open={open}
-          freeAmount={f.amount_per_person === null}
-          currency={f.currency}
-          hasPix={Boolean(f.pix_key)}
-          proofUrl={mine?.proof_path ? (files[mine.proof_path] ?? null) : null}
-        />
-
         {staff ? (
           <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-bold tracking-[-0.02em]">Gerenciar (representação)</h2>
+            <h2 className="text-lg font-bold tracking-[-0.02em]">Só para a representação</h2>
             <FundStatusActions
               id={f.id}
               status={f.status}
@@ -208,6 +215,14 @@ export default async function VaquinhaPage({ params }: PageProps<"/[semestre]/va
               canDelete={s.confirmedCount === 0}
             />
             {f.status !== "canceled" ? <AddPayer fundId={f.id} people={addable} freeAmount={f.amount_per_person === null} /> : null}
+            {open && !needsToPay && payBox ? (
+              <details className="group">
+                <summary className="text-muted-foreground hover:text-foreground flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold">
+                  Ver o pagamento como a turma vê
+                </summary>
+                <div className="mt-2">{payBox}</div>
+              </details>
+            ) : null}
           </section>
         ) : null}
 
@@ -237,7 +252,10 @@ export default async function VaquinhaPage({ params }: PageProps<"/[semestre]/va
                         </span>
                       ) : null}
                     </span>
-                    <Badge variant={p.status === "confirmed" ? "success" : p.status === "reported" ? "warning" : "muted"}>{STATE_LABEL[p.status]}</Badge>
+                    {/* Para colegas, quem ainda não pagou aparece só como "Participando" (sem expor). */}
+                    <Badge variant={p.status === "confirmed" ? "success" : p.status === "reported" ? "warning" : "muted"}>
+                      {staff || p.status !== "joined" ? STATE_LABEL[p.status] : "Participando"}
+                    </Badge>
                     {staff && f.status !== "canceled" ? (
                       <ParticipantActions
                         fundId={f.id}

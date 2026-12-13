@@ -40,7 +40,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             {appName}
           </h1>
           <p className="max-w-[18rem] text-[1.05rem] leading-snug font-medium text-white/85 text-pretty">
-            Avisos, agenda, aniversários e a turma inteira no seu bolso.
+            O app da turma: avisos, provas, horários e colegas num lugar só. Só para alunos da turma.
           </p>
         </div>
       </HeroCard>
@@ -61,6 +61,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             Continuar com Google
           </SubmitButton>
         </form>
+        <p className="text-muted-foreground -mt-1 text-center text-sm text-pretty">
+          Primeira vez? Entre com o Google e preencha seu cadastro.
+        </p>
 
         <EmailCodeForm next={next} />
 

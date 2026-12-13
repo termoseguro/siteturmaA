@@ -35,7 +35,7 @@ const lotSchema = z.object({
     .string()
     .transform((v) => (v === "" ? null : v))
     .pipe(z.uuid().nullable()),
-  title: z.string().trim().min(3, "Dê um nome ao lote.").max(100, "Máximo de 100 caracteres."),
+  title: z.string().trim().min(3, "Dê um nome à compra.").max(100, "Máximo de 100 caracteres."),
   description: optional(2000),
   unit_price: z
     .string()
@@ -87,14 +87,14 @@ export async function saveLot(_prev: ActionState, formData: FormData): Promise<S
     const supabase = await createClient();
     if (id) {
       const { data: current } = await supabase.from("board_posts").select("author_id, photo_path").eq("id", id).maybeSingle();
-      if (!current || current.author_id !== profile.id) return { message: "Lote não encontrado." };
+      if (!current || current.author_id !== profile.id) return { message: "Compra não encontrada." };
       const { error } = await supabase
         .from("board_posts")
         .update({ ...values, ...(photo_path ? { photo_path } : {}) })
         .eq("id", id);
-      if (error) return { message: "Não foi possível salvar o lote." };
+      if (error) return { message: "Não foi possível salvar a compra." };
       revalidatePath("/", "layout");
-      return { ok: true, id, message: "Lote atualizado." };
+      return { ok: true, id, message: "Compra atualizada." };
     }
     const semester = await getActiveSemester();
     if (!semester) return { message: "Nenhum semestre ativo." };
@@ -103,9 +103,9 @@ export async function saveLot(_prev: ActionState, formData: FormData): Promise<S
       .insert({ ...values, photo_path, kind: "compra_coletiva", author_id: profile.id, semester_id: semester.id })
       .select("id")
       .single();
-    if (error) return { message: "Não foi possível criar o lote." };
+    if (error) return { message: "Não foi possível criar a compra." };
     revalidatePath("/", "layout");
-    return { ok: true, id: data.id, message: "Lote criado. Compartilhe com a turma!" };
+    return { ok: true, id: data.id, message: "Compra criada. Compartilhe com a turma!" };
   });
 }
 
@@ -116,25 +116,25 @@ export async function setLotStatus(lotId: string, status: "open" | "closed" | "c
   const supabase = await createClient();
   // RLS: autor (ou representação) pode atualizar.
   const { data, error } = await supabase.from("board_posts").update({ status }).eq("id", id.data).select("author_id");
-  if (error || !data?.length) return { message: "Não foi possível atualizar o lote." };
+  if (error || !data?.length) return { message: "Não foi possível atualizar a compra." };
   if (data[0].author_id !== profile.id) await audit(profile.id, `lot.${status}`, "board_post", id.data);
   revalidatePath("/", "layout");
   return {
     ok: true,
-    message: status === "open" ? "Lote reaberto." : status === "closed" ? "Lote fechado. Hora de fazer o pedido!" : "Lote cancelado.",
+    message: status === "open" ? "Compra reaberta." : status === "closed" ? "Compra fechada. Hora de fazer o pedido!" : "Compra cancelada.",
   };
 }
 
 export async function deleteLot(lotId: string): Promise<ActionState> {
   await requireStudent();
   const id = z.uuid().safeParse(lotId);
-  if (!id.success) return { message: "Lote inválido." };
+  if (!id.success) return { message: "Compra inválida." };
   const supabase = await createClient();
   const { data, error } = await supabase.from("board_posts").delete().eq("id", id.data).select("photo_path");
   if (error || !data?.length) return { message: "Não foi possível excluir." };
   if (data[0].photo_path) await supabase.storage.from("board").remove([data[0].photo_path]);
   revalidatePath("/", "layout");
-  return { ok: true, message: "Lote excluído." };
+  return { ok: true, message: "Compra excluída." };
 }
 
 const joinSchema = z.object({
@@ -155,7 +155,7 @@ export async function joinLot(_prev: ActionState, formData: FormData): Promise<A
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error), message: "Revise o pedido." };
   const supabase = await createClient();
   const { data: lot } = await supabase.from("board_posts").select("options").eq("id", parsed.data.post_id).maybeSingle();
-  if (!lot) return { message: "Lote não encontrado." };
+  if (!lot) return { message: "Compra não encontrada." };
   if (lot.options.length && (!parsed.data.option || !lot.options.includes(parsed.data.option))) {
     return { fieldErrors: { option: "Escolha uma opção." }, message: "Escolha uma opção." };
   }
@@ -163,7 +163,7 @@ export async function joinLot(_prev: ActionState, formData: FormData): Promise<A
     .from("board_interests")
     .upsert({ ...parsed.data, student_id: profile.id }, { onConflict: "post_id,student_id" });
   if (error) {
-    if (error.message.includes("encerrado")) return { message: "Este lote já foi encerrado." };
+    if (error.message.includes("encerrado")) return { message: "Esta compra já foi encerrada." };
     return { message: "Não foi possível registrar seu pedido." };
   }
   revalidatePath("/", "layout");
@@ -173,12 +173,12 @@ export async function joinLot(_prev: ActionState, formData: FormData): Promise<A
 export async function leaveLot(lotId: string): Promise<ActionState> {
   const profile = await requireStudent();
   const id = z.uuid().safeParse(lotId);
-  if (!id.success) return { message: "Lote inválido." };
+  if (!id.success) return { message: "Compra inválida." };
   const supabase = await createClient();
   const { error } = await supabase.from("board_interests").delete().eq("post_id", id.data).eq("student_id", profile.id);
-  if (error) return { message: "Não foi possível sair do lote." };
+  if (error) return { message: "Não foi possível sair da compra." };
   revalidatePath("/", "layout");
-  return { ok: true, message: "Você saiu do lote." };
+  return { ok: true, message: "Você saiu da compra." };
 }
 
 // ----- Clube de benefícios (representação) -----------------------------------

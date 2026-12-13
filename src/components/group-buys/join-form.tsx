@@ -13,7 +13,9 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { toast } from "@/lib/toast";
 import { joinLot, leaveLot } from "@/server/actions/group-buys";
 
-/** Entrar no lote (ou mudar o pedido): opção, quantidade e observação. */
+const NETWORK_ERROR = "Não foi possível salvar. Confira sua internet e tente de novo.";
+
+/** Entrar na compra (ou mudar o pedido): opção, quantidade e observação. */
 export function JoinForm({
   lotId,
   options,
@@ -64,22 +66,50 @@ export function JoinForm({
       <FormMessage state={state} />
       <div className="flex flex-wrap gap-2">
         <SubmitButton pending={pending} pendingText="Salvando…" variant="brand">
-          {mine ? "Atualizar pedido" : "Entrar no lote"}
+          {mine ? "Atualizar pedido" : "Entrar na compra"}
         </SubmitButton>
         {mine ? (
           <Button
             type="button"
             variant="ghost"
             disabled={leaving}
-            onClick={() =>
+            onClick={() => {
+              // Guarda o pedido para o "Desfazer" refazer igualzinho.
+              const snapshot = mine;
               startLeave(async () => {
-                const res = await leaveLot(lotId);
-                if (res.ok) toast.success(res.message ?? "Você saiu.");
-                else toast.error(res.message ?? "Não deu certo.");
-              })
-            }
+                try {
+                  const res = await leaveLot(lotId);
+                  if (!res.ok) {
+                    toast.error(res.message ?? NETWORK_ERROR);
+                    return;
+                  }
+                  toast.success("Você saiu da compra. Seu pedido foi apagado.", {
+                    action: {
+                      label: "Desfazer",
+                      onClick: () =>
+                        startLeave(async () => {
+                          const fd = new FormData();
+                          fd.set("post_id", lotId);
+                          fd.set("option", snapshot.option ?? "");
+                          fd.set("quantity", String(snapshot.quantity));
+                          fd.set("note", snapshot.note ?? "");
+                          try {
+                            const back = await joinLot({}, fd);
+                            if (back.ok) toast.success("Pronto, você voltou para a compra com o mesmo pedido.");
+                            else toast.error(back.message ?? NETWORK_ERROR);
+                          } catch {
+                            toast.error(NETWORK_ERROR);
+                          }
+                        }),
+                    },
+                  });
+                } catch {
+                  toast.error(NETWORK_ERROR);
+                }
+              });
+            }}
           >
-            <LogOut aria-hidden /> Sair do lote
+            <LogOut aria-hidden /> Sair da compra
           </Button>
         ) : null}
       </div>

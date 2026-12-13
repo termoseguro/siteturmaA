@@ -90,7 +90,7 @@
   --highlight: oklch(0.7 0.19 15);
   --highlight-foreground: oklch(0.2 0.05 15);
   --success: oklch(0.52 0.14 155);
-  --warning: oklch(0.58 0.14 62);
+  --warning: oklch(0.52 0.14 62);
   --destructive: oklch(0.56 0.22 25);
   --border: oklch(0.21 0.03 285 / 9%);
   --input: oklch(0.21 0.03 285 / 14%);
@@ -107,7 +107,7 @@
   --subject-slate: oklch(0.48 0.03 270);
 
   /* Gradiente da marca: violeta → magenta → coral (heróis e destaques) */
-  --gradient-brand: linear-gradient(135deg, oklch(0.52 0.23 285) 0%, oklch(0.56 0.24 320) 55%, oklch(0.64 0.21 18) 100%);
+  --gradient-brand: linear-gradient(135deg, oklch(0.52 0.23 285) 0%, oklch(0.56 0.24 320) 55%, oklch(0.56 0.2 18) 100%);
   --gradient-brand-soft: linear-gradient(
     135deg,
     oklch(0.53 0.23 285 / 12%),
@@ -156,7 +156,7 @@
     --subject-teal: oklch(0.8 0.09 200);
     --subject-slate: oklch(0.78 0.03 270);
 
-    --gradient-brand: linear-gradient(135deg, oklch(0.48 0.22 285) 0%, oklch(0.5 0.22 320) 55%, oklch(0.58 0.2 18) 100%);
+    --gradient-brand: linear-gradient(135deg, oklch(0.48 0.22 285) 0%, oklch(0.5 0.22 320) 55%, oklch(0.54 0.2 18) 100%);
     --gradient-brand-soft: linear-gradient(
       135deg,
       oklch(0.72 0.17 288 / 14%),
@@ -256,6 +256,23 @@
   transition-timing-function: var(--ease-out-soft);
   &:active {
     transform: scale(0.97);
+  }
+}
+
+/*
+ * Área de toque mínima de 44×44px sem mudar o visual: um ::after invisível
+ * centrado que cresce até 44px quando o elemento é menor (nunca encolhe).
+ * Requer elemento posicionado (`relative`) e sem `overflow-hidden` (o recorte
+ * anularia a área extra). Não use em quem já desenha algo no ::after.
+ */
+@utility hit-slop {
+  &::after {
+    content: "";
+    position: absolute;
+    top: min(0px, calc((100% - 2.75rem) / 2));
+    bottom: min(0px, calc((100% - 2.75rem) / 2));
+    left: min(0px, calc((100% - 2.75rem) / 2));
+    right: min(0px, calc((100% - 2.75rem) / 2));
   }
 }
 

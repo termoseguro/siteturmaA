@@ -58,7 +58,7 @@ export function OrganizerActions({
       ) : null}
       {status !== "canceled" ? (
         <Button variant="ghost" disabled={pending} onClick={() => run(() => setLotStatus(id, "canceled"))}>
-          <Ban aria-hidden /> Cancelar lote
+          <Ban aria-hidden /> Cancelar compra
         </Button>
       ) : null}
       {confirm ? (

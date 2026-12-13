@@ -9,14 +9,14 @@ import type { QuickActionTone } from "@/components/brand/quick-action";
 // ----- Blocos da home ---------------------------------------------------------
 
 export const HOME_BLOCKS = {
-  semestre: { label: "Andamento do semestre", hint: "Contagem de dias e o próximo compromisso." },
-  atalhos: { label: "Atalhos", hint: "Os ícones para ir direto às seções." },
+  semestre: { label: "Andamento do semestre", hint: "O próximo compromisso e quantos dias faltam." },
+  avisos: { label: "Avisos recentes", hint: "Os últimos recados da representação." },
   agora: { label: "Aula agora / próxima aula", hint: "O que está rolando e o que vem depois." },
+  eventos: { label: "Próximos eventos", hint: "Provas, entregas e feriados que vêm aí." },
+  atalhos: { label: "Atalhos", hint: "Os ícones para ir direto às seções." },
   reuniao: { label: "Próxima reunião", hint: "A próxima reunião ou assembleia e a pauta. Some quando não há nenhuma marcada." },
   perfil: { label: "Complete seu perfil", hint: "Some sozinho quando o perfil está completo." },
   aniversarios: { label: "Aniversariantes da semana", hint: "Quem faz aniversário nos próximos dias." },
-  avisos: { label: "Avisos recentes", hint: "Os últimos recados da turma." },
-  eventos: { label: "Próximos eventos", hint: "Provas, entregas e feriados que vêm aí." },
 } as const;
 
 export type HomeBlockId = keyof typeof HOME_BLOCKS;
@@ -24,24 +24,27 @@ export const HOME_BLOCK_IDS = Object.keys(HOME_BLOCKS) as HomeBlockId[];
 
 // ----- Atalhos ----------------------------------------------------------------
 
-/** `path` é relativo ao semestre (ex.: "/mural" → "/2a/mural"). */
+/**
+ * `path` é relativo ao semestre (ex.: "/mural" → "/2a/mural").
+ * O nome de cada atalho é o mesmo da tab bar e da tela "Mais" (um nome por destino).
+ */
 export const HOME_SHORTCUTS = {
-  mural: { label: "Mural", path: "/mural", tone: "violet" },
+  mural: { label: "Turma", path: "/mural", tone: "violet" },
   carometro: { label: "Carômetro", path: "/carometro", tone: "blue" },
   avisos: { label: "Avisos", path: "/avisos", tone: "coral" },
-  calendario: { label: "Calendário", path: "/calendario", tone: "blue" },
+  calendario: { label: "Agenda", path: "/calendario", tone: "blue" },
   horarios: { label: "Horários", path: "/horarios", tone: "amber" },
   faltas: { label: "Faltas", path: "/faltas", tone: "pink" },
-  demandas: { label: "Demandas", path: "/demandas", tone: "green" },
+  demandas: { label: "Pedidos à coordenação", path: "/demandas", tone: "green" },
   contato: { label: "Contato", path: "/contato", tone: "violet" },
   classificados: { label: "Classificados", path: "/classificados", tone: "coral" },
   vaquinhas: { label: "Vaquinhas", path: "/vaquinhas", tone: "green" },
-  compras: { label: "Compras", path: "/compras", tone: "amber" },
+  compras: { label: "Compras em grupo", path: "/compras", tone: "amber" },
   beneficios: { label: "Benefícios", path: "/beneficios", tone: "pink" },
   crush: { label: "Crush secreto", path: "/crush", tone: "coral" },
   materiais: { label: "Materiais", path: "/materiais", tone: "blue" },
   reunioes: { label: "Reuniões", path: "/reunioes", tone: "violet" },
-  utilidades: { label: "Links úteis", path: "/utilidades", tone: "blue" },
+  utilidades: { label: "Mais", path: "/utilidades", tone: "blue" },
 } as const satisfies Record<string, { label: string; path: string; tone: QuickActionTone }>;
 
 export type HomeShortcutId = keyof typeof HOME_SHORTCUTS;
@@ -57,7 +60,7 @@ export type HomeLayout = {
 
 export const DEFAULT_HOME_LAYOUT: HomeLayout = {
   blocks: HOME_BLOCK_IDS.map((id) => ({ id, visible: true })),
-  shortcuts: ["mural", "avisos", "calendario", "demandas", "horarios", "faltas", "classificados", "contato"],
+  shortcuts: ["horarios", "faltas", "materiais", "carometro", "vaquinhas", "contato", "classificados", "demandas"],
 };
 
 const isBlockId = (v: unknown): v is HomeBlockId => typeof v === "string" && Object.hasOwn(HOME_BLOCKS, v);

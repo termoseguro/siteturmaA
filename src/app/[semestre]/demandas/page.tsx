@@ -17,7 +17,7 @@ import { getSemesterByCode } from "@/lib/semesters";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Demandas da turma" };
+export const metadata: Metadata = { title: "Pedidos à coordenação" };
 
 const FILTERS = [
   { key: "abertas", label: "Em andamento" },
@@ -67,8 +67,8 @@ export default async function DemandasPage({ params, searchParams }: PageProps<"
     <PageTransition>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title="Demandas"
-          description="O que a turma levou à coordenação e em que pé está. Apoie o que também afeta você."
+          title="Pedidos à coordenação"
+          description="Problemas da turma que a representação levou à coordenação. Veja em que pé estão e apoie com “Eu também”."
         />
 
         <dl className="grid grid-cols-3 gap-2">
@@ -88,7 +88,7 @@ export default async function DemandasPage({ params, searchParams }: PageProps<"
 
         <ProposeForm />
 
-        <nav aria-label="Filtrar demandas" className="bg-muted grid grid-cols-3 gap-1 rounded-2xl p-1">
+        <nav aria-label="Filtrar pedidos" className="bg-muted grid grid-cols-3 gap-1 rounded-2xl p-1">
           {FILTERS.map((f) => (
             <Link
               key={f.key}
@@ -137,7 +137,7 @@ export default async function DemandasPage({ params, searchParams }: PageProps<"
         ) : (
           <EmptyState
             icon={<ClipboardList aria-hidden />}
-            title={filter === "resolvidas" ? "Nada resolvido ainda" : "Nenhuma demanda por aqui"}
+            title={filter === "resolvidas" ? "Nada resolvido ainda" : "Nenhum pedido por aqui"}
             description="Quando a representação levar um pedido da turma à coordenação, ele aparece aqui com o andamento."
           />
         )}

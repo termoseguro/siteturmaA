@@ -29,7 +29,8 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-11 px-4 has-[>svg]:px-3.5",
-        sm: "h-9 gap-1.5 rounded-lg px-3 has-[>svg]:px-2.5",
+        /** 36px de visual, mas 44px de área de toque (hit-slop). */
+        sm: "hit-slop relative h-9 gap-1.5 rounded-lg px-3 has-[>svg]:px-2.5",
         lg: "h-12 rounded-2xl px-6 text-base has-[>svg]:px-5",
         icon: "size-11 rounded-full",
       },

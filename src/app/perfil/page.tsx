@@ -71,11 +71,6 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
         >
           <ChevronLeft className="size-5" aria-hidden /> Início
         </Link>
-        <Button asChild variant="ghost" size="sm" className="text-primary -mr-2 h-11 rounded-full px-3 text-[0.95rem]">
-          <Link href="/perfil/editar">
-            <Pencil aria-hidden /> Editar
-          </Link>
-        </Button>
       </nav>
 
       {saved ? (
@@ -176,12 +171,13 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
           <ListItem
             leading={<RowIcon tone="bg-muted text-muted-foreground"><EyeOff /></RowIcon>}
             title="Esconder dos colegas"
-            trailing={<Badge variant={profile.hide_contact ? "secondary" : "muted"}>{profile.hide_contact ? "Ligado" : "Desligado"}</Badge>}
+            href="/perfil/editar#hide_contact"
+            trailing={<RowValue>{profile.hide_contact ? "Ligado" : "Desligado"}</RowValue>}
           />
         </List>
-        <p className="text-muted-foreground px-4 text-[0.8rem] text-pretty">
+        <p className="text-muted-foreground px-4 text-xs text-pretty">
           {profile.hide_contact
-            ? "Seu telefone e e-mail estão escondidos dos colegas. O delegado continua vendo."
+            ? "Seu telefone e e-mail estão escondidos dos colegas. A representação continua vendo."
             : "Colegas aprovados veem seu telefone e e-mail no carômetro."}
         </p>
       </section>

@@ -15,7 +15,7 @@ import { getSemesterByCode } from "@/lib/semesters";
 import { signedUrlsFor } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Compra coletiva" };
+export const metadata: Metadata = { title: "Compra em grupo" };
 
 export default async function LotePage({ params }: PageProps<"/[semestre]/compras/[id]">) {
   const { semestre, id } = await params;
@@ -59,7 +59,7 @@ export default async function LotePage({ params }: PageProps<"/[semestre]/compra
           href={base}
           className="text-primary focus-visible:ring-ring/40 -ml-1 inline-flex w-fit items-center gap-0.5 rounded-lg text-sm font-semibold outline-none focus-visible:ring-[3px]"
         >
-          <ChevronLeft className="size-4" aria-hidden /> Compras coletivas
+          <ChevronLeft className="size-4" aria-hidden /> Compras em grupo
         </Link>
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- URL temporária do Storage privado
@@ -124,7 +124,7 @@ export default async function LotePage({ params }: PageProps<"/[semestre]/compra
         {open ? <JoinForm lotId={l.id} options={l.options} mine={mine} /> : null}
         {!open && mine ? (
           <p className="bg-success/10 text-success rounded-xl px-3.5 py-3 text-sm font-medium">
-            Você está neste lote: {mine.quantity} un.{mine.option ? ` (${mine.option})` : ""}.
+            Você está nesta compra: {mine.quantity} un.{mine.option ? ` (${mine.option})` : ""}.
           </p>
         ) : null}
 
@@ -141,7 +141,7 @@ export default async function LotePage({ params }: PageProps<"/[semestre]/compra
 
         {manage ? (
           <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-bold tracking-[-0.02em]">{organizer ? "Você organiza este lote" : "Gerenciar (representação)"}</h2>
+            <h2 className="text-lg font-bold tracking-[-0.02em]">{organizer ? "Você organiza esta compra" : "Só para a representação"}</h2>
             <OrganizerActions
               id={l.id}
               status={l.status as "open" | "closed" | "canceled"}

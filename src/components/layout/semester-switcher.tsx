@@ -4,12 +4,22 @@ import { Check, ChevronDown } from "lucide-react";
 import type { Semester } from "@/lib/semesters";
 import { cn } from "@/lib/utils";
 
+/** "2º semestre — 2027.1" → "2º sem." (cabe na pílula do header). Sem padrão reconhecível, usa o código. */
+function shortLabel(s: Semester) {
+  const first = s.label.split(/\s+—\s+/)[0]?.trim() ?? "";
+  const m = first.match(/^(\d+\s*[ºª°]?)\s*semestre$/i);
+  if (m) return `${m[1].replace(/\s+/g, "")} sem.`;
+  return first && first.length <= 12 ? first : s.code.toUpperCase();
+}
+
 /**
  * Seletor de semestre sem JavaScript (<details>): o histórico fica
  * navegável em /1a, /2a... mesmo depois que o semestre acaba.
- * Visual: pílula com o código do semestre + menu em vidro.
+ * Visual: pílula com o nome curto do semestre ("2º sem.") + menu em vidro.
+ * Com um semestre só (e ele é o atual), não há o que trocar: some.
  */
 export function SemesterSwitcher({ current, semesters }: { current: Semester; semesters: Semester[] }) {
+  if (semesters.length <= 1 && current.is_active) return null;
   return (
     <details className="group relative">
       <summary
@@ -27,9 +37,7 @@ export function SemesterSwitcher({ current, semesters }: { current: Semester; se
               : "bg-muted text-muted-foreground group-hover:bg-accent",
           )}
         >
-          <span data-numeric className="tracking-wide">
-            {current.code.toUpperCase()}
-          </span>
+          <span data-numeric>{shortLabel(current)}</span>
           {current.is_active ? null : <span className="font-medium">· histórico</span>}
           <ChevronDown className="size-3.5 transition-transform duration-200 group-open:rotate-180" aria-hidden />
         </span>
@@ -54,7 +62,7 @@ export function SemesterSwitcher({ current, semesters }: { current: Semester; se
                     {s.label}
                   </span>
                   {s.is_active ? (
-                    <span className="bg-success/12 text-success rounded-full px-2 py-0.5 text-[0.68rem] font-bold">
+                    <span className="bg-success/12 text-success rounded-full px-2 py-0.5 text-xs font-bold">
                       atual
                     </span>
                   ) : null}

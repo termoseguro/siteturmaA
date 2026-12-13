@@ -3,11 +3,11 @@ import { LayoutGrid, Newspaper } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-/** Alternância "Mural | Carômetro" no topo da aba Turma. */
+/** Alternância "Carômetro | Mural" no topo da aba Turma (a aba abre no Carômetro). */
 export function TurmaTabs({ base, active }: { base: string; active: "mural" | "carometro" }) {
   const tabs = [
-    { key: "mural", label: "Mural", href: `${base}/mural`, icon: Newspaper },
     { key: "carometro", label: "Carômetro", href: `${base}/carometro`, icon: LayoutGrid },
+    { key: "mural", label: "Mural", href: `${base}/mural`, icon: Newspaper },
   ] as const;
   return (
     <nav aria-label="Turma" className="bg-muted grid grid-cols-2 gap-1 rounded-2xl p-1">

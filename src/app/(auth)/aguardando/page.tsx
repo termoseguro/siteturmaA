@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Check, Clock3, X } from "lucide-react";
+import { Check, Clock3, RefreshCw, X } from "lucide-react";
 
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getCurrentProfile } from "@/lib/auth/guards";
 import { signedAvatarUrls } from "@/lib/storage";
@@ -49,19 +50,19 @@ export default async function AguardandoPage() {
       <div className="flex flex-col items-center gap-3">
         <Badge variant={rejected ? "danger" : "warning"}>{rejected ? "Não aprovado" : "Em análise"}</Badge>
         <h1 className="text-[2rem] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance">
-          {rejected ? "Seu cadastro ficou de fora, por enquanto" : "Quase lá! Seu cadastro está com o delegado"}
+          {rejected ? "Seu cadastro ficou de fora, por enquanto" : "Quase lá! Seu cadastro está em análise"}
         </h1>
         <p className="text-muted-foreground text-[0.95rem] text-pretty">
           {rejected
-            ? "O delegado não aprovou este cadastro. Se achar que foi engano, é só falar com ele."
-            : "Ele vai conferir seus dados. Assim que aprovar, o portal da turma abre pra você."}
+            ? "A representação da turma não aprovou este cadastro. Se achar que foi engano, fale com o delegado."
+            : "A representação vai conferir seus dados. Quando aprovar, o portal abre aqui."}
         </p>
       </div>
 
       {!rejected ? (
         <ol className="surface squircle flex w-full flex-col rounded-2xl px-5 pt-5 text-left text-[0.95rem]" aria-label="Etapas">
           <Step state="done">Cadastro enviado</Step>
-          <Step state="current">Delegado conferindo</Step>
+          <Step state="current">Representação conferindo</Step>
           <Step state="todo" last>
             Acesso liberado
           </Step>
@@ -70,13 +71,11 @@ export default async function AguardandoPage() {
 
       <div className="flex w-full flex-col items-center gap-1">
         {!rejected ? (
-          <Link
-            href="/aguardando"
-            prefetch={false}
-            className="text-primary hover:bg-primary/8 focus-visible:ring-ring/40 inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px]"
-          >
-            Já fui aprovado? Conferir de novo
-          </Link>
+          <Button asChild variant="outline" className="w-full">
+            <Link href="/aguardando" prefetch={false}>
+              <RefreshCw aria-hidden /> Atualizar
+            </Link>
+          </Button>
         ) : null}
         <form action={signOut}>
           <SubmitButton variant="ghost" className="text-muted-foreground" pendingText="Saindo...">
