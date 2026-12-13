@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Bus, ExternalLink } from "lucide-react";
 
 import { PageHeader } from "@/components/brand/page-header";
@@ -38,7 +39,8 @@ function SourceRow({ href, title, subtitle }: { href: string; title: string; sub
   );
 }
 
-export default async function FronteiraPage() {
+export default async function FronteiraPage({ params }: PageProps<"/[semestre]/fronteira">) {
+  const { semestre } = await params;
   const supabase = await createClient();
   const [cambio, { data: feeRows }] = await Promise.all([
     getCambio(),
@@ -103,7 +105,12 @@ export default async function FronteiraPage() {
           <section id="calculadora" className="flex scroll-mt-20 flex-col gap-3" aria-label="Calculadora">
             <SectionHeading title="Calculadora" />
             <p className="text-muted-foreground -mt-1 px-1 text-sm text-pretty">
-              Toque num valor da faculdade ou digite uma conta (ex.: 2.290.000 × 6). Toque no ícone para copiar.
+              Toque num valor da faculdade ou digite uma conta (ex.: 2.290.000 × 6). Toque no ícone para copiar. A
+              tabela completa está em{" "}
+              <Link href={`/${semestre}/mensalidades`} className="text-primary font-semibold underline-offset-4 hover:underline">
+                Mensalidades
+              </Link>
+              .
             </p>
             <Conversor
               presets={presets}

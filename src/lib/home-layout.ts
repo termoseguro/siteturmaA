@@ -48,6 +48,7 @@ export const HOME_SHORTCUTS = {
   fotos: { label: "Fotos", path: "/fotos", tone: "pink" },
   reunioes: { label: "Reuniões", path: "/reunioes", tone: "violet" },
   fronteira: { label: "Câmbio e ponte", path: "/fronteira", tone: "green" },
+  mensalidades: { label: "Mensalidades", path: "/mensalidades", tone: "amber" },
   utilidades: { label: "Mais", path: "/utilidades", tone: "blue" },
 } as const satisfies Record<string, { label: string; path: string; tone: QuickActionTone }>;
 
