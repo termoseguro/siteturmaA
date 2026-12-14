@@ -14,11 +14,12 @@ export async function enqueueReply(
   toId: string,
   message: string,
   source: string,
+  replyTo?: string | null,
 ): Promise<boolean> {
   const { error } = await db.from("whatsapp_outbox").insert({
     to_id: toId,
     kind: "text",
-    payload: { phone: toId, message },
+    payload: { phone: toId, message, ...(replyTo ? { replyTo } : {}) },
     priority: 1,
     is_reply: true,
     source,

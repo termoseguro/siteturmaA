@@ -55,3 +55,34 @@ export async function isBotEnabled(db: SupabaseClient<Database>): Promise<boolea
   if (!data) return true;
   return data.value === true || data.value === "true";
 }
+
+/** IA da turma (respostas livres). Sem a linha em app_settings, fica ligada (mas só roda com chave de IA). */
+export async function isAiEnabled(db: SupabaseClient<Database>): Promise<boolean> {
+  const { data, error } = await db.from("app_settings").select("value").eq("key", "bot_ai_enabled").maybeSingle();
+  if (error) return false;
+  if (!data) return true;
+  return data.value === true || data.value === "true";
+}
+
+/** Tetos da IA (cota grátis + anti-flood no grupo). */
+export function aiLimits() {
+  return {
+    /** Respostas da IA por dia, somando todo mundo. */
+    maxPerDay: intEnv("AI_MAX_PER_DAY", 600, 0, 100000),
+    /** Por aluno por dia. */
+    maxPerStudentDay: intEnv("AI_MAX_PER_STUDENT_DAY", 30, 0, 1000),
+    /** Por grupo de WhatsApp por hora. */
+    maxPerGroupHour: intEnv("AI_MAX_PER_GROUP_HOUR", 30, 0, 1000),
+    /** Mesma pessoa no grupo: espera entre perguntas (segundos). */
+    groupAuthorCooldown: intEnv("AI_GROUP_AUTHOR_COOLDOWN_SECONDS", 20, 0, 3600),
+  };
+}
+
+/** Nomes que chamam o bot no grupo ("bot, quando é a prova?"). */
+export function botCallNames(): string[] {
+  const raw = process.env.BOT_CALL_NAMES || "bot";
+  return raw
+    .split(",")
+    .map((n) => n.trim())
+    .filter((n) => n.length >= 2);
+}
