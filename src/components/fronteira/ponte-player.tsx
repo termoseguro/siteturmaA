@@ -1,42 +1,35 @@
-import { ExternalLink, VideoOff } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
-import { PONTE_CHANNEL, ponteEmbedUrl, type PonteLive } from "@/lib/fronteira/ponte";
+import { PONTE_CAMERA_CREDIT } from "@/lib/fronteira/ponte";
 
 /**
- * Player da câmera da Ponte da Amizade, já tocando e sem som.
- * Quando nenhuma live está no ar, mostra um aviso no lugar do player (nada de tela preta).
+ * Câmera ao vivo da Ponte da Amizade (Portal da Cidade Foz), tocando dentro do site.
+ * O player é da Logicahost; ele mesmo cuida do vídeo e da tela cheia.
  */
-export function PontePlayer({ live }: { live: PonteLive }) {
-  if (!live) {
-    return (
-      <div className="squircle flex aspect-video flex-col items-center justify-center gap-3 rounded-3xl bg-[oklch(0.2_0.03_282)] p-6 text-center text-white">
-        <span className="grid size-12 place-items-center rounded-full bg-white/12">
-          <VideoOff className="size-6" aria-hidden />
-        </span>
-        <p className="text-base font-bold">A câmera está fora do ar agora</p>
-        <p className="max-w-xs text-sm text-white/80 text-pretty">
-          A transmissão costuma voltar sozinha. Tente de novo daqui a pouco.
-        </p>
-        <Button asChild variant="secondary" size="sm">
-          <a href={PONTE_CHANNEL.liveUrl} target="_blank" rel="noopener noreferrer">
-            <ExternalLink aria-hidden /> Ver no YouTube
-          </a>
-        </Button>
-      </div>
-    );
-  }
-
+export function PontePlayer({ src }: { src: string }) {
   return (
-    <div className="squircle shadow-elevated relative aspect-video overflow-hidden rounded-3xl bg-black">
-      <iframe
-        src={ponteEmbedUrl(live.videoId)}
-        title="Câmera ao vivo da Ponte da Amizade"
-        className="absolute inset-0 size-full border-0"
-        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-        allowFullScreen
-        referrerPolicy="strict-origin-when-cross-origin"
-      />
-    </div>
+    <figure className="flex flex-col gap-2">
+      <div className="squircle shadow-elevated relative aspect-video overflow-hidden rounded-3xl bg-black">
+        <iframe
+          src={src}
+          title="Câmera ao vivo da Ponte da Amizade, sentido Brasil"
+          className="absolute inset-0 size-full border-0"
+          allow="autoplay; fullscreen; picture-in-picture"
+          allowFullScreen
+          referrerPolicy="no-referrer-when-downgrade"
+        />
+        <span className="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs font-bold text-white backdrop-blur">
+          <span className="relative flex size-2" aria-hidden>
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-500 opacity-70 motion-reduce:animate-none" />
+            <span className="relative inline-flex size-2 rounded-full bg-red-500" />
+          </span>
+          AO VIVO
+        </span>
+      </div>
+      <figcaption className="text-muted-foreground flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 text-xs">
+        <span>Ponte da Amizade, sentido Brasil · imagens do {PONTE_CAMERA_CREDIT}</span>
+        <a href={src} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold underline-offset-4 hover:underline">
+          Não carregou? Abrir a câmera
+        </a>
+      </figcaption>
+    </figure>
   );
 }

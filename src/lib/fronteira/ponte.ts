@@ -3,93 +3,115 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 
 /**
- * Câmera ao vivo da Ponte da Amizade.
+ * Ponte da Amizade: câmera ao vivo + tempo de travessia.
  *
- * Não existe câmera oficial aberta. A transmissão pública mais estável é a do canal
- * "Transmissão Ao Vivo Cidade" (@TVC-BR) no YouTube, 24h, com a ponte, a aduana e
- * Ciudad del Este. O canal às vezes troca de live (o id do vídeo muda) e nem toda
- * live aceita tocar fora do YouTube. Por isso o servidor descobre, a cada 10 minutos,
- * qual vídeo está AO VIVO e liberado para incorporar, e o site toca esse id direto.
- * Para trocar de fonte, mude CHANNEL_LIVE_URL e KNOWN_VIDEO_IDS.
+ * Fonte: a página de utilidades do Compras Paraguai (indicada pelo Rafael), que mostra
+ * a câmera do Portal da Cidade Foz ("Ponte da Amizade, sentido Brasil", player da
+ * Logicahost) e o tempo estimado de ida e volta. Não há API: o servidor lê o HTML a
+ * cada 5 minutos. O link do player tem um token, então ele também é lido da página;
+ * se a leitura falhar, usamos o último link conhecido (PONTE_CAMERA_FALLBACK).
  */
 
-export const PONTE_CHANNEL = {
-  name: "Transmissão Ao Vivo Cidade",
-  liveUrl: "https://www.youtube.com/@TVC-BR/live",
-} as const;
+export const PONTE_SOURCE_URL = "https://www.comprasparaguai.com.br/utilidades/";
 
-/** Lives do canal que já mostraram a ponte (tentadas antes da live "padrão" do canal). */
-const KNOWN_VIDEO_IDS = ["Tldo8RNCT-0"];
+export const PONTE_CAMERA_FALLBACK =
+  "https://playerv.logicahost.com.br/video-ip-camera/portovelhomamore//true/false/V2tjeGMyRXhjRmhQU0dSUFVYcFdlbGxxU210alJtdDVVbTA1YVUwd05IZFVSekZQWkcxS1ZFNVhiR3BhZWpBNStS/16:9/V1ZWb1UwMUhUa2xVVkZwTlpWUm5PUT09K1I=/fozpontedaamizadesentidobrasil.stream/";
+
+export const PONTE_CAMERA_CREDIT = "Portal da Cidade Foz";
 
 const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140 Safari/537.36";
 
-export type PonteLive = { videoId: string; title: string | null } | null;
+export type Travessia = {
+  /** Brasil → Paraguai, em minutos. */
+  ida: number | null;
+  /** Paraguai → Brasil, em minutos. */
+  volta: number | null;
+};
 
-async function fetchText(url: string) {
-  const res = await fetch(url, {
-    cache: "no-store",
-    headers: { "user-agent": USER_AGENT, "accept-language": "pt-BR,pt;q=0.9" },
-    signal: AbortSignal.timeout(6_000),
-  });
-  if (!res.ok) throw new Error(`${url} respondeu ${res.status}`);
-  return res.text();
+export type PonteInfo = {
+  cameraUrl: string;
+  travessia: Travessia | null;
+  /** Quando o servidor leu a fonte (ISO). */
+  checkedAt: string;
+};
+
+/** HTML → texto corrido (sem scripts, tags e entidades comuns). */
+function htmlToText(html: string) {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/&rarr;|&#8594;/g, "→")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ");
 }
 
-/** O vídeo está ao vivo agora e pode tocar dentro de outro site? */
-async function checkVideo(videoId: string): Promise<PonteLive> {
-  const html = await fetchText(`https://www.youtube.com/watch?v=${videoId}&hl=pt`);
-  const live = /"isLiveNow":true/.test(html) || /"isLive":true/.test(html);
-  const embeddable = /"playableInEmbed":true/.test(html);
-  const playable = /"playabilityStatus":\{"status":"OK"/.test(html);
-  if (!live || !embeddable || !playable) return null;
-  const title = html.match(/<meta name="title" content="([^"]*)"/)?.[1] ?? null;
-  return { videoId, title };
+/** "11min", "1h 20min", "1 h", "45 minutos" → minutos. */
+export function parseDuration(text: string): number | null {
+  const m = text.match(/(\d{1,2})\s*h(?:oras?)?(?:\s*(\d{1,2})\s*min)?|(\d{1,3})\s*min/i);
+  if (!m || (m.index ?? 0) > 40) return null;
+  const total = m[3] != null ? Number(m[3]) : Number(m[1]) * 60 + Number(m[2] ?? 0);
+  return Number.isFinite(total) && total >= 0 && total <= 600 ? total : null;
 }
 
-/** Id da live que o canal mostra em /@canal/live. */
-async function channelLiveId(): Promise<string | null> {
-  const html = await fetchText(PONTE_CHANNEL.liveUrl);
-  return (
-    html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/)?.[1] ??
-    html.match(/"videoId":"([\w-]{11})"/)?.[1] ??
-    null
-  );
+/** Lê ida e volta da seção "Tempo de travessia" (a primeira fronteira é Ciudad del Este). */
+export function parseTravessia(html: string): Travessia | null {
+  const text = htmlToText(html);
+  const start = text.search(/tempo de travessia/i);
+  if (start < 0) return null;
+  const section = text.slice(start, start + 2500);
+
+  const after = (label: RegExp) => {
+    const m = label.exec(section);
+    return m ? parseDuration(section.slice(m.index + m[0].length, m.index + m[0].length + 60)) : null;
+  };
+  const ida = after(/Brasil\s*(?:→|->|>)?\s*Paraguai/i);
+  const volta = after(/Paraguai\s*(?:→|->|>)?\s*Brasil/i);
+  return ida == null && volta == null ? null : { ida, volta };
 }
 
-async function findLive(): Promise<PonteLive> {
-  const tried = new Set<string>();
-  const candidates = [...KNOWN_VIDEO_IDS];
+/** Link do player da câmera, como aparece na página (com o token atual). */
+export function parseCameraUrl(html: string): string | null {
+  const m = html.match(/https:\/\/playerv\.logicahost\.com\.br\/video-ip-camera\/[^"'\s<>\\]+/);
+  return m ? m[0].replace(/&amp;/g, "&") : null;
+}
+
+async function fetchPonte(): Promise<PonteInfo> {
+  const checkedAt = new Date().toISOString();
   try {
-    const fromChannel = await channelLiveId();
-    if (fromChannel) candidates.push(fromChannel);
+    const res = await fetch(PONTE_SOURCE_URL, {
+      cache: "no-store",
+      headers: { "user-agent": USER_AGENT, "accept-language": "pt-BR,pt;q=0.9" },
+      signal: AbortSignal.timeout(6_000),
+    });
+    if (!res.ok) throw new Error(`respondeu ${res.status}`);
+    const html = await res.text();
+    const travessia = parseTravessia(html);
+    if (!travessia) console.warn("[ponte] tempo de travessia não encontrado na página");
+    return { cameraUrl: parseCameraUrl(html) ?? PONTE_CAMERA_FALLBACK, travessia, checkedAt };
   } catch (err) {
-    console.warn("[ponte] canal:", err instanceof Error ? err.message : err);
+    console.warn("[ponte] utilidades:", err instanceof Error ? err.message : err);
+    return { cameraUrl: PONTE_CAMERA_FALLBACK, travessia: null, checkedAt };
   }
-  for (const id of candidates) {
-    if (tried.has(id)) continue;
-    tried.add(id);
-    try {
-      const ok = await checkVideo(id);
-      if (ok) return ok;
-    } catch (err) {
-      console.warn(`[ponte] ${id}:`, err instanceof Error ? err.message : err);
-    }
-  }
-  console.warn("[ponte] nenhuma live disponível:", [...tried].join(", "));
-  return null;
 }
 
-const cachedLive = unstable_cache(findLive, ["ponte-live-v1"], { revalidate: 600, tags: ["ponte"] });
+const cachedPonte = unstable_cache(fetchPonte, ["ponte-info-v2"], { revalidate: 300, tags: ["ponte"] });
 
-/** A live da ponte que está no ar agora (ou null se nenhuma estiver tocando). */
-export async function getPonteLive(): Promise<PonteLive> {
+export async function getPonteInfo(): Promise<PonteInfo> {
   try {
-    return await cachedLive();
+    return await cachedPonte();
   } catch {
-    return null;
+    return { cameraUrl: PONTE_CAMERA_FALLBACK, travessia: null, checkedAt: new Date().toISOString() };
   }
 }
 
-export function ponteEmbedUrl(videoId: string) {
-  return `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1`;
+/** "11 min", "1 h 05 min". */
+export function formatMinutes(min: number) {
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h} h ${String(m).padStart(2, "0")} min` : `${h} h`;
 }

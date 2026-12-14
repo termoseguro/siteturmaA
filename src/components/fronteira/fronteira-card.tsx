@@ -4,10 +4,17 @@ import { ChevronRight, Video } from "lucide-react";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { CambioHero } from "@/components/fronteira/cambio-hero";
 import { getCambio } from "@/lib/fronteira/cambio";
+import { formatMinutes, getPonteInfo } from "@/lib/fronteira/ponte";
 
 /** Bloco da home: o câmbio do dia em destaque + atalho discreto para a ponte. */
 export async function FronteiraCard({ base }: { base: string }) {
-  const cambio = await getCambio();
+  const [cambio, ponte] = await Promise.all([getCambio(), getPonteInfo()]);
+  const t = ponte.travessia;
+  const travessia = t
+    ? [t.ida != null ? `Ida ${formatMinutes(t.ida)}` : null, t.volta != null ? `volta ${formatMinutes(t.volta)}` : null]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
 
   return (
     <section className="flex flex-col gap-3" aria-label="Câmbio do dia">
@@ -34,7 +41,9 @@ export async function FronteiraCard({ base }: { base: string }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-bold">Ponte da Amizade ao vivo</span>
-          <span className="text-muted-foreground block truncate text-xs">Veja o trânsito antes de atravessar</span>
+          <span data-numeric className="text-muted-foreground block truncate text-xs">
+            {travessia ? `Travessia agora: ${travessia}` : "Câmera e tempo de travessia"}
+          </span>
         </span>
         <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden />
       </Link>
