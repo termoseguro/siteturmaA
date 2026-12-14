@@ -10,6 +10,7 @@ export function PixBox({
   name,
   amountLabel,
   otherPayment,
+  centsNote,
 }: {
   svg: string;
   payload: string;
@@ -17,6 +18,8 @@ export function PixBox({
   amountLabel: string | null;
   /** Outra forma de pagar configurada pela representação (ex.: dinheiro em mãos). */
   otherPayment?: string | null;
+  /** Centavos de identificação: avisa para não arredondar. */
+  centsNote?: boolean;
 }) {
   return (
     <div className="surface squircle flex flex-col items-center gap-4 rounded-3xl p-5 text-center">
@@ -35,6 +38,12 @@ export function PixBox({
           )}
         </p>
       </div>
+      {centsNote && amountLabel ? (
+        <p className="bg-success/12 text-foreground w-full rounded-2xl px-4 py-3 text-left text-sm text-pretty">
+          <span className="text-success block text-xs font-bold">Pague exatamente {amountLabel}</span>
+          Os centavos são só seus: é por eles que a representação reconhece seu Pix no extrato. Não arredonde.
+        </p>
+      ) : null}
       <div
         className="w-full max-w-56 rounded-2xl bg-white p-3 [&_svg]:h-auto [&_svg]:w-full"
         role="img"

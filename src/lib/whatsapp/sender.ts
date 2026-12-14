@@ -132,7 +132,7 @@ async function deliver(
   row: OutboxRow,
   allowedDms: Set<string>,
 ): Promise<Outcome> {
-  const payload = (row.payload ?? {}) as { phone?: unknown; message?: unknown };
+  const payload = (row.payload ?? {}) as { phone?: unknown; message?: unknown; replyTo?: unknown };
   const phone = typeof payload.phone === "string" && payload.phone ? payload.phone : row.to_id;
   const message = typeof payload.message === "string" ? payload.message : "";
 
@@ -152,7 +152,8 @@ async function deliver(
   }
 
   try {
-    const sent = await sendZapiText(cfg, { phone, message, delayTyping: typingSeconds(message) }, SEND_TIMEOUT_MS);
+    const replyToMessageId = typeof payload.replyTo === "string" && payload.replyTo ? payload.replyTo : undefined;
+    const sent = await sendZapiText(cfg, { phone, message, delayTyping: typingSeconds(message), replyToMessageId }, SEND_TIMEOUT_MS);
     await finish(db, row, { status: "sent", sent_at: new Date().toISOString(), zapi_message_id: sent.messageId, last_error: null });
     return "sent";
   } catch (e) {

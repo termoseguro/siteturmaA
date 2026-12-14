@@ -9,11 +9,15 @@ import { FEEDBACK_CATEGORIES, QUESTION_TOPICS } from "@/lib/contact";
 import { fieldErrorsFrom, type ActionState } from "@/lib/forms";
 import { runOnce } from "@/lib/idempotency";
 import { getActiveSemester } from "@/lib/semesters";
+import { stripPersonalData } from "@/lib/ai/sanitize";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { enqueueReply } from "@/lib/whatsapp/outbox";
 
 // Contato com a representação. Perguntas são identificadas (o aluno vê a resposta);
 // a ouvidoria é anônima: feedback_tickets não tem coluna de autor e a hora é truncada.
-// Nada daqui vai para IA.
+// Nada daqui vai para IA, exceto quando a representação marca "ensinar a IA" numa
+// resposta: aí pergunta + resposta (sem dados pessoais) viram pergunta frequente.
 
 const questionSchema = z.object({
   topic: z.enum(QUESTION_TOPICS, "Escolha o assunto."),
@@ -72,21 +76,80 @@ export async function sendFeedback(_prev: ActionState, formData: FormData): Prom
 const answerSchema = z.object({
   id: z.uuid(),
   answer: z.string().trim().min(2, "Escreva a resposta.").max(4000, "Máximo de 4000 caracteres."),
+  teach: z.boolean(),
 });
 
 export async function answerQuestion(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const staff = await requireStaff();
-  const parsed = answerSchema.safeParse({ id: formData.get("id") ?? "", answer: formData.get("answer") ?? "" });
+  const parsed = answerSchema.safeParse({
+    id: formData.get("id") ?? "",
+    answer: formData.get("answer") ?? "",
+    teach: formData.get("teach") === "on",
+  });
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error), message: "Revise a resposta." };
   const supabase = await createClient();
+  const { data: before } = await supabase
+    .from("delegate_questions")
+    .select("question, answer, source, student_id")
+    .eq("id", parsed.data.id)
+    .maybeSingle();
+  if (!before) return { message: "Essa mensagem não existe mais." };
   const { error } = await supabase
     .from("delegate_questions")
-    .update({ answer: parsed.data.answer, status: "answered", answered_by: staff.id, answered_at: new Date().toISOString() })
+    .update({
+      answer: parsed.data.answer,
+      status: "answered",
+      answered_by: staff.id,
+      answered_at: new Date().toISOString(),
+      ...(parsed.data.teach ? { add_to_kb: true } : {}),
+    })
     .eq("id", parsed.data.id);
   if (error) return { message: "Não foi possível salvar a resposta." };
   await audit(staff.id, "question.answer", "delegate_question", parsed.data.id);
+
+  const notes: string[] = [];
+  // Veio do WhatsApp e é a primeira resposta: volta para o aluno no privado (ele escreveu primeiro).
+  if (before.source === "whatsapp" && !before.answer && before.student_id) {
+    const sent = await replyOnWhatsApp(before.student_id, parsed.data.id, parsed.data.answer);
+    notes.push(sent ? "Também foi para o WhatsApp do aluno." : "Não achei a conversa do aluno no WhatsApp; ele vê no portal.");
+  }
+  if (parsed.data.teach) {
+    const ok = await teachAssistant(supabase, before.question, parsed.data.answer);
+    notes.push(ok ? "A IA aprendeu a responder isso." : "Não consegui ensinar a IA; cadastre em IA da turma.");
+  }
+
   revalidatePath("/", "layout");
-  return { ok: true, message: "Resposta enviada. O aluno vê na página de contato." };
+  return { ok: true, message: ["Resposta enviada. O aluno vê na página de contato.", ...notes].join(" ") };
+}
+
+/** Manda a resposta no privado de quem perguntou pelo bot (a conversa mais recente dele). */
+async function replyOnWhatsApp(studentId: string, questionId: string, answer: string): Promise<boolean> {
+  const db = createServiceClient();
+  const { data: session } = await db
+    .from("bot_sessions")
+    .select("phone")
+    .eq("student_id", studentId)
+    .order("last_message_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!session?.phone) return false;
+  const message = `*Resposta da representação* (protocolo ${questionId.slice(0, 6).toUpperCase()})\n\n${answer}`;
+  return enqueueReply(db, session.phone, message, `question:${questionId}`);
+}
+
+/** Pergunta + resposta viram pergunta frequente da IA (sem telefone, e-mail ou nascimento). */
+async function teachAssistant(supabase: Awaited<ReturnType<typeof createClient>>, question: string, answer: string): Promise<boolean> {
+  const title = stripPersonalData(question).replace(/\s+/g, " ").trim().slice(0, 200);
+  const content = stripPersonalData(answer).trim().slice(0, 3000);
+  if (title.length < 5 || content.length < 2) return false;
+  const { data, error } = await supabase
+    .from("kb_documents")
+    .insert({ source_type: "faq", title, content, semester_id: null, is_active: true })
+    .select("id")
+    .single();
+  if (error || !data) return false;
+  const { error: chunkError } = await supabase.from("kb_chunks").insert({ document_id: data.id, chunk_index: 0, content: `${title}\n${content}` });
+  return !chunkError;
 }
 
 export async function closeQuestion(questionId: string): Promise<ActionState> {

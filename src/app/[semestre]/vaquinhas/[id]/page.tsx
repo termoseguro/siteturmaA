@@ -15,6 +15,7 @@ import { formatDate, timeAgo } from "@/lib/dates";
 import { eventText, money, STATE_LABEL, summarize, type PaymentState } from "@/lib/funds";
 import { deadlineLabel } from "@/lib/group-buys";
 import { buildPixPayload } from "@/lib/pix";
+import { expectedAmount } from "@/lib/statement";
 import { getSemesterByCode } from "@/lib/semesters";
 import { signedUrlsFor } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
@@ -35,7 +36,7 @@ export default async function VaquinhaPage({ params }: PageProps<"/[semestre]/va
     supabase
       .from("funds")
       .select(
-        "*, organizer:profiles!funds_organizer_id_fkey(full_name, display_name), participants:fund_participants(student_id, status, amount, method, proof_path, note, reported_at, confirmed_at, created_at), expenses:fund_expenses(id, description, amount, receipt_path, spent_on, created_at), events:fund_events(id, actor_id, action, subject_id, amount, detail, created_at)",
+        "*, organizer:profiles!funds_organizer_id_fkey(full_name, display_name), participants:fund_participants(student_id, status, amount, ref_cents, method, proof_path, note, reported_at, confirmed_at, created_at), expenses:fund_expenses(id, description, amount, receipt_path, spent_on, created_at), events:fund_events(id, actor_id, action, subject_id, amount, detail, created_at)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -62,13 +63,16 @@ export default async function VaquinhaPage({ params }: PageProps<"/[semestre]/va
   // Pix: QR e copia e cola com o valor por pessoa (só reais). Só aparece para quem entrou e
   // ainda não pagou (passo 2) ou para a representação conferir o que a turma vê.
   const needsToPay = open && mine?.status === "joined";
+  // Com centavos de identificação, cada aluno vê (e o QR cobra) o valor com os centavos dele.
+  const payAmount = needsToPay ? expectedAmount(f, mine?.ref_cents ?? null) : f.amount_per_person;
+  const withCents = needsToPay && f.unique_cents && payAmount !== f.amount_per_person;
   let pix: { svg: string; payload: string } | null = null;
   if (open && f.currency === "BRL" && f.pix_key && f.pix_name && (needsToPay || staff)) {
     const payload = buildPixPayload({
       key: f.pix_key,
       name: f.pix_name,
       city: f.pix_city || "Foz do Iguacu",
-      amount: f.amount_per_person,
+      amount: payAmount,
       txid: `VAQ${f.id.replace(/-/g, "").slice(0, 12)}`,
     });
     const svg = await QRCode.toString(payload, { type: "svg", margin: 0, errorCorrectionLevel: "M" });
@@ -76,7 +80,7 @@ export default async function VaquinhaPage({ params }: PageProps<"/[semestre]/va
   }
 
   const pixBox = pix ? (
-    <PixBox svg={pix.svg} payload={pix.payload} name={f.pix_name!} amountLabel={f.amount_per_person ? fmt(f.amount_per_person) : null} otherPayment={f.other_payment} />
+    <PixBox svg={pix.svg} payload={pix.payload} name={f.pix_name!} amountLabel={payAmount ? fmt(payAmount) : null} otherPayment={f.other_payment} centsNote={withCents} />
   ) : null;
   const payBox =
     pixBox ??
@@ -194,7 +198,10 @@ export default async function VaquinhaPage({ params }: PageProps<"/[semestre]/va
             <span data-numeric className="text-foreground font-semibold">{s.pendingCount}</span> faltam
           </p>
           <p className="text-muted-foreground text-xs text-pretty">
-            Só conta como arrecadado o que quem organiza confirmou. O dinheiro não passa pelo portal.
+            Só conta como arrecadado o que quem organiza confirmou. O dinheiro não passa pelo portal.{" "}
+            <Link href={`/${semestre}/contas`} className="text-primary font-semibold underline-offset-2 hover:underline">
+              Ver as contas da turma
+            </Link>
           </p>
           {f.closed_note ? (
             <p className="bg-card rounded-2xl border px-4 py-3 text-sm whitespace-pre-line">
@@ -239,6 +246,11 @@ export default async function VaquinhaPage({ params }: PageProps<"/[semestre]/va
                   <li key={p.student_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{name}</span>
+                      {staff && f.unique_cents && p.status !== "confirmed" && p.ref_cents ? (
+                        <span data-numeric className="text-muted-foreground block text-xs">
+                          Deve pagar {fmt(expectedAmount(f, p.ref_cents))}
+                        </span>
+                      ) : null}
                       {staff && (p.note || p.method || proof) ? (
                         <span className="text-muted-foreground flex flex-wrap gap-x-2 text-xs">
                           {p.amount && p.status !== "joined" ? <span data-numeric>{fmt(p.amount)}</span> : null}

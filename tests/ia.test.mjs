@@ -1,0 +1,120 @@
+// Testes da IA da turma (partes puras): privacidade, verificador anti-alucinação,
+// atalhos sem IA e chamada no grupo. `npm test`.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { stripPersonalData } from "../src/lib/ai/sanitize.ts";
+import { checkGrounding, parseLocaleNumber } from "../src/lib/ai/verify.ts";
+import { detectFastIntent, looksLikeStudyQuestion } from "../src/lib/whatsapp/assistant/intents.ts";
+import { parseGroupTrigger } from "../src/lib/whatsapp/menu.ts";
+
+const NOW = new Date("2026-12-14T12:00:00Z");
+
+test("stripPersonalData: remove telefone, e-mail, id do WhatsApp e data de nascimento", () => {
+  const out = stripPersonalData(
+    "meu zap é +55 (45) 99999-8888, o outro 0981 123 456, email joao.silva@gmail.com, nasci em 12/03/2001, id 5545999998888@c.us",
+    NOW,
+  );
+  assert.ok(!/9999/.test(out), out);
+  assert.ok(!/123 456/.test(out), out);
+  assert.ok(!out.includes("gmail"), out);
+  assert.ok(!out.includes("2001"), out);
+  assert.ok(!out.includes("@c.us"), out);
+});
+
+test("stripPersonalData: mantém datas do semestre, horas e valores", () => {
+  const txt = "a prova é 15/12 às 08:00, ou 03/03/2027? custa ₲ 2.290.000 e R$ 1.234,56";
+  assert.equal(stripPersonalData(txt, NOW), txt);
+});
+
+test("parseLocaleNumber", () => {
+  assert.equal(parseLocaleNumber("2.290.000"), 2290000);
+  assert.equal(parseLocaleNumber("1.234,56"), 1234.56);
+  assert.equal(parseLocaleNumber("5,92"), 5.92);
+  assert.equal(parseLocaleNumber("2026"), 2026);
+});
+
+const SOURCE = [
+  "*Agenda (turma toda + Grupo B), próximos 45 dias*",
+  "• Prova: P1 de Anatomia, segunda, 15/12 às 08:00 (Anatomia, sala 204)",
+  "• Entrega: Relatório de Bioquímica, quarta, 17/12",
+  "Mensalidade: ₲ 2.290.000, com desconto ₲ 2.070.000",
+].join("\n");
+const CONTEXT = "Agora: domingo, 14/12 às 09:00 de 2026 (horário de Brasília). Amanhã: segunda, 15/12.";
+
+test("verificador: aceita resposta fiel às fontes", () => {
+  const r = checkGrounding(
+    "Sua *P1 de Anatomia* é amanhã, segunda (15/12), às 8h na sala 204. A mensalidade é ₲ 2.290.000.",
+    [CONTEXT, SOURCE],
+  );
+  assert.deepEqual(r, { ok: true, unsupported: [] });
+});
+
+test("verificador: barra data, hora, sala e valor inventados", () => {
+  assert.equal(checkGrounding("A prova é dia 16/12.", [SOURCE]).ok, false);
+  assert.equal(checkGrounding("A prova é às 10:00.", [SOURCE]).ok, false);
+  assert.equal(checkGrounding("A prova é na sala 305.", [SOURCE]).ok, false);
+  assert.equal(checkGrounding("A mensalidade é ₲ 2.500.000.", [SOURCE]).ok, false);
+  assert.equal(checkGrounding("A prova é na terça.", [SOURCE]).ok, false);
+  assert.equal(checkGrounding("A prova é em março.", [SOURCE]).ok, false);
+  assert.equal(checkGrounding("A prova é dia 3 de março.", [SOURCE]).ok, false);
+});
+
+test("verificador: 'vai ter prova' não é terça; contagens pequenas passam", () => {
+  assert.equal(checkGrounding("Vai ter prova sim! São 2 eventos nos próximos dias.", [SOURCE]).ok, true);
+  assert.equal(checkGrounding("Oi! Posso te ajudar com provas, aulas e avisos.", []).ok, true);
+});
+
+test("verificador: sem fonte, qualquer número é barrado", () => {
+  assert.equal(checkGrounding("A prova é dia 20/12 às 14:00.", []).ok, false);
+});
+
+test("atalhos sem IA", () => {
+  assert.deepEqual(detectFastIntent("câmbio"), { tool: "cambio" });
+  assert.deepEqual(detectFastIntent("quanto tá o dólar hoje?"), { tool: "cambio" });
+  assert.deepEqual(detectFastIntent("provas"), { tool: "agenda", tipo: "prova" });
+  assert.deepEqual(detectFastIntent("quais as próximas provas?"), { tool: "agenda", tipo: "prova" });
+  assert.deepEqual(detectFastIntent("aula hoje"), { tool: "horario", dia: "hoje" });
+  assert.deepEqual(detectFastIntent("que aula tem amanhã?"), { tool: "horario", dia: "amanha" });
+  assert.deepEqual(detectFastIntent("mensalidade"), { tool: "valores" });
+  assert.deepEqual(detectFastIntent("como tá a ponte"), { tool: "ponte" });
+  // Detalhe a mais vai para a IA.
+  assert.equal(detectFastIntent("quando é a prova de anatomia?"), null);
+  assert.equal(detectFastIntent("oi"), null);
+});
+
+test("pergunta de estudo é recusada; pergunta da turma não", () => {
+  assert.equal(looksLikeStudyQuestion("o que é o ciclo de Krebs?"), true);
+  assert.equal(looksLikeStudyQuestion("me explica a fisiopatologia da asma"), true);
+  assert.equal(looksLikeStudyQuestion("o que é a vaquinha da formatura?"), false);
+  assert.equal(looksLikeStudyQuestion("quando é a prova?"), false);
+});
+
+test("chamada no grupo: nome, menção e '!'", () => {
+  assert.deepEqual(parseGroupTrigger("bot, quando é a prova?"), { called: true, command: "quando é a prova?" });
+  assert.deepEqual(parseGroupTrigger("@bot que aula tem amanhã"), { called: true, command: "que aula tem amanhã" });
+  assert.deepEqual(parseGroupTrigger("Lia, câmbio", null, null, ["lia", "bot"]), { called: true, command: "câmbio" });
+  assert.deepEqual(parseGroupTrigger("@595981123456 quando é a prova?", "595981123456"), {
+    called: true,
+    command: "quando é a prova?",
+  });
+  assert.deepEqual(parseGroupTrigger("ei @595981123456, câmbio?", "595981123456"), { called: true, command: "ei , câmbio?" });
+  assert.deepEqual(parseGroupTrigger("que bot chato"), { called: false });
+  assert.deepEqual(parseGroupTrigger("botafogo ganhou"), { called: false });
+});
+
+import { isPublishCommand, parseConfirm } from "../src/lib/whatsapp/assistant/intents.ts";
+
+test("publicação pelo privado: comando e confirmação", () => {
+  assert.equal(isPublishCommand("aviso: amanhã não tem aula de Bioquímica"), true);
+  assert.equal(isPublishCommand("Prova de Anatomia dia 20/12 às 8h"), true);
+  assert.equal(isPublishCommand("matéria da prova de fisio: capítulos 1 a 4"), true);
+  assert.equal(isPublishCommand("provas"), false);
+  assert.equal(isPublishCommand("quando é a prova de anatomia?"), false);
+  assert.equal(parseConfirm("OK"), "ok");
+  assert.equal(parseConfirm("pode publicar"), "ok");
+  assert.equal(parseConfirm("sim, publica"), "ok");
+  assert.equal(parseConfirm("cancelar"), "cancel");
+  assert.equal(parseConfirm("não"), "cancel");
+  assert.equal(parseConfirm("troca a hora pra 9h"), null);
+});

@@ -29,6 +29,8 @@ export const receivedCallbackSchema = z.looseObject({
   senderName: optStr,
   text: z.looseObject({ message: optStr }).nullish(),
   mentioned: z.array(z.string()).nullish(),
+  /** Id da mensagem citada quando a pessoa responde a uma mensagem (usado para "responder ao bot"). */
+  referenceMessageId: optStr,
   pollVote: z.unknown().optional(),
   audio: z.unknown().optional(),
   image: z.unknown().optional(),

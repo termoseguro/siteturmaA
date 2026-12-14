@@ -1,4 +1,5 @@
 import {
+  Landmark,
   CalendarClock,
   CalendarDays,
   ClipboardCheck,
@@ -35,6 +36,7 @@ const ICONS: Record<HomeShortcutId, LucideIcon> = {
   contato: MessageSquareText,
   classificados: ShoppingBag,
   vaquinhas: HandCoins,
+  contas: Landmark,
   compras: Package,
   beneficios: Gift,
   crush: Heart,

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Landmark,
   ArrowLeft,
   BookOpen,
   CalendarDays,
@@ -57,6 +58,7 @@ const NAV_ITEMS: Item[] = [
   { id: "nav-exams", group: "Seções", label: "Matéria das provas", href: "/admin/provas", icon: BookOpenCheck, keywords: "prova p1 p2 pf final recuperatoria conteudo temas materia materiais" },
   { id: "nav-photos", group: "Seções", label: "Fotos da turma", href: "/admin/fotos", icon: Images, keywords: "album galeria festa evento revisar imagem" },
   { id: "nav-funds", group: "Seções", label: "Vaquinhas", href: "/admin/vaquinhas", icon: HandCoins, keywords: "dinheiro pix arrecadacao presente prestacao de contas" },
+  { id: "nav-cash", group: "Seções", label: "Prestação de contas", href: "/admin/contas", icon: Landmark, keywords: "caixa saldo extrato banco ofx csv entrada saida comprovante transparencia" },
   { id: "nav-fees", group: "Seções", label: "Valores da faculdade", href: "/admin/valores", icon: Coins, keywords: "mensalidade prova recuperacao final taxa cambio calculadora" },
   { id: "nav-crush", group: "Seções", label: "Crush secreto: denúncias", href: "/admin/crush", icon: HeartCrack, keywords: "tinder cutucada denuncia bloqueio" },
   { id: "nav-partners", group: "Seções", label: "Clube de benefícios", href: "/admin/beneficios", icon: Gift, keywords: "parceiros desconto cupom" },
@@ -65,6 +67,7 @@ const NAV_ITEMS: Item[] = [
   { id: "nav-subjects", group: "Seções", label: "Matérias e horários", href: "/admin/materias", icon: BookOpen, keywords: "disciplina grade aula sala faltas carga horaria" },
   { id: "nav-links", group: "Seções", label: "Links", href: "/admin/links", icon: Link2, keywords: "utilidades atalhos" },
   { id: "nav-whatsapp", group: "Seções", label: "WhatsApp", href: "/admin/whatsapp", icon: MessageCircle, keywords: "bot zap grupos fila envio z-api" },
+  { id: "nav-ia", group: "Seções", label: "IA da turma", href: "/admin/ia", icon: MessageCircle, keywords: "ia secretaria bot perguntas frequentes faq gemini testar" },
   { id: "nav-invites", group: "Seções", label: "Convites", href: "/admin/convites", icon: Ticket, keywords: "codigo" },
   { id: "nav-semesters", group: "Seções", label: "Semestres e grupos", href: "/admin/semestres", icon: CalendarRange, keywords: "grupo pratico" },
   { id: "act-invite", group: "Atalhos", label: "Gerar convite", href: "/admin/convites#novo-convite", icon: Ticket, keywords: "novo codigo" },
