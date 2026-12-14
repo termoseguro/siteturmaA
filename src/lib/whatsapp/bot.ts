@@ -314,7 +314,9 @@ async function handlePrivate(db: Db, evt: ReceivedCallback, chatId: string): Pro
 const STAFF_PUBLISH_HINT = [
   "*Representação:* publique daqui mesmo, por exemplo:",
   "_aviso: amanhã não tem aula de Bioquímica_",
-  "_prova de Anatomia dia 20/12 às 8h, matéria: membros superiores_",
+  "_P1 de Anatomia dia 20/12 às 8h, cai: membros superiores_",
+  "_matéria da P2 de Bioquímica: glicólise, ciclo de Krebs_",
+  "_entrega do trabalho de Histologia dia 18/12_",
   "Eu mostro uma prévia e só publico depois do seu *OK*.",
 ].join("\n");
 

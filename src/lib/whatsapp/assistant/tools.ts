@@ -171,6 +171,79 @@ async function agenda(ctx: AssistantCtx, args: { tipo?: string; materia?: string
   return { text: withLink([header, ...lines], ctx, "/calendario") };
 }
 
+const EXAM_KIND_NAME: Record<string, string> = {
+  p1: "P1",
+  p2: "P2",
+  p3: "P3",
+  pf: "Prova final",
+  recuperatoria: "Recuperatória",
+  extraordinaria: "Extraordinária",
+};
+const examLabel = (kind: string, label: string | null) =>
+  kind === "outra" ? label || "Prova" : `${EXAM_KIND_NAME[kind] ?? "Prova"}${label ? ` · ${label}` : ""}`;
+
+/** "p1", "P2", "prova final", "pf", "recuperatória"... → kind de exams. */
+function examKindOf(v: string | undefined): string | null {
+  const t = normalize(v ?? "").replace(/\s+/g, " ").trim();
+  if (!t) return null;
+  if (/\bp ?1\b|primeira/.test(t)) return "p1";
+  if (/\bp ?2\b|segunda/.test(t)) return "p2";
+  if (/\bp ?3\b|terceira/.test(t)) return "p3";
+  if (/\bpf\b|final/.test(t)) return "pf";
+  if (/recupera/.test(t)) return "recuperatoria";
+  if (/extraordin/.test(t)) return "extraordinaria";
+  return null;
+}
+
+/** Matéria das provas (tabela exams): o que cai, data e local. Só o que está publicado. */
+async function provas(ctx: AssistantCtx, args: { materia?: string; prova?: string }): Promise<ToolOutput> {
+  if (!ctx.semester) return noSemester;
+  let q = ctx.db
+    .from("exams")
+    .select("id, kind, label, starts_at, ends_at, all_day, location, content_md, practical_group_id, subjects(name), practical_groups(name), exam_files(id)")
+    .eq("semester_id", ctx.semester.id)
+    .eq("status", "publicado")
+    .order("starts_at", { ascending: true, nullsFirst: false })
+    .limit(80);
+  if (!ctx.allGroups) {
+    q = ctx.practicalGroupId
+      ? q.or(`practical_group_id.is.null,practical_group_id.eq.${ctx.practicalGroupId}`)
+      : q.is("practical_group_id", null);
+  }
+  const kind = examKindOf(args.prova);
+  if (kind) q = q.eq("kind", kind);
+  const { data } = await q;
+  let rows = data ?? [];
+  const ts = terms(args.materia);
+  if (ts.length) rows = rows.filter((e) => matchScore(`${e.subjects?.name ?? ""} ${e.label ?? ""}`, ts) > 0);
+  // Sem filtro: só as que ainda vão acontecer (ou sem data), para não listar o semestre todo.
+  if (!ts.length && !kind) rows = rows.filter((e) => !e.starts_at || Date.parse(e.starts_at) >= ctx.now.getTime() - 6 * 3600_000);
+  const detailed = rows.length <= 3;
+  rows = rows.slice(0, 10);
+
+  const filtro = [kind ? EXAM_KIND_NAME[kind] : null, args.materia ? clip(args.materia, 40) : null].filter(Boolean).join(", ");
+  const header = `*Matéria das provas${filtro ? ` (${filtro})` : ""}*`;
+  if (!rows.length) {
+    return {
+      text: withLink([header, "A representação ainda não publicou a matéria dessa prova no portal."], ctx, "/provas"),
+      empty: true,
+    };
+  }
+  const blocks = rows.map((e) => {
+    const name = `${examLabel(e.kind, e.label)} · ${e.subjects?.name ?? "Matéria"}`;
+    const when = e.starts_at ? fmtWhen(e.starts_at, e.all_day) : "data ainda não divulgada";
+    const extra = [ctx.allGroups ? e.practical_groups?.name : null, e.location].filter(Boolean).join(", ");
+    const lines = [`• *${name}*: ${when}${extra ? ` (${clip(extra, 80)})` : ""}`];
+    const content = (e.content_md ?? "").replace(/\*\*([^*]+)\*\*/g, "*$1*").trim();
+    if (content) lines.push(detailed ? `  O que cai:\n${clip(content, 900)}` : `  O que cai: ${clip(content.replace(/\s*\n\s*-?\s*/g, "; "), 160)}`);
+    else lines.push("  O que cai: ainda não publicado.");
+    const files = e.exam_files?.length ?? 0;
+    if (files) lines.push(`  ${files === 1 ? "1 anexo" : `${files} anexos`} no portal.`);
+    return lines.join("\n");
+  });
+  return { text: withLink([header, ...blocks], ctx, "/provas") };
+}
+
 const DIA_INDEX: Record<string, number> = { domingo: 0, segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6 };
 
 async function horario(ctx: AssistantCtx, args: { dia?: string }): Promise<ToolOutput> {
@@ -478,6 +551,15 @@ export const TOOLS: Record<string, ToolDef> = {
     },
     (ctx, a) => agenda(ctx, { tipo: str(a.tipo), materia: str(a.materia), dias: Number(a.dias) || undefined }),
   ),
+  provas: def(
+    "provas",
+    "Matéria das provas: o que cai em cada prova (P1, P2, P3, prova final, recuperatória), com data, local e anexos. Use para 'o que cai', 'matéria da prova', 'conteúdo da P1'.",
+    {
+      materia: { type: "string", description: "Nome (ou parte) da matéria, se a pessoa citou." },
+      prova: { type: "string", description: "Qual prova, se citou: P1, P2, P3, PF/final, recuperatória." },
+    },
+    (ctx, a) => provas(ctx, { materia: str(a.materia), prova: str(a.prova) }),
+  ),
   horario: def(
     "horario",
     "Grade de aulas: matérias, horários e salas de um dia ou da semana.",
@@ -498,7 +580,7 @@ export const TOOLS: Record<string, ToolDef> = {
   compras: def("compras", "Compras em grupo abertas (lotes de jaleco, livros etc.).", {}, (ctx) => compras(ctx)),
   links: def(
     "links",
-    "Links úteis e passo a passo: secretaria, atestado, financeiro, mapa de salas, materiais.",
+    "Links úteis e passo a passo: secretaria, atestado, financeiro, mapa de salas.",
     { busca: { type: "string", description: "Assunto (opcional)." } },
     (ctx, a) => links(ctx, { busca: str(a.busca) }),
   ),

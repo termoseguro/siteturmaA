@@ -295,7 +295,7 @@ async function eveOfExam({ db, now, poster, semester, groups }: Ctx) {
 async function calendarChanges({ db, now, poster, semester, groups }: Ctx) {
   const { data } = await db
     .from("calendar_events")
-    .select("id, title, kind, starts_at, all_day, location, canceled_at, ics_sequence, practical_group_id, practical_groups(name)")
+    .select("id, title, kind, starts_at, all_day, location, canceled_at, ics_sequence, updated_at, practical_group_id, practical_groups(name)")
     .eq("semester_id", semester.id)
     .in("kind", ["prova", "entrega", "feriado", "aula_extra"])
     .gte("updated_at", new Date(now.getTime() - CHANGE_WINDOW_MS).toISOString())
@@ -303,8 +303,28 @@ async function calendarChanges({ db, now, poster, semester, groups }: Ctx) {
     .gte("starts_at", now.toISOString())
     .order("starts_at")
     .limit(30);
+  // Prova da "Matéria das provas" que já foi para o grupo pela própria prova (site com
+  // "Avisar no grupo" ou publicação pelo privado): não repete como "Agenda atualizada".
+  // Se a mudança veio só pela Agenda (sem aviso da prova), segue o aviso normal.
+  const provas = new Map((data ?? []).filter((e) => e.kind === "prova").map((e) => [e.id, e.updated_at]));
+  const notifiedByExam = new Set<string>();
+  if (provas.size) {
+    const { data: exams } = await db.from("exams").select("id, calendar_event_id").in("calendar_event_id", [...provas.keys()]);
+    for (const ex of exams ?? []) {
+      const changedAt = ex.calendar_event_id ? provas.get(ex.calendar_event_id) : undefined;
+      if (!changedAt) continue;
+      // Aviso da prova enfileirado perto da última mudança do evento = a mesma edição.
+      const { count } = await db
+        .from("whatsapp_outbox")
+        .select("id", { count: "exact", head: true })
+        .like("source", `exam:${ex.id}:%`)
+        .gte("created_at", new Date(Date.parse(changedAt) - 5 * 60_000).toISOString());
+      if ((count ?? 0) > 0) notifiedByExam.add(ex.calendar_event_id!);
+    }
+  }
   const byGroup = new Map<string, { g: Group; lines: string[]; keys: string[] }>();
   for (const e of data ?? []) {
+    if (notifiedByExam.has(e.id)) continue;
     const key = `event:${e.id}:${e.ics_sequence}:${e.canceled_at ? "x" : "ok"}`;
     if (!(await claim(db, key, "calendar"))) continue;
     // Criado e cancelado antes de ser anunciado: ninguém precisa saber.
