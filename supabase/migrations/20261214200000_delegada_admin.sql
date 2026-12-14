@@ -53,16 +53,13 @@ end $$;
 revoke execute on function public.protect_profile_privileged_columns() from public, anon, authenticated;
 
 -- Configuração do robô: todos da representação leem, só o admin altera.
-drop policy if exists "settings: staff" on public.app_settings;
+-- (alter policy em vez de drop/create: a política "staff" passa a valer só para o admin.)
+alter policy "settings: staff" on public.app_settings using (public.is_admin()) with check (public.is_admin());
 create policy "settings: staff read" on public.app_settings for select to authenticated using (public.is_staff());
-create policy "settings: admin write" on public.app_settings for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
-drop policy if exists "wa_groups: staff" on public.whatsapp_groups;
+alter policy "wa_groups: staff" on public.whatsapp_groups using (public.is_admin()) with check (public.is_admin());
 create policy "wa_groups: staff read" on public.whatsapp_groups for select to authenticated using (public.is_staff());
-create policy "wa_groups: admin write" on public.whatsapp_groups for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- Semestres e grupos práticos: todos leem (políticas existentes), só o admin cria/altera.
-drop policy if exists "semesters: staff" on public.semesters;
-create policy "semesters: admin write" on public.semesters for all to authenticated using (public.is_admin()) with check (public.is_admin());
-drop policy if exists "groups: staff" on public.practical_groups;
-create policy "groups: admin write" on public.practical_groups for all to authenticated using (public.is_admin()) with check (public.is_admin());
+-- Semestres e grupos práticos: todos leem (políticas "read"), só o admin cria/altera.
+alter policy "semesters: staff" on public.semesters using (public.is_admin()) with check (public.is_admin());
+alter policy "groups: staff" on public.practical_groups using (public.is_admin()) with check (public.is_admin());
