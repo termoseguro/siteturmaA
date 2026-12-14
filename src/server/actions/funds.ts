@@ -100,6 +100,8 @@ export async function saveFund(_prev: ActionState, formData: FormData): Promise<
       pix_name: pixKey ? v.pix_name : null,
       pix_city: pixKey ? v.pix_city : null,
       deadline: deadlineIso,
+      // Centavos de identificação: só com valor fixo e fora do guarani (que não tem centavos).
+      unique_cents: formData.get("unique_cents") === "on" && v.amount_per_person !== null && v.currency !== "PYG",
     };
 
     const supabase = await createClient();

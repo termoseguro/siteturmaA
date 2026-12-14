@@ -41,6 +41,7 @@ export const HOME_SHORTCUTS = {
   contato: { label: "Contato", path: "/contato", tone: "violet" },
   classificados: { label: "Classificados", path: "/classificados", tone: "coral" },
   vaquinhas: { label: "Vaquinhas", path: "/vaquinhas", tone: "green" },
+  contas: { label: "Prestação de contas", path: "/contas", tone: "indigo" },
   compras: { label: "Compras em grupo", path: "/compras", tone: "amber" },
   beneficios: { label: "Benefícios", path: "/beneficios", tone: "pink" },
   crush: { label: "Crush secreto", path: "/crush", tone: "coral" },

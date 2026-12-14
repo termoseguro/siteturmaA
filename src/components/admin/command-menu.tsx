@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Landmark,
   ArrowLeft,
   BookOpen,
   CalendarDays,
@@ -57,6 +58,7 @@ const NAV_ITEMS: Item[] = [
   { id: "nav-materials", group: "Seções", label: "Materiais", href: "/admin/materiais", icon: FolderOpen, keywords: "resumo slides prova antiga arquivos pdf revisar" },
   { id: "nav-photos", group: "Seções", label: "Fotos da turma", href: "/admin/fotos", icon: Images, keywords: "album galeria festa evento revisar imagem" },
   { id: "nav-funds", group: "Seções", label: "Vaquinhas", href: "/admin/vaquinhas", icon: HandCoins, keywords: "dinheiro pix arrecadacao presente prestacao de contas" },
+  { id: "nav-cash", group: "Seções", label: "Prestação de contas", href: "/admin/contas", icon: Landmark, keywords: "caixa saldo extrato banco ofx csv entrada saida comprovante transparencia" },
   { id: "nav-fees", group: "Seções", label: "Valores da faculdade", href: "/admin/valores", icon: Coins, keywords: "mensalidade prova recuperacao final taxa cambio calculadora" },
   { id: "nav-crush", group: "Seções", label: "Crush secreto: denúncias", href: "/admin/crush", icon: HeartCrack, keywords: "tinder cutucada denuncia bloqueio" },
   { id: "nav-partners", group: "Seções", label: "Clube de benefícios", href: "/admin/beneficios", icon: Gift, keywords: "parceiros desconto cupom" },
