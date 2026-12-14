@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { audit } from "@/lib/audit";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireAdmin, requireStaff } from "@/lib/auth/guards";
 import { fieldErrorsFrom, type ActionState } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 
@@ -96,7 +96,7 @@ const semesterSchema = z
   .refine((s) => s.ends_on > s.starts_on, { path: ["ends_on"], message: "O fim precisa ser depois do início." });
 
 export async function createSemester(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   return runOnce(`semester:${staff.id}`, formData, () => insertSemester(staff.id, formData));
 }
 
@@ -117,7 +117,7 @@ async function insertSemester(staffId: string, formData: FormData): Promise<Acti
 }
 
 export async function activateSemester(formData: FormData) {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   const id = idSchema.parse(formData.get("semester_id"));
   const supabase = await createClient();
   // Só pode haver um ativo (índice único): desliga todos e liga o escolhido.
@@ -133,7 +133,7 @@ const groupSchema = z.object({
 });
 
 export async function addGroup(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   return runOnce(`group:${staff.id}`, formData, () => insertGroup(staff.id, formData));
 }
 
@@ -160,7 +160,7 @@ async function insertGroup(staffId: string, formData: FormData): Promise<ActionS
 }
 
 export async function removeGroup(formData: FormData) {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   const id = idSchema.parse(formData.get("group_id"));
   const supabase = await createClient();
   // Alunos do grupo ficam sem grupo (on delete set null), não são apagados.
@@ -331,7 +331,7 @@ export async function listStudentsForCommandMenu(): Promise<
 const groupNameSchema = z.string().trim().min(1, "Dê um nome ao grupo.").max(40, "Nome muito longo.");
 
 export async function renameGroup(groupId: string, name: string): Promise<ActionState> {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   const id = idSchema.parse(groupId);
   const parsed = groupNameSchema.safeParse(name);
   if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? "Nome inválido." };
@@ -372,7 +372,7 @@ export type DeleteGroupResult =
  * Sem esses vínculos, devolve um retrato para `restoreGroup` desfazer.
  */
 export async function deleteGroup(groupId: string, force = false): Promise<DeleteGroupResult> {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   const id = idSchema.parse(groupId);
   const supabase = await createClient();
 
@@ -417,7 +417,7 @@ export async function deleteGroup(groupId: string, force = false): Promise<Delet
 
 /** Desfaz `deleteGroup`: recria o grupo com o mesmo id e devolve os alunos/convites a ele. */
 export async function restoreGroup(input: GroupSnapshot): Promise<ActionState> {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   const snap = groupSnapshotSchema.parse(input);
   const supabase = await createClient();
 
@@ -452,7 +452,7 @@ export async function restoreGroup(input: GroupSnapshot): Promise<ActionState> {
 
 /** Cria "Grupo 1", "Grupo 2" e "Grupo 3" no semestre (pula os que já existem). */
 export async function createDefaultGroups(semesterId: string, total = 3): Promise<ActionState> {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   const sem = idSchema.parse(semesterId);
   const n = z.number().int().min(1).max(10).parse(total);
   const supabase = await createClient();

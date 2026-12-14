@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { audit } from "@/lib/audit";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireAdmin, requireStaff } from "@/lib/auth/guards";
 import { fieldErrorsFrom, type ActionState } from "@/lib/forms";
 import { runOnce } from "@/lib/idempotency";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +18,7 @@ import { AUTOMATIONS, automationSettings, type AutomationKind } from "@/lib/what
 const PATH = "/admin/ia";
 
 export async function setAiEnabled(enabled: boolean): Promise<ActionState> {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   if (typeof enabled !== "boolean") return { message: "Pedido inválido." };
   const supabase = await createClient();
   const { error } = await supabase
@@ -179,7 +179,7 @@ export async function deleteFaq(faqId: string): Promise<ActionState> {
 // ---------------------------------------------------------------------------
 
 export async function setAutomation(kind: string, enabled: boolean): Promise<ActionState> {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   if (!(kind in AUTOMATIONS) || typeof enabled !== "boolean") return { message: "Pedido inválido." };
   const supabase = await createClient();
   const current = await automationSettings(supabase);

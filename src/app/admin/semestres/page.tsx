@@ -5,6 +5,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { formatDate } from "@/lib/dates";
+import { requireAdmin } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { activateSemester } from "@/server/actions/admin";
@@ -14,6 +15,7 @@ import { GroupManager } from "./group-manager";
 export const metadata: Metadata = { title: "Semestres e grupos" };
 
 export default async function SemestresPage() {
+  await requireAdmin();
   const supabase = await createClient();
   const [{ data: semesters }, { data: members }] = await Promise.all([
     supabase

@@ -31,6 +31,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { isAdminOnlyPath } from "@/lib/auth/admin-only";
 import { cn } from "@/lib/utils";
 import { listStudentsForCommandMenu } from "@/server/actions/admin";
 import { Kbd } from "./kbd";
@@ -104,7 +105,7 @@ function useIsMac() {
 }
 
 /** Botão "Buscar ⌘K" + menu de comandos do painel (Ctrl/Cmd+K). */
-export function CommandMenu() {
+export function CommandMenu({ isAdmin = false }: { isAdmin?: boolean }) {
   const router = useRouter();
   const isMac = useIsMac();
   const [open, setOpen] = useState(false);
@@ -145,7 +146,7 @@ export function CommandMenu() {
 
   const results = useMemo(() => {
     const q = normalize(query.trim());
-    const nav = NAV_ITEMS.filter((i) => !q || normalize(`${i.label} ${i.keywords ?? ""}`).includes(q));
+    const nav = NAV_ITEMS.filter((i) => isAdmin || !isAdminOnlyPath(i.href)).filter((i) => !q || normalize(`${i.label} ${i.keywords ?? ""}`).includes(q));
     const people: Item[] = q
       ? (students ?? [])
           .filter((s) => normalize(s.name).includes(q))
@@ -161,7 +162,7 @@ export function CommandMenu() {
       : [];
     // Quando há busca, alunos primeiro: é o que o delegado mais procura.
     return q ? [...people, ...nav] : nav;
-  }, [query, students]);
+  }, [query, students, isAdmin]);
 
   const current = Math.min(active, Math.max(0, results.length - 1));
 

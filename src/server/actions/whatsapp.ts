@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { audit } from "@/lib/audit";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireAdmin } from "@/lib/auth/guards";
 import { fieldErrorsFrom, type ActionState } from "@/lib/forms";
 import { runOnce } from "@/lib/idempotency";
 import { createClient } from "@/lib/supabase/server";
@@ -40,7 +40,7 @@ const groupSchema = z
   });
 
 export async function saveWhatsAppGroup(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   return runOnce(`wa-group:${staff.id}`, formData, () => persistGroup(staff.id, formData));
 }
 
@@ -91,7 +91,7 @@ async function persistGroup(staffId: string, formData: FormData): Promise<Action
 }
 
 export async function deleteWhatsAppGroup(groupId: string): Promise<ActionState> {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   const id = z.uuid().safeParse(groupId);
   if (!id.success) return { message: "Grupo inválido." };
   const supabase = await createClient();
@@ -104,7 +104,7 @@ export async function deleteWhatsAppGroup(groupId: string): Promise<ActionState>
 
 /** Kill switch: app_settings.bot_enabled. Desligado, nada sai da fila (nem respostas). */
 export async function setBotEnabled(enabled: boolean): Promise<ActionState> {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   if (typeof enabled !== "boolean") return { message: "Pedido inválido." };
   const supabase = await createClient();
   const { error } = await supabase
@@ -118,7 +118,7 @@ export async function setBotEnabled(enabled: boolean): Promise<ActionState> {
 
 /** Falhou → volta para a fila do zero (tentativas zeradas). */
 export async function retryOutboxMessage(messageId: string): Promise<ActionState> {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   const id = z.uuid().safeParse(messageId);
   if (!id.success) return { message: "Mensagem inválida." };
   const supabase = await createClient();
@@ -141,7 +141,7 @@ export async function retryOutboxMessage(messageId: string): Promise<ActionState
 
 /** Pendente → cancelada (status skipped). */
 export async function cancelOutboxMessage(messageId: string): Promise<ActionState> {
-  const staff = await requireStaff();
+  const staff = await requireAdmin();
   const id = z.uuid().safeParse(messageId);
   if (!id.success) return { message: "Mensagem inválida." };
   const supabase = await createClient();
@@ -162,7 +162,7 @@ export type ZapiGroupsResult = { ok: boolean; message?: string; groups?: ZapiGro
 
 /** "Buscar meus grupos": lista os grupos do número do bot (só com a instância conectada). */
 export async function fetchZapiGroups(): Promise<ZapiGroupsResult> {
-  await requireStaff();
+  await requireAdmin();
   const cfg = zapiConfig();
   if (!cfg) return { ok: false, message: "A Z-API ainda não está configurada (faltam as variáveis de ambiente)." };
   try {

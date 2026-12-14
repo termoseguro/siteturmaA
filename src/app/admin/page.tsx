@@ -15,6 +15,7 @@ import { formatDateTime } from "@/lib/dates";
 import { APP_TIMEZONE } from "@/lib/env";
 import { PHONE_COUNTRIES } from "@/lib/phone";
 import { getActiveSemester } from "@/lib/semesters";
+import { getCurrentProfile, isAdmin } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -123,6 +124,7 @@ function buildOverview(students: OverviewStudent[], semesterId: string | null, g
 
 export default async function AdminHome() {
   const supabase = await createClient();
+  const admin = isAdmin(await getCurrentProfile());
   const semester = await getActiveSemester();
 
   const [{ data: students }, { data: pendingRaw, count: pendingCount }, { data: groups }, { data: log }] =
@@ -207,15 +209,17 @@ export default async function AdminHome() {
           {o.approvedCount ? <BarList bars={o.phoneBars} total={o.approvedCount} /> : <Empty>Sem alunos aprovados.</Empty>}
         </Panel>
 
-        <Panel title="Grupos práticos" href="/admin/semestres" linkLabel="Organizar">
+        <Panel title="Grupos práticos" href={admin ? "/admin/semestres" : undefined} linkLabel="Organizar">
           {!semester ? (
             <Empty>Ative um semestre para acompanhar os grupos.</Empty>
           ) : (groups ?? []).length === 0 ? (
             <Empty>
               Nenhum grupo definido.{" "}
-              <Link href="/admin/semestres" className="text-primary font-semibold underline-offset-4 hover:underline">
-                Criar grupos
-              </Link>
+              {admin ? (
+                <Link href="/admin/semestres" className="text-primary font-semibold underline-offset-4 hover:underline">
+                  Criar grupos
+                </Link>
+              ) : null}
             </Empty>
           ) : (
             <BarList bars={o.groupBars} total={o.approvedCount} />

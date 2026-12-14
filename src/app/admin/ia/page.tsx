@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Badge } from "@/components/ui/badge";
 import { aiProviders } from "@/lib/ai/llm";
+import { getCurrentProfile, isAdmin } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { AUTOMATIONS, automationSettings, type AutomationKind } from "@/lib/whatsapp/automations";
 import { aiLimits, botCallNames } from "@/lib/whatsapp/config";
@@ -21,6 +22,7 @@ function providerLabel(name: string): string {
 
 export default async function AdminIaPage() {
   const supabase = await createClient();
+  const admin = isAdmin(await getCurrentProfile());
   const now = new Date().getTime();
   const since = new Date(now - 24 * 3600_000).toISOString();
   const [{ data: setting }, { count: answeredDay }, { data: faqs }] = await Promise.all([
@@ -67,7 +69,13 @@ export default async function AdminIaPage() {
           Situação
         </h2>
         <div className="surface squircle flex flex-col gap-4 rounded-2xl p-4">
-          <AiSwitch enabled={enabled} />
+          {admin ? (
+            <AiSwitch enabled={enabled} />
+          ) : (
+            <p className="text-sm text-pretty">
+              A IA está <strong>{enabled ? "ligada" : "desligada"}</strong>. Só o admin liga e desliga.
+            </p>
+          )}
           <div className="flex flex-col gap-1.5 border-t pt-4 text-sm">
             <p className="font-semibold">Modelos, em ordem de uso</p>
             {providers.length ? (
@@ -103,9 +111,10 @@ export default async function AdminIaPage() {
           <p className="text-muted-foreground text-sm text-pretty">
             Você publica no portal e o bot avisa nos grupos sozinho. Sempre uma mensagem por grupo, juntando os itens, fora do
             horário de silêncio e com no máximo seis disparos automáticos por grupo por dia.
+            {admin ? null : " Só o admin liga e desliga cada disparo."}
           </p>
         </div>
-        <AutomationSwitches rows={autoRows} />
+        <AutomationSwitches rows={autoRows} readOnly={!admin} />
       </section>
 
       <section className="flex flex-col gap-3" aria-labelledby="ia-teste">

@@ -8,19 +8,19 @@ import { setAutomation } from "@/server/actions/ia";
 export type AutomationRow = { kind: string; label: string; hint: string; enabled: boolean };
 
 /** Um interruptor por disparo automático (app_settings.bot_automations). */
-export function AutomationSwitches({ rows }: { rows: AutomationRow[] }) {
+export function AutomationSwitches({ rows, readOnly = false }: { rows: AutomationRow[]; readOnly?: boolean }) {
   return (
     <ul className="surface squircle flex flex-col overflow-hidden rounded-2xl">
       {rows.map((r) => (
         <li key={r.kind} className="px-4 py-2 not-first:border-t">
-          <AutomationSwitch row={r} />
+          <AutomationSwitch row={r} readOnly={readOnly} />
         </li>
       ))}
     </ul>
   );
 }
 
-function AutomationSwitch({ row }: { row: AutomationRow }) {
+function AutomationSwitch({ row, readOnly }: { row: AutomationRow; readOnly: boolean }) {
   const [on, setOn] = useOptimistic(row.enabled);
   const [pending, start] = useTransition();
   const id = `auto-${row.kind}`;
@@ -45,7 +45,8 @@ function AutomationSwitch({ row }: { row: AutomationRow }) {
         type="checkbox"
         role="switch"
         checked={on}
-        disabled={pending}
+        disabled={pending || readOnly}
+        title={readOnly ? "Só o admin liga e desliga" : undefined}
         aria-busy={pending || undefined}
         onChange={(e) => toggle(e.target.checked)}
         className={[
