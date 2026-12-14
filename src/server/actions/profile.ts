@@ -9,6 +9,7 @@ import { fieldErrorsFrom, type ActionState } from "@/lib/forms";
 import { isPhoneCountry, toE164, type PhoneCountry } from "@/lib/phone";
 import { LANGUAGES, TAG_LIMITS, cleanInstagram, cleanTags } from "@/lib/social";
 import { getActiveSemester } from "@/lib/semesters";
+import { saveRelationship } from "@/server/actions/relationship";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -171,6 +172,13 @@ export async function updateMyProfile(_prev: ActionState, formData: FormData): P
       .is("practical_group_id", null);
     if (error) return { message: "Seu perfil foi salvo, mas o grupo prático não. Tente de novo." };
   }
+
+  // Estado civil (opcional): vazio apaga. Fica numa tabela à parte, com quem vê escolhido pela pessoa.
+  const rel = await saveRelationship(
+    String(formData.get("relationship_status") ?? ""),
+    String(formData.get("relationship_visibility") ?? "crush"),
+  );
+  if (!rel.ok) return { message: "Seu perfil foi salvo, mas o estado civil não. Tente de novo." };
 
   // Nome, foto e contato aparecem no portal inteiro (header, carômetro, aniversários).
   revalidatePath("/", "layout");
