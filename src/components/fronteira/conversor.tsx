@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Check, Copy, Delete } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 
 import { Flag } from "@/components/fronteira/flag";
 import { evaluate, hasOperation } from "@/lib/fronteira/calc";
@@ -28,15 +28,29 @@ const FORMAT: Record<Currency, (n: number) => string> = {
   ARS: formatARS,
 };
 
-/** Teclas de conta (o teclado numérico do celular não tem + − × ÷). */
-const KEYS = [
-  { label: "+", insert: " + " },
-  { label: "−", insert: " - " },
-  { label: "×", insert: " × " },
-  { label: "÷", insert: " ÷ " },
-  { label: "(", insert: "(" },
-  { label: ")", insert: ")" },
-] as const;
+/** Teclado da calculadora: funciona igual no celular (sem abrir o teclado do sistema) e no computador. */
+type Key = { label: string; aria?: string; kind: "digit" | "op" | "fn"; insert?: string; action?: "clear" | "back" | "equals"; wide?: boolean };
+const KEYS: Key[] = [
+  { label: "C", aria: "Limpar", kind: "fn", action: "clear" },
+  { label: "⌫", aria: "Apagar o último", kind: "fn", action: "back" },
+  { label: "÷", aria: "dividido por", kind: "op", insert: " ÷ " },
+  { label: "×", aria: "vezes", kind: "op", insert: " × " },
+  { label: "7", kind: "digit" },
+  { label: "8", kind: "digit" },
+  { label: "9", kind: "digit" },
+  { label: "−", aria: "menos", kind: "op", insert: " - " },
+  { label: "4", kind: "digit" },
+  { label: "5", kind: "digit" },
+  { label: "6", kind: "digit" },
+  { label: "+", aria: "mais", kind: "op", insert: " + " },
+  { label: "1", kind: "digit" },
+  { label: "2", kind: "digit" },
+  { label: "3", kind: "digit" },
+  { label: "000", aria: "três zeros", kind: "digit" },
+  { label: "0", kind: "digit", wide: true },
+  { label: ",", aria: "vírgula", kind: "digit" },
+  { label: "=", aria: "igual", kind: "fn", action: "equals" },
+];
 
 const plain = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 
@@ -61,6 +75,8 @@ export function Conversor({
   const [from, setFrom] = useState<Currency>("BRL");
   const [copied, setCopied] = useState<string | null>(null);
   const [activePreset, setActivePreset] = useState<string | null>(null);
+  /** O valor na tela é um resultado: o próximo número digitado começa uma conta nova. */
+  const [fresh, setFresh] = useState(false);
 
   const currencies = (Object.keys(LABEL) as Currency[]).filter((c) => c === "USD" || perUsd[c]);
   const rate = (c: Currency) => (c === "USD" ? 1 : perUsd[c]!);
@@ -78,22 +94,46 @@ export function Conversor({
 
   function insert(text: string) {
     const el = inputRef.current;
-    const start = el?.selectionStart ?? expr.length;
-    const end = el?.selectionEnd ?? expr.length;
-    const next = expr.slice(0, start) + text + expr.slice(end);
+    const focused = typeof document !== "undefined" && document.activeElement === el;
+    const start = focused ? (el?.selectionStart ?? expr.length) : expr.length;
+    const end = focused ? (el?.selectionEnd ?? expr.length) : expr.length;
+    // Depois de "=" (ou de um valor da faculdade), um número novo começa outra conta.
+    const base = fresh && !text.startsWith(" ") ? "" : expr;
+    const next = fresh && !text.startsWith(" ") ? text : base.slice(0, start) + text + base.slice(end);
     setExpr(next);
+    setFresh(false);
     setActivePreset(null);
-    requestAnimationFrame(() => {
-      el?.focus();
-      const caret = start + text.length;
-      el?.setSelectionRange(caret, caret);
-    });
+    if (focused) {
+      const caret = fresh && !text.startsWith(" ") ? next.length : start + text.length;
+      requestAnimationFrame(() => el?.setSelectionRange(caret, caret));
+    }
+  }
+
+  function press(k: Key) {
+    if (k.action === "clear") {
+      setExpr("");
+      setFresh(false);
+      setActivePreset(null);
+    } else if (k.action === "back") {
+      // "13.740.000" ⌫ → "1374000" (sem os pontos, senão o número fica inválido).
+      setExpr((s) => (/^[\d.]+(,\d*)?$/.test(s) ? s.replace(/\./g, "") : s).replace(/\s*\S\s*$/, ""));
+      setFresh(false);
+      setActivePreset(null);
+    } else if (k.action === "equals") {
+      if (Number.isFinite(value)) {
+        setExpr(plain.format(value));
+        setFresh(true);
+      }
+    } else {
+      insert(k.insert ?? k.label);
+    }
   }
 
   function pickPreset(p: FeePreset) {
     setExpr(plain.format(p.amount));
     setFrom(p.currency);
     setActivePreset(p.id);
+    setFresh(true);
   }
 
   async function copy(key: string, text: string) {
@@ -162,12 +202,13 @@ export function Conversor({
           <input
             ref={inputRef}
             id={`${id}-valor`}
-            inputMode="decimal"
+            inputMode="none"
             autoComplete="off"
             spellCheck={false}
             value={expr}
             onChange={(e) => {
               setExpr(e.target.value);
+              setFresh(false);
               setActivePreset(null);
             }}
             aria-describedby={`${id}-total`}
@@ -178,44 +219,7 @@ export function Conversor({
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-8" role="group" aria-label="Teclas da calculadora">
-        {KEYS.map((k) => (
-          <button
-            key={k.label}
-            type="button"
-            onClick={() => insert(k.insert)}
-            className="bg-muted hover:bg-accent pressable focus-visible:ring-ring/40 h-11 rounded-xl text-lg font-bold outline-none focus-visible:ring-[3px]"
-            aria-label={k.label === "−" ? "menos" : k.label === "×" ? "vezes" : k.label === "÷" ? "dividido por" : k.label === "+" ? "mais" : k.label === "(" ? "abre parêntese" : "fecha parêntese"}
-          >
-            {k.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => {
-            setExpr((s) => s.replace(/\s*\S\s*$/, ""));
-            setActivePreset(null);
-          }}
-          className="bg-muted hover:bg-accent pressable focus-visible:ring-ring/40 grid h-11 place-items-center rounded-xl outline-none focus-visible:ring-[3px]"
-          aria-label="Apagar o último caractere"
-        >
-          <Delete className="size-5" aria-hidden />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setExpr("");
-            setActivePreset(null);
-            inputRef.current?.focus();
-          }}
-          className="bg-muted hover:bg-accent pressable focus-visible:ring-ring/40 h-11 rounded-xl text-sm font-bold outline-none focus-visible:ring-[3px]"
-          aria-label="Limpar"
-        >
-          C
-        </button>
-      </div>
-
-      <p id={`${id}-total`} aria-live="polite" className="text-muted-foreground min-h-5 px-1 text-sm">
+      <p id={`${id}-total`} aria-live="polite" className="text-muted-foreground px-1 text-sm empty:hidden">
         {showTotal ? (
           <>
             = <span data-numeric className="text-foreground font-bold">{FORMAT[from](value)}</span>
@@ -255,6 +259,27 @@ export function Conversor({
             );
           })}
       </ul>
+      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Teclado da calculadora">
+        {KEYS.map((k) => (
+          <button
+            key={k.label}
+            type="button"
+            onClick={() => press(k)}
+            aria-label={k.aria}
+            className={cn(
+              "pressable focus-visible:ring-ring/40 h-12 rounded-2xl text-xl font-bold outline-none select-none focus-visible:ring-[3px]",
+              k.wide && "col-span-2",
+              k.kind === "digit" && "bg-card hover:bg-accent border",
+              k.kind === "op" && "bg-primary/12 text-primary hover:bg-primary/20",
+              k.kind === "fn" && k.action !== "equals" && "bg-muted hover:bg-accent text-base",
+              k.action === "equals" && "bg-primary text-primary-foreground hover:bg-primary/90",
+            )}
+          >
+            {k.label}
+          </button>
+        ))}
+      </div>
+
       {brlPerPygOverride ? (
         <p className="text-muted-foreground px-1 text-xs text-pretty">
           Real ⇄ guarani usa a cotação da Brás Câmbio ({formatPYG(brlPerPygOverride)} por R$ 1). O resto usa o dólar da
