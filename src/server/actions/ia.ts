@@ -80,6 +80,7 @@ export async function testAssistant(question: string): Promise<TestResult> {
   try {
     const answer = await answerQuestion(ctx, q, { useAi: true });
     const ms = Date.now() - started;
+    await logTest(db, staff.id, q, answer ? `[${answer.mode} | ${answer.provider ?? "-"} | ${answer.tools.join(",") || "-"} | ${ms} ms${answer.rejected?.length ? ` | barrado: ${answer.rejected.join(",")}` : ""}]\n${answer.text}` : `[menu | ${ms} ms]`);
     if (!answer) {
       return {
         ok: true,
@@ -93,6 +94,20 @@ export async function testAssistant(question: string): Promise<TestResult> {
     console.error("[ia] teste falhou:", e instanceof Error ? e.message : e);
     return { ok: false, message: "A IA deu erro neste teste. Tente de novo em instantes." };
   }
+}
+
+/**
+ * Guarda o teste (pergunta e resposta da representação, sem dado de aluno) para
+ * dar para revisar depois o que a IA errou. kind 'test' não conta nos tetos.
+ */
+async function logTest(db: ReturnType<typeof createServiceClient>, staffId: string, question: string, answer: string) {
+  const phone = `teste-painel`;
+  const { error } = await db.from("bot_messages").insert([
+    { phone, student_id: staffId, direction: "in", kind: "test", body: question.slice(0, 2000) },
+    { phone, student_id: staffId, direction: "out", kind: "test", body: answer.slice(0, 2000) },
+  ]);
+  if (error) console.warn("[ia] teste não registrado:", error.message);
+  console.info(`[ia] teste do painel: ${answer.split("\n")[0]}`);
 }
 
 // ---------------------------------------------------------------------------
