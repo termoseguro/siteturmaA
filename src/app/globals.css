@@ -358,6 +358,41 @@
   }
 }
 
+/* Crush secreto: coração que "pula" ao cutucar e os dois avatares que se encontram no match. */
+@keyframes crush-pop {
+  0% {
+    scale: 0.4;
+    opacity: 0;
+  }
+  60% {
+    scale: 1.25;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes crush-left {
+  from {
+    translate: -40px 0;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+@keyframes crush-right {
+  from {
+    translate: 40px 0;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+
 /* Movimento reduzido: sem deslocamento, só troca imediata. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(*),

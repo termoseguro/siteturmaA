@@ -15,6 +15,7 @@ import { requireStudent } from "@/lib/auth/guards";
 import { cityLabel } from "@/lib/cities";
 import { formatPhone } from "@/lib/phone";
 import { getMyPracticalGroup, needsPracticalGroup } from "@/lib/practical-groups";
+import { relationshipLabel } from "@/lib/relationship";
 import { profileCompletion } from "@/lib/social";
 import { signedAvatarUrls } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
@@ -49,10 +50,13 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
   const saved = params.salvo === "1";
   const profile = await requireStudent();
   const supabase = await createClient();
-  const [{ data: priv }, practical] = await Promise.all([
+  const [{ data: priv }, practical, { data: rel }] = await Promise.all([
     supabase.from("student_private").select("phone_e164, email, birth_date").eq("student_id", profile.id).maybeSingle(),
     getMyPracticalGroup(profile.id),
+    supabase.from("relationship_status").select("status, visibility").eq("student_id", profile.id).maybeSingle(),
   ]);
+  const relLabel = relationshipLabel(rel?.status);
+  const relationship = relLabel ? (rel?.visibility === "turma" ? relLabel : `${relLabel} · só no Crush`) : null;
   const urls = await signedAvatarUrls([profile.avatar_path]);
   const avatar = profile.avatar_path ? urls[profile.avatar_path] : undefined;
 
@@ -118,6 +122,7 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
           canHelp: profile.can_help,
           needsHelp: profile.needs_help,
           interests: profile.interests,
+          relationship,
         }}
       />
 

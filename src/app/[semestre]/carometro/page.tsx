@@ -12,6 +12,7 @@ import { APP_TIMEZONE } from "@/lib/env";
 import { formatPhone, whatsappLink } from "@/lib/phone";
 import { getSemesterByCode } from "@/lib/semesters";
 import { TurmaTabs } from "@/components/mural/turma-tabs";
+import { relationshipLabel } from "@/lib/relationship";
 import { LANGUAGE_LABEL, type Language } from "@/lib/social";
 import { signedAvatarUrls } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
@@ -72,7 +73,7 @@ export default async function CarometroPage({ params }: PageProps<"/[semestre]/c
 
   const rows = directory ?? [];
   const ids = rows.map((r) => r.student_id);
-  const [{ data: extras }, avatarUrls] = await Promise.all([
+  const [{ data: extras }, avatarUrls, { data: rels }] = await Promise.all([
     ids.length
       ? supabase
           .from("profiles")
@@ -80,7 +81,12 @@ export default async function CarometroPage({ params }: PageProps<"/[semestre]/c
           .in("id", ids)
       : Promise.resolve({ data: [] }),
     signedAvatarUrls(rows.map((r) => r.avatar_path)),
+    // Estado civil: o RLS só devolve quem escolheu "toda a turma" (e a própria linha).
+    ids.length
+      ? supabase.from("relationship_status").select("student_id, status, visibility").in("student_id", ids).eq("visibility", "turma")
+      : Promise.resolve({ data: [] }),
   ]);
+  const relById = new Map((rels ?? []).map((r) => [r.student_id, relationshipLabel(r.status)]));
   const extraById = new Map((extras ?? []).map((e) => [e.id, e]));
   const today = todayDayMonth.format(new Date());
 
@@ -125,6 +131,7 @@ export default async function CarometroPage({ params }: PageProps<"/[semestre]/c
         canHelp: extra?.can_help ?? [],
         needsHelp: extra?.needs_help ?? [],
         interests: extra?.interests ?? [],
+        relationship: relById.get(r.student_id) ?? null,
       },
       kudosHref: isMe ? null : `/${semestre}/mural?elogiar=${r.student_id}`,
       // Busca também por "quem ajuda com", hobbies, origem e idiomas.

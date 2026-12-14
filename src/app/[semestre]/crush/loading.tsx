@@ -1,23 +1,27 @@
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { PageHeaderSkeleton, SectionTitleSkeleton } from "@/components/ui/skeletons";
 
-/** Esqueleto do crush secreto: aviso, pessoas (avatar + nome + botão) e preferências. */
+/** Esqueleto do crush secreto: herói das cutucadas, filtros e a grade de cartões com foto. */
 export default function Loading() {
   return (
     <SkeletonGroup label="Carregando…" className="flex flex-col gap-6">
       <PageHeaderSkeleton titleWidth="w-48" />
-      <Skeleton className="h-14 w-full rounded-2xl" />
+      <Skeleton className="h-36 w-full rounded-3xl" />
       <div className="flex flex-col gap-3">
         <SectionTitleSkeleton className="w-56" />
-        <div className="flex flex-col gap-2">
+        <Skeleton className="h-11 w-full rounded-xl" />
+        <div className="flex gap-2">
+          <Skeleton className="h-9 w-36 rounded-full" />
+          <Skeleton className="h-9 w-36 rounded-full" />
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="squircle bg-card shadow-card flex items-center gap-3 rounded-3xl border p-3">
-              <Skeleton className="size-12 shrink-0 rounded-full" />
-              <div className="flex flex-1 flex-col gap-1.5">
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="h-3 w-20" />
+            <div key={i} className="squircle bg-card shadow-card flex flex-col overflow-hidden rounded-3xl border">
+              <Skeleton className="aspect-[4/5] w-full rounded-none" />
+              <div className="flex flex-col gap-2 p-3">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-11 w-full rounded-xl" />
               </div>
-              <Skeleton className="h-9 w-24 rounded-lg" />
             </div>
           ))}
         </div>

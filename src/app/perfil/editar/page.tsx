@@ -27,9 +27,10 @@ function splitPhone(e164: string | null | undefined): { country: PhoneCountry; n
 export default async function EditarPerfilPage() {
   const profile = await requireStudent();
   const supabase = await createClient();
-  const [{ data: priv }, practical] = await Promise.all([
+  const [{ data: priv }, practical, { data: rel }] = await Promise.all([
     supabase.from("student_private").select("phone_e164").eq("student_id", profile.id).maybeSingle(),
     getMyPracticalGroup(profile.id),
+    supabase.from("relationship_status").select("status, visibility").eq("student_id", profile.id).maybeSingle(),
   ]);
   const urls = await signedAvatarUrls([profile.avatar_path]);
   const avatar = profile.avatar_path ? (urls[profile.avatar_path] ?? null) : null;
@@ -65,6 +66,8 @@ export default async function EditarPerfilPage() {
           canHelp: profile.can_help,
           needsHelp: profile.needs_help,
           interests: profile.interests,
+          relationshipStatus: rel?.status ?? "",
+          relationshipVisibility: rel?.visibility === "turma" ? "turma" : "crush",
         }}
       />
     </main>

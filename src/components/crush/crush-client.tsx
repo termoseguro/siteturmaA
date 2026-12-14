@@ -1,250 +1,218 @@
 "use client";
 
-import { startTransition, useEffect, useState, useTransition, type FormEvent } from "react";
-import { Ban, Flag, Hand, Heart, Loader2, LogOut, MoreHorizontal, X } from "lucide-react";
+import { useState, useTransition, type ReactNode } from "react";
+import { ChevronDown, Handshake, Heart, Loader2, Lock, LogOut, ShieldCheck, Sparkles, X } from "lucide-react";
 
-import { useIdempotentAction } from "@/components/admin/use-idempotent-action";
-import { Field } from "@/components/forms/field";
-import { FormMessage } from "@/components/forms/form-message";
-import { SubmitButton } from "@/components/forms/submit-button";
-import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { RelationshipPicker } from "@/components/social/relationship-picker";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { relationshipLabel, type RelationshipStatus, type RelationshipVisibility } from "@/lib/relationship";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { blockCrush, joinCrush, leaveCrush, poke, reportCrush, setCrushIntent } from "@/server/actions/crush";
+import { blockCrush, joinCrush, leaveCrush, setCrushIntent } from "@/server/actions/crush";
+import { saveRelationship } from "@/server/actions/relationship";
 
 export type Intent = "namoro" | "amizade" | "tanto_faz";
 export const INTENT_LABEL: Record<Intent, string> = { namoro: "Namoro", amizade: "Amizade", tanto_faz: "Tanto faz" };
+const INTENT_HINT: Record<Intent, string> = {
+  namoro: "Quero conhecer alguém",
+  amizade: "Só amizade, sem clima",
+  tanto_faz: "Deixa rolar",
+};
+const INTENT_ICON: Record<Intent, ReactNode> = {
+  namoro: <Heart aria-hidden />,
+  amizade: <Handshake aria-hidden />,
+  tanto_faz: <Sparkles aria-hidden />,
+};
 
-const spin = <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />;
+export const spin = <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />;
 
-function IntentPicker({ value, onChange, name = "intent" }: { value: Intent; onChange: (v: Intent) => void; name?: string }) {
+type Result = { ok?: boolean; message?: string };
+export function notify(res: Result, fallback = "Pronto, está salvo.") {
+  if (res.ok) toast.success(res.message ?? fallback);
+  else toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
+}
+
+/** Três opções grandes, com ícone e uma linha de explicação. */
+function IntentPicker({ value, onChange, idPrefix }: { value: Intent; onChange: (v: Intent) => void; idPrefix: string }) {
   return (
-    <div role="radiogroup" aria-label="O que você procura" className="bg-muted grid grid-cols-3 gap-1 rounded-xl p-1">
-      {(Object.keys(INTENT_LABEL) as Intent[]).map((k) => (
-        <button
-          key={k}
-          type="button"
-          role="radio"
-          name={name}
-          aria-checked={value === k}
-          onClick={() => onChange(k)}
-          className={cn(
-            "rounded-lg py-2 text-sm transition-colors",
-            value === k ? "bg-card shadow-card font-semibold" : "text-muted-foreground font-medium",
-          )}
-        >
-          {INTENT_LABEL[k]}
-        </button>
-      ))}
-    </div>
+    <fieldset className="flex flex-col gap-2">
+      <legend className="text-foreground/90 mb-2 text-sm font-semibold">O que você procura</legend>
+      <div className="grid grid-cols-3 gap-2">
+        {(Object.keys(INTENT_LABEL) as Intent[]).map((k) => (
+          <label
+            key={k}
+            className={cn(
+              "squircle flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 text-center transition-[background-color,border-color,color] [&_svg]:size-5",
+              "has-[:focus-visible]:ring-ring/40 has-[:focus-visible]:ring-[3px]",
+              value === k ? "border-primary/50 bg-primary/8 text-primary" : "text-muted-foreground hover:bg-accent",
+            )}
+          >
+            <input type="radio" name={`${idPrefix}-intent`} value={k} checked={value === k} onChange={() => onChange(k)} className="sr-only" />
+            {INTENT_ICON[k]}
+            <span className={cn("text-sm font-bold", value === k ? "text-primary" : "text-foreground")}>{INTENT_LABEL[k]}</span>
+            <span className="text-xs leading-tight">{INTENT_HINT[k]}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
-/** Entrada: regras claras + aceite. */
-export function CrushJoin() {
+const RULES = [
+  { icon: <Lock aria-hidden />, title: "Ninguém vê quem cutucou quem", text: "Nem a representação. Só quem também entrou vê você aqui." },
+  { icon: <Heart aria-hidden />, title: "Match só se for dos dois lados", text: "Se não for recíproco, a pessoa nunca fica sabendo." },
+  { icon: <ShieldCheck aria-hidden />, title: "Respeito acima de tudo", text: "10 cutucadas por dia, sem desfazer. Dá para bloquear e denunciar." },
+];
+
+/** Entrada: o que é, como funciona, o que você procura e o aceite. */
+export function CrushJoin({ status, visibility }: { status: RelationshipStatus | ""; visibility: RelationshipVisibility }) {
   const [intent, setIntent] = useState<Intent>("tanto_faz");
+  const [rel, setRel] = useState({ status, visibility });
   const [agreed, setAgreed] = useState(false);
   const [pending, start] = useTransition();
   return (
-    <div className="surface squircle flex flex-col gap-4 rounded-3xl p-5">
-      <h2 className="text-lg font-bold tracking-[-0.02em]">Como funciona</h2>
-      <ul className="text-foreground/90 flex list-disc flex-col gap-1.5 pl-5 text-sm text-pretty">
-        <li>Só quem entrar aparece aqui, e só para quem também entrou. Quem não entrou não sabe quem está.</li>
-        <li>A cutucada é secreta. Ninguém vê quem cutucou quem, nem a representação.</li>
-        <li>Se duas pessoas se cutucarem, vira match e as duas ficam sabendo.</li>
-        <li>Até 10 cutucadas por dia, sem desfazer. Pense antes de cutucar.</li>
-        <li>Dá para bloquear ou denunciar qualquer pessoa. Brincadeira de mau gosto tira a pessoa daqui.</li>
-        <li>Saiu? Tudo é apagado na hora.</li>
+    <div className="flex flex-col gap-5">
+      <ul className="surface squircle flex flex-col divide-y rounded-3xl">
+        {RULES.map((r) => (
+          <li key={r.title} className="flex items-start gap-3.5 p-4">
+            <span className="bg-brand-soft text-primary grid size-10 shrink-0 place-items-center rounded-full [&_svg]:size-5">{r.icon}</span>
+            <div className="min-w-0">
+              <p className="font-bold">{r.title}</p>
+              <p className="text-muted-foreground text-sm text-pretty">{r.text}</p>
+            </div>
+          </li>
+        ))}
       </ul>
-      <Field id="intent" label="O que você procura">
-        <IntentPicker value={intent} onChange={setIntent} />
-      </Field>
-      <label className="flex items-start gap-2.5 text-sm">
-        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="accent-primary mt-0.5 size-4" />
-        <span>Tenho 18 anos ou mais e vou respeitar os colegas.</span>
-      </label>
-      <Button
-        variant="brand"
-        size="lg"
-        disabled={!agreed || pending}
-        onClick={() =>
-          start(async () => {
-            const res = await joinCrush(intent);
-            if (res.ok) toast.success(res.message ?? "Pronto.");
-            else toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
-          })
-        }
-      >
-        {pending ? spin : <Heart aria-hidden />} Entrar no crush secreto
-      </Button>
+
+      <div className="surface squircle flex flex-col gap-5 rounded-3xl p-5">
+        <IntentPicker idPrefix="join" value={intent} onChange={setIntent} />
+        <RelationshipPicker idPrefix="join-rel" status={rel.status} visibility={rel.visibility} onChange={(s, v) => setRel({ status: s, visibility: v })} />
+        <label className="bg-muted/60 flex cursor-pointer items-start gap-3 rounded-2xl p-3.5 text-sm">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="accent-primary mt-0.5 size-5 shrink-0" />
+          <span className="text-pretty">Tenho 18 anos ou mais e vou respeitar os colegas. Sei que brincadeira de mau gosto tira a pessoa daqui.</span>
+        </label>
+        <Button
+          variant="brand"
+          size="lg"
+          className="h-14 text-base"
+          disabled={!agreed || pending}
+          onClick={() =>
+            start(async () => {
+              const res = await joinCrush(intent);
+              if (res.ok && rel.status) await saveRelationship(rel.status, rel.visibility);
+              notify(res, "Pronto.");
+            })
+          }
+        >
+          {pending ? spin : <Heart aria-hidden />} Entrar no Crush secreto
+        </Button>
+      </div>
     </div>
   );
 }
 
-function ReportForm({ personId, name, onDone }: { personId: string; name: string; onDone: () => void }) {
-  const [state, action, pending] = useIdempotentAction(reportCrush);
-  const err = state.fieldErrors ?? {};
-  useEffect(() => {
-    if (state.ok) {
-      toast.success(state.message ?? "Enviado.");
-      onDone();
-    }
-  }, [state, onDone]);
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    startTransition(() => action(formData));
-  }
-  return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3 pt-2">
-      <input type="hidden" name="reported_id" value={personId} />
-      <Field id={`reason-${personId}`} label={`Denunciar ${name.split(" ")[0]}`} error={err.reason} hint="Vai só para a representação. A pessoa fica bloqueada para você.">
-        <Textarea id={`reason-${personId}`} name="reason" rows={3} maxLength={500} required />
-      </Field>
-      <FormMessage state={state.ok ? {} : state} />
-      <div className="flex gap-2">
-        <SubmitButton pending={pending} pendingText="Enviando…" variant="destructive" size="sm">
-          Enviar denúncia
-        </SubmitButton>
-        <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-          Voltar
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-/** Card de uma pessoa: cutucar, bloquear, denunciar. */
-export function CrushPerson({
-  id,
-  name,
-  avatarUrl,
-  intent,
-  poked,
-}: {
-  id: string;
-  name: string;
-  avatarUrl: string | null;
-  intent: Intent;
-  poked: boolean;
-}) {
-  const [pending, start] = useTransition();
-  const [menu, setMenu] = useState<null | "menu" | "report" | "block">(null);
-
-  function run(fn: () => Promise<{ ok?: boolean; message?: string; match?: boolean }>) {
-    start(async () => {
-      const res = await fn();
-      if (res.ok) toast.success(res.match ? "💘 " + (res.message ?? "Match!") : (res.message ?? "Pronto, está salvo."));
-      else toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
-    });
-  }
-
-  return (
-    <li className="bg-card shadow-card squircle flex flex-col rounded-3xl border p-3">
-      <div className="flex items-center gap-3">
-        <Avatar name={name} src={avatarUrl} size="lg" decorative />
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-bold">{name}</p>
-          <Badge variant="muted">{INTENT_LABEL[intent]}</Badge>
-        </div>
-        {poked ? (
-          <span className="text-muted-foreground inline-flex items-center gap-1 text-xs font-semibold">
-            <Hand className="size-4" aria-hidden /> Cutucado
-          </span>
-        ) : (
-          <Button size="sm" variant="default" disabled={pending} onClick={() => run(() => poke(id))} aria-label={`Cutucar ${name}`}>
-            {pending ? spin : <Hand aria-hidden />} Cutucar
-          </Button>
-        )}
-        <Button size="icon" variant="ghost" aria-label={`Mais opções sobre ${name}`} aria-expanded={menu !== null} onClick={() => setMenu(menu ? null : "menu")}>
-          {menu ? <X aria-hidden /> : <MoreHorizontal aria-hidden />}
-        </Button>
-      </div>
-      {menu === "menu" ? (
-        <div className="flex flex-wrap gap-2 pt-3">
-          <Button size="sm" variant="outline" onClick={() => setMenu("block")}>
-            <Ban aria-hidden /> Bloquear
-          </Button>
-          <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setMenu("report")}>
-            <Flag aria-hidden /> Denunciar
-          </Button>
-        </div>
-      ) : null}
-      {menu === "block" ? (
-        <div className="flex flex-wrap items-center gap-2 pt-3 text-sm">
-          <span className="text-muted-foreground flex-1">Vocês deixam de se ver aqui e as cutucadas somem.</span>
-          <Button size="sm" variant="destructive" disabled={pending} onClick={() => run(() => blockCrush(id))}>
-            {pending ? spin : <Ban aria-hidden />} Bloquear
-          </Button>
-        </div>
-      ) : null}
-      {menu === "report" ? <ReportForm personId={id} name={name} onDone={() => setMenu(null)} /> : null}
-    </li>
-  );
-}
-
-/** Desfazer match = bloquear (apaga as cutucadas dos dois lados). */
+/** Desfazer match = bloquear (apaga as cutucadas dos dois lados). Confirmação em dois toques. */
 export function UnmatchButton({ id, name }: { id: string; name: string }) {
   const [pending, start] = useTransition();
   const [confirm, setConfirm] = useState(false);
-  return confirm ? (
-    <Button
-      size="sm"
-      variant="destructive"
-      disabled={pending}
-      onClick={() =>
-        start(async () => {
-          const res = await blockCrush(id);
-          if (res.ok) toast.success("Match desfeito.");
-          else toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
-        })
-      }
+  if (confirm) {
+    return (
+      <div className="flex w-full flex-col gap-1.5">
+        <Button
+          size="sm"
+          variant="destructive"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              const res = await blockCrush(id);
+              notify(res.ok ? { ok: true, message: "Match desfeito." } : res);
+            })
+          }
+        >
+          {pending ? spin : null} Desfazer
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>
+          Cancelar
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-label={`Desfazer match com ${name}`}
+      onClick={() => setConfirm(true)}
+      className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring/40 hit-slop absolute top-2 right-2 grid size-8 place-items-center rounded-full transition-colors outline-none focus-visible:ring-[3px] [&_svg]:size-4"
     >
-      {pending ? spin : null} Desfazer e bloquear
-    </Button>
-  ) : (
-    <Button size="icon" variant="ghost" aria-label={`Desfazer match com ${name}`} onClick={() => setConfirm(true)}>
       <X aria-hidden />
-    </Button>
+    </button>
   );
 }
 
-/** Preferências: mudar o que procura e sair (apaga tudo). */
-export function CrushSettings({ intent }: { intent: Intent }) {
+/** Preferências recolhidas: o que procura, estado civil e sair (apaga tudo). */
+export function CrushSettings({
+  intent,
+  status,
+  visibility,
+  defaultOpen = false,
+}: {
+  intent: Intent;
+  status: RelationshipStatus | "";
+  visibility: RelationshipVisibility;
+  defaultOpen?: boolean;
+}) {
   const [value, setValue] = useState<Intent>(intent);
+  const [rel, setRel] = useState({ status, visibility });
   const [pending, start] = useTransition();
   const [confirm, setConfirm] = useState(false);
-  function run(fn: () => Promise<{ ok?: boolean; message?: string }>) {
-    start(async () => {
-      const res = await fn();
-      if (res.ok) toast.success(res.message ?? "Pronto, está salvo.");
-      else toast.error(res.message ?? "Não foi possível concluir. Confira sua internet e tente de novo.");
-    });
-  }
+  const run = (fn: () => Promise<Result>) => start(async () => notify(await fn()));
+  const summary = [INTENT_LABEL[value], relationshipLabel(rel.status)].filter(Boolean).join(" · ");
+
   return (
-    <div className="flex flex-col gap-3">
-      <IntentPicker
-        value={value}
-        onChange={(v) => {
-          setValue(v);
-          run(() => setCrushIntent(v));
-        }}
-      />
-      {confirm ? (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground flex-1">Suas cutucadas e matches serão apagados.</span>
-          <Button size="sm" variant="destructive" disabled={pending} onClick={() => run(leaveCrush)}>
-            {pending ? spin : <LogOut aria-hidden />} Sair e apagar tudo
-          </Button>
+    <details open={defaultOpen} className="surface squircle group rounded-3xl [&_summary::-webkit-details-marker]:hidden">
+      <summary className="focus-visible:ring-ring/40 flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-3xl px-5 py-3 outline-none focus-visible:ring-[3px]">
+        <div className="min-w-0 flex-1">
+          <p className="font-bold">Suas preferências</p>
+          <p className="text-muted-foreground truncate text-sm">{summary}</p>
         </div>
-      ) : (
-        <Button size="sm" variant="ghost" className="text-destructive self-start" onClick={() => setConfirm(true)}>
-          <LogOut aria-hidden /> Sair do crush secreto
-        </Button>
-      )}
-    </div>
+        <ChevronDown className="text-muted-foreground size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+      </summary>
+      <div className="flex flex-col gap-5 border-t px-5 pt-4 pb-5">
+        <IntentPicker
+          idPrefix="settings"
+          value={value}
+          onChange={(v) => {
+            setValue(v);
+            run(() => setCrushIntent(v));
+          }}
+        />
+        <RelationshipPicker
+          idPrefix="settings-rel"
+          status={rel.status}
+          visibility={rel.visibility}
+          onChange={(s, v) => {
+            setRel({ status: s, visibility: v });
+            run(() => saveRelationship(s, v));
+          }}
+        />
+        {confirm ? (
+          <div className="bg-destructive/8 flex flex-col gap-3 rounded-2xl p-3.5 text-sm">
+            <p className="text-pretty">Suas cutucadas e matches serão apagados na hora. Não dá para recuperar.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="destructive" disabled={pending} onClick={() => run(leaveCrush)}>
+                {pending ? spin : <LogOut aria-hidden />} Sair e apagar tudo
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>
+                Cancelar
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button size="sm" variant="ghost" className="text-destructive self-start" onClick={() => setConfirm(true)}>
+            <LogOut aria-hidden /> Sair do Crush secreto
+          </Button>
+        )}
+      </div>
+    </details>
   );
 }

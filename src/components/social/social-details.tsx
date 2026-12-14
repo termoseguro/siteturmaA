@@ -1,4 +1,4 @@
-import { AtSign, Globe, HandHelping, Heart, Languages, LifeBuoy } from "lucide-react";
+import { AtSign, Globe, HandHelping, Heart, HeartHandshake, Languages, LifeBuoy } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { LANGUAGE_LABEL, type Language } from "@/lib/social";
@@ -12,11 +12,13 @@ export type SocialInfo = {
   canHelp: string[];
   needsHelp: string[];
   interests: string[];
+  /** Estado civil já em texto (ex.: "Solteiro(a)"), só quando a pessoa deixou a turma ver. */
+  relationship?: string | null;
 };
 
 export function hasSocialInfo(s: SocialInfo) {
   return Boolean(
-    s.bio || s.hometown || s.instagram || s.languages.length || s.canHelp.length || s.needsHelp.length || s.interests.length,
+    s.bio || s.hometown || s.instagram || s.languages.length || s.canHelp.length || s.needsHelp.length || s.interests.length || s.relationship,
   );
 }
 
@@ -29,8 +31,13 @@ export function SocialDetails({ info, className }: { info: SocialInfo; className
       <ChipRow icon={<HandHelping />} label="Posso ajudar com" items={info.canHelp} tone="bg-success/12 text-success" />
       <ChipRow icon={<LifeBuoy />} label="Preciso de ajuda com" items={info.needsHelp} tone="bg-warning/14 text-warning" />
       <ChipRow icon={<Heart />} label="Curte" items={info.interests} tone="bg-primary/10 text-primary" />
-      {info.languages.length || info.hometown || info.instagram ? (
+      {info.languages.length || info.hometown || info.instagram || info.relationship ? (
         <dl className="text-muted-foreground flex flex-col gap-2 text-sm">
+          {info.relationship ? (
+            <Meta icon={<HeartHandshake />} label="Estado civil">
+              {info.relationship}
+            </Meta>
+          ) : null}
           {info.languages.length ? (
             <Meta icon={<Languages />} label="Idiomas">
               {info.languages.map((l) => LANGUAGE_LABEL[l as Language] ?? l).join(", ")}
