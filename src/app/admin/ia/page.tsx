@@ -3,9 +3,11 @@ import type { Metadata } from "next";
 import { Badge } from "@/components/ui/badge";
 import { aiProviders } from "@/lib/ai/llm";
 import { createClient } from "@/lib/supabase/server";
+import { AUTOMATIONS, automationSettings, type AutomationKind } from "@/lib/whatsapp/automations";
 import { aiLimits, botCallNames } from "@/lib/whatsapp/config";
 import { AiSwitch } from "./ai-switch";
 import { AiTester } from "./ai-tester";
+import { AutomationSwitches } from "./automation-switches";
 import { FaqEditor, type FaqRow } from "./faq-editor";
 
 export const metadata: Metadata = { title: "IA da turma" };
@@ -37,6 +39,13 @@ export default async function AdminIaPage() {
       .limit(200),
   ]);
 
+  const autoSettings = await automationSettings(supabase);
+  const autoRows = (Object.keys(AUTOMATIONS) as AutomationKind[]).map((k) => ({
+    kind: k,
+    label: AUTOMATIONS[k].label,
+    hint: AUTOMATIONS[k].hint,
+    enabled: autoSettings[k],
+  }));
   const enabled = !setting || setting.value === true || setting.value === "true";
   const providers = aiProviders().map((p) => providerLabel(p.name));
   const limits = aiLimits();
@@ -84,6 +93,19 @@ export default async function AdminIaPage() {
             </span>
           </div>
         </div>
+      </section>
+
+      <section className="flex flex-col gap-3" aria-labelledby="ia-auto">
+        <div className="flex flex-col gap-1">
+          <h2 id="ia-auto" className="text-lg font-bold">
+            Disparos automáticos
+          </h2>
+          <p className="text-muted-foreground text-sm text-pretty">
+            Você publica no portal e o bot avisa nos grupos sozinho. Sempre uma mensagem por grupo, juntando os itens, fora do
+            horário de silêncio e com no máximo seis disparos automáticos por grupo por dia.
+          </p>
+        </div>
+        <AutomationSwitches rows={autoRows} />
       </section>
 
       <section className="flex flex-col gap-3" aria-labelledby="ia-teste">

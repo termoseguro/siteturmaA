@@ -592,6 +592,25 @@ export type Database = {
           },
         ];
       };
+      bot_auto_posts: {
+        Row: {
+          created_at: string;
+          key: string;
+          kind: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          key: string;
+          kind: string;
+        };
+        Update: {
+          created_at?: string;
+          key?: string;
+          kind?: string;
+        };
+        Relationships: [];
+      };
       bot_messages: {
         Row: {
           body: string | null;

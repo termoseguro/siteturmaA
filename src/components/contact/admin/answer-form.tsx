@@ -46,6 +46,12 @@ export function AnswerForm({ id, initialAnswer }: { id: string; initialAnswer?: 
         placeholder="Escreva a resposta"
         required
       />
+      {initialAnswer ? null : (
+        <label className="flex min-h-11 items-center gap-2.5 text-sm">
+          <input type="checkbox" name="teach" className="accent-primary size-4" />
+          <span className="text-pretty">Ensinar a IA (vira pergunta frequente, sem o nome do aluno)</span>
+        </label>
+      )}
       {state.ok ? null : <FormMessage state={state} />}
       <div className="flex flex-wrap gap-2">
         <SubmitButton size="sm" pending={pending} pendingText="Enviando…">
