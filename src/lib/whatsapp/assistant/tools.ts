@@ -6,7 +6,7 @@ import type { ToolSpec } from "@/lib/ai/llm";
 import { getCambio } from "@/lib/fronteira/cambio";
 import { formatARS, formatBRL, formatPYG, formatSourceStamp, formatUSD } from "@/lib/fronteira/format";
 import { MENSALIDADES, MENSALIDADES_FONTE, semesterNumber } from "@/lib/fronteira/mensalidades";
-import { PONTE_CHANNEL } from "@/lib/fronteira/ponte";
+import { formatMinutes, getPonteInfo } from "@/lib/fronteira/ponte";
 import type { Database } from "@/types/database";
 import { BOT_TIMEZONE } from "../config";
 import { clip } from "../rules";
@@ -313,17 +313,17 @@ async function cambio(ctx: AssistantCtx): Promise<ToolOutput> {
 }
 
 async function ponte(ctx: AssistantCtx): Promise<ToolOutput> {
-  return {
-    text: withLink(
-      [
-        "*Ponte da Amizade ao vivo*",
-        `Câmera 24h (${PONTE_CHANNEL.name}): ${PONTE_CHANNEL.liveUrl}`,
-        "Eu não sei o tamanho da fila: confira na câmera.",
-      ],
-      ctx,
-      "/ponte",
-    ),
-  };
+  const info = await getPonteInfo();
+  const t = info.travessia;
+  const lines = ["*Ponte da Amizade agora*"];
+  if (t && (t.ida !== null || t.volta !== null)) {
+    if (t.ida !== null) lines.push(`• Brasil → Paraguai: cerca de ${formatMinutes(t.ida)}`);
+    if (t.volta !== null) lines.push(`• Paraguai → Brasil: cerca de ${formatMinutes(t.volta)}`);
+    lines.push(`_Tempo estimado (Compras Paraguai), lido às ${fmtWhen(info.checkedAt).split(" às ")[1] ?? ""}_`);
+  } else {
+    lines.push("Não consegui ler o tempo de travessia agora. Confira na câmera.");
+  }
+  return { text: withLink(lines, ctx, "/ponte", "Câmera ao vivo") };
 }
 
 const MATERIAL_KIND: Record<string, string> = {
