@@ -109,6 +109,8 @@ test("publicação pelo privado: comando e confirmação", () => {
   assert.equal(isPublishCommand("aviso: amanhã não tem aula de Bioquímica"), true);
   assert.equal(isPublishCommand("Prova de Anatomia dia 20/12 às 8h"), true);
   assert.equal(isPublishCommand("matéria da prova de fisio: capítulos 1 a 4"), true);
+  assert.equal(isPublishCommand("P1 de Anatomia dia 20/12 às 8h"), true);
+  assert.equal(isPublishCommand("matéria da P2 de Bioquímica: glicólise"), true);
   assert.equal(isPublishCommand("provas"), false);
   assert.equal(isPublishCommand("quando é a prova de anatomia?"), false);
   assert.equal(parseConfirm("OK"), "ok");
@@ -129,4 +131,13 @@ test("plano B sem IA escolhe a consulta pelo assunto", () => {
   assert.equal(routeWithoutAi("como justifico uma falta")?.tool, "links");
   assert.equal(routeWithoutAi("onde pego o atestado")?.tool, "links");
   assert.equal(routeWithoutAi("tem trote esse ano?")?.tool, "perguntas_frequentes");
+});
+
+test("o que cai na prova vai para a Matéria das provas", () => {
+  assert.deepEqual(detectFastIntent("o que cai na prova?"), { tool: "provas" });
+  assert.deepEqual(detectFastIntent("matéria das provas"), { tool: "provas" });
+  assert.deepEqual(routeWithoutAi("o que cai na P1 de anatomia?"), { tool: "provas", args: { prova: "p1", materia: "anatomia" } });
+  assert.deepEqual(routeWithoutAi("qual a matéria da prova final de bioquímica"), { tool: "provas", args: { prova: "final", materia: "bioquimica" } });
+  assert.deepEqual(routeWithoutAi("conteúdo da prova de histologia"), { tool: "provas", args: { materia: "histologia" } });
+  assert.deepEqual(routeWithoutAi("quando é a prova de anatomia?"), { tool: "agenda", args: { tipo: "prova", materia: "anatomia" } });
 });

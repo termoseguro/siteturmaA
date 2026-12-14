@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { queueAnnouncementWhatsApp } from "@/lib/announcements/fanout";
 import { audit } from "@/lib/audit";
+import { examName } from "@/lib/exams";
+import { queueExamWhatsApp } from "@/lib/exams/fanout";
 import { aiConfigured, chat, LlmUnavailableError, type ToolSpec } from "@/lib/ai/llm";
 import { stripPersonalData } from "@/lib/ai/sanitize";
 import type { Database } from "@/types/database";
@@ -17,16 +19,18 @@ import { fmtWhen, localParts } from "./tools";
  * monta uma PRÉVIA e só publica depois do "OK".
  *
  * - Aviso → announcements (publicado) + fila do WhatsApp para o(s) grupo(s).
- * - Prova/entrega/feriado/aula extra/evento → calendar_events. O disparo
+ * - Prova de uma matéria (P1, P2, PF...) → exams ("Matéria das provas"). O banco
+ *   põe na agenda sozinho e o grupo recebe a matéria na hora. Se a prova já
+ *   existe, atualiza só o que veio (ex.: só a matéria, mantendo a data).
+ * - Entrega/feriado/aula extra/evento → calendar_events. O disparo
  *   "Agenda atualizada" avisa o grupo sozinho (10 min depois, dá para corrigir).
- *   A matéria da prova vai na descrição do evento.
  * A IA só organiza o texto em campos; nada é publicado sem a pessoa conferir.
  */
 
 type Db = SupabaseClient<Database>;
 
 export type Draft = {
-  tipo: "aviso" | "evento";
+  tipo: "aviso" | "evento" | "prova";
   titulo: string;
   texto: string;
   urgente: boolean;
@@ -40,7 +44,20 @@ export type Draft = {
     materia: string | null; // nome da matéria (subjects.name)
     conteudo: string | null; // matéria da prova
   };
+  prova?: {
+    materia: string; // subjects.name exato
+    kind: ExamKindDraft;
+    rotulo: string | null; // "prática", "OSCE"...
+    data: string | null; // YYYY-MM-DD
+    hora: string | null; // HH:MM
+    horaFim: string | null;
+    local: string | null;
+    conteudo: string | null; // o que cai (markdown simples)
+  };
 };
+
+const EXAM_KINDS = ["p1", "p2", "p3", "pf", "recuperatoria", "extraordinaria", "outra"] as const;
+type ExamKindDraft = (typeof EXAM_KINDS)[number];
 
 type Lists = { semester: { id: string; code: string; label: string }; groups: { id: string; name: string }[]; subjects: { id: string; name: string }[] };
 
@@ -77,8 +94,9 @@ const DRAFT_TOOL: ToolSpec = {
       properties: {
         tipo: {
           type: "string",
-          enum: ["aviso", "evento", "pergunta"],
-          description: "evento = algo com data (prova, entrega, feriado, aula extra, evento). aviso = comunicado sem data própria. pergunta = a pessoa está perguntando, não publicando.",
+          enum: ["aviso", "prova", "evento", "pergunta"],
+          description:
+            "prova = prova de uma matéria (P1, P2, P3, prova final, recuperatória...): data e/ou o que cai; pode vir sem data. evento = outra coisa com data (entrega, feriado, aula extra, evento). aviso = comunicado sem data própria. pergunta = a pessoa está perguntando, não publicando.",
         },
         titulo: { type: "string", description: "Título curto (até 80 letras). Ex.: 'P1 de Anatomia'." },
         texto: { type: "string", description: "Texto do aviso, fiel ao que a pessoa escreveu, corrigindo só digitação. Para evento, pode ser vazio." },
@@ -89,7 +107,13 @@ const DRAFT_TOOL: ToolSpec = {
         hora: { type: "string", description: "HH:MM em 24 h, ou vazio se o dia todo." },
         local: { type: "string" },
         materia: { type: "string", description: "Nome exato da matéria da lista, ou vazio." },
-        conteudo: { type: "string", description: "Matéria/conteúdo da prova, se citado (ex.: 'capítulos 1 a 4')." },
+        conteudo: {
+          type: "string",
+          description: "O que cai na prova, copiado fiel ao que a pessoa escreveu (sem resumir nem acrescentar). Se for uma lista, um tema por linha começando com '- '.",
+        },
+        prova: { type: "string", enum: [...EXAM_KINDS], description: "Qual prova (tipo prova). 'outra' só para provas com nome próprio (ex.: OSCE)." },
+        rotulo: { type: "string", description: "Complemento da prova, se citado: 'prática', 'teórica', ou o nome quando prova = outra. Senão vazio." },
+        hora_fim: { type: "string", description: "Hora de término HH:MM, se citada." },
       },
       required: ["tipo", "titulo"],
     },
@@ -138,6 +162,52 @@ Chame a ferramenta "rascunho".`;
       .filter((g): g is string => Boolean(g));
     const titulo = clip(s(a.titulo) || clean.split("\n")[0], 80);
 
+    const materiaMatch = lists.subjects.find((x) => x.name.toLowerCase() === s(a.materia).toLowerCase())?.name ?? null;
+    const hm = (v: unknown) => (/^\d{2}:\d{2}$/.test(s(v)) ? s(v) : null);
+    const ymd = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(s(v)) && !Number.isNaN(Date.parse(s(v))) ? s(v) : null);
+
+    // Prova de uma matéria conhecida vai para a Matéria das provas (mesmo se a IA chamou de "evento").
+    if (a.tipo === "prova" || (a.tipo === "evento" && a.kind === "prova" && materiaMatch)) {
+      if (!materiaMatch) {
+        return {
+          ok: false,
+          reason: "erro",
+          message: `Não reconheci a matéria. Mande de novo com o nome dela como está no portal: ${lists.subjects.map((x) => x.name).join(", ") || "nenhuma cadastrada"}.`,
+        };
+      }
+      const kind = EXAM_KINDS.find((k) => k === a.prova) ?? null;
+      const rotulo = clip(s(a.rotulo), 60) || null;
+      if (!kind || (kind === "outra" && !rotulo)) {
+        return { ok: false, reason: "erro", message: "Qual prova é? Mande de novo dizendo P1, P2, P3, prova final ou recuperatória." };
+      }
+      const data = ymd(a.data);
+      const conteudo = s(a.conteudo) || null;
+      if (!data && !conteudo) {
+        return { ok: false, reason: "sem_data", message: "Faltou a data ou o que cai. Mande de novo com pelo menos um dos dois." };
+      }
+      const hora = data ? hm(a.hora) : null;
+      return {
+        ok: true,
+        draft: {
+          tipo: "prova",
+          titulo: `${examName(kind, rotulo)} · ${materiaMatch}`,
+          texto: "",
+          urgente: false,
+          grupos,
+          prova: {
+            materia: materiaMatch,
+            kind,
+            rotulo: rotulo && rotulo.length >= 2 ? rotulo : null,
+            data,
+            hora,
+            horaFim: hora ? hm(a.hora_fim) : null,
+            local: clip(s(a.local), 120) || null,
+            conteudo: conteudo ? conteudo.slice(0, 8000) : null,
+          },
+        },
+      };
+    }
+
     if (a.tipo === "evento") {
       const data = s(a.data);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(Date.parse(data))) {
@@ -146,7 +216,7 @@ Chame a ferramenta "rascunho".`;
       const hora = /^\d{2}:\d{2}$/.test(s(a.hora)) ? s(a.hora) : null;
       const kinds = ["prova", "entrega", "feriado", "aula_extra", "outro"] as const;
       const kind = kinds.find((k) => k === a.kind) ?? "outro";
-      const materia = lists.subjects.find((x) => x.name.toLowerCase() === s(a.materia).toLowerCase())?.name ?? null;
+      const materia = materiaMatch;
       return {
         ok: true,
         draft: {
@@ -173,7 +243,19 @@ const KIND_LABEL = { prova: "Prova", entrega: "Entrega", feriado: "Feriado", aul
 export function previewText(d: Draft): string {
   const para = d.grupos.length ? d.grupos.join(", ") : "turma toda";
   const lines = ["📝 *Prévia, confira antes de publicar*", ""];
-  if (d.tipo === "evento" && d.evento) {
+  if (d.tipo === "prova" && d.prova) {
+    const p = d.prova;
+    const when = p.data ? `${fmtWhen(localToIso(p.data, p.hora), !p.hora)}${p.hora && p.horaFim ? ` até ${p.horaFim}` : ""}` : null;
+    lines.push(
+      `*Matéria da prova: ${d.titulo}*`,
+      `Data: ${when ?? "não informada (se a prova já tiver data no portal, ela é mantida)"}`,
+      ...(p.local ? [`Local: ${p.local}`] : []),
+      "",
+      p.conteudo ? `*O que cai:*\n${clip(p.conteudo, 1500)}` : "O que cai: não informado (se já estiver no portal, é mantido).",
+      "",
+      `Para: ${para}. Se essa prova já existe no portal, eu atualizo. Entra em Matéria das provas, na agenda, e o grupo recebe na hora.`,
+    );
+  } else if (d.tipo === "evento" && d.evento) {
     const e = d.evento;
     const iso = localToIso(e.data, e.hora);
     lines.push(
@@ -199,6 +281,8 @@ export async function publishDraft(db: Db, staffId: string, d: Draft): Promise<s
   if (!lists) return "Não há semestre ativo no portal; não publiquei.";
   const groupIds = d.grupos.map((n) => lists.groups.find((g) => g.name === n)?.id).filter((g): g is string => Boolean(g));
   const base = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ?? "";
+
+  if (d.tipo === "prova" && d.prova) return publishExam(db, staffId, d, lists, groupIds);
 
   if (d.tipo === "evento" && d.evento) {
     const e = d.evento;
@@ -269,4 +353,92 @@ export async function publishDraft(db: Db, staffId: string, d: Draft): Promise<s
   }
   await audit(staffId, "announcement.publish.whatsapp", "announcement", id, { groups: groupIds, urgent: d.urgente });
   return `✅ Aviso publicado no portal.${whatsapp}${base ? `\n${base}/${lists.semester.code}/avisos/${id}` : ""}`;
+}
+
+/**
+ * Prova pelo privado → exams (contrato em docs/materia-das-provas.md). Uma prova por
+ * (matéria, tipo, grupo prático, complemento): se já existe, atualiza só os campos
+ * que vieram; senão cria. Depois enfileira no WhatsApp (mesma função do site).
+ */
+async function publishExam(db: Db, staffId: string, d: Draft, lists: Lists, groupIds: string[]): Promise<string> {
+  const p = d.prova!;
+  const subjectId = lists.subjects.find((s) => s.name === p.materia)?.id;
+  if (!subjectId) return "Não achei essa matéria no portal; não publiquei.";
+  const starts_at = p.data ? localToIso(p.data, p.hora) : null;
+  const ends_at = p.data && p.hora && p.horaFim ? localToIso(p.data, p.horaFim) : null;
+  const base = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ?? "";
+
+  const { data: existing, error: readError } = await db
+    .from("exams")
+    .select("id, label, practical_group_id")
+    .eq("subject_id", subjectId)
+    .eq("kind", p.kind);
+  if (readError) {
+    console.error("[publicar] prova:", readError.message);
+    return "Não consegui consultar as provas do portal. Tente de novo ou use o painel.";
+  }
+
+  const select = "id, semester_id, kind, label, practical_group_id, starts_at, ends_at, all_day, location, content_md, subjects(name), exam_files(id)";
+  const label = (p.rotulo ?? "").toLowerCase();
+  const results: string[] = [];
+  let queued = 0;
+  let noTargets = false;
+  let failedQueue = false;
+  for (const g of groupIds.length ? groupIds : [null]) {
+    const found = (existing ?? []).find((e) => e.practical_group_id === g && (e.label ?? "").toLowerCase() === label);
+    const changes = {
+      ...(starts_at ? { starts_at, ends_at, all_day: !p.hora } : {}),
+      ...(p.local ? { location: p.local } : {}),
+      ...(p.conteudo ? { content_md: p.conteudo } : {}),
+      status: "publicado",
+      updated_by: staffId,
+    };
+    const query = found
+      ? db.from("exams").update(changes).eq("id", found.id)
+      : db.from("exams").insert({
+          semester_id: lists.semester.id,
+          subject_id: subjectId,
+          kind: p.kind,
+          label: p.rotulo,
+          practical_group_id: g,
+          starts_at,
+          ends_at,
+          all_day: starts_at ? !p.hora : false,
+          location: p.local,
+          content_md: p.conteudo,
+          status: "publicado",
+          source: "whatsapp",
+          created_by: staffId,
+          updated_by: staffId,
+        });
+    const { data, error } = await query.select(select).single();
+    if (error || !data) {
+      console.error("[publicar] prova:", error?.message);
+      return "Não consegui salvar a prova. Tente de novo ou use o painel.";
+    }
+    results.push(found ? "atualizada" : "publicada");
+    await audit(staffId, found ? "exam.update.whatsapp" : "exam.create.whatsapp", "exam", data.id, { kind: p.kind, group: g });
+    try {
+      const r = await queueExamWhatsApp(
+        db,
+        { ...data, subject_name: data.subjects?.name ?? p.materia, files_count: data.exam_files?.length ?? 0 },
+        lists.semester.code,
+      );
+      queued += r.queued;
+      noTargets ||= r.noTargets;
+    } catch (e) {
+      console.error("[publicar] fila da prova:", e instanceof Error ? e.message : e);
+      failedQueue = true;
+    }
+  }
+
+  const verb = results.every((r) => r === "atualizada") ? "atualizada" : "publicada";
+  const whatsapp = failedQueue
+    ? " Não entrou na fila do WhatsApp; salve de novo pelo painel para reenviar."
+    : queued
+      ? " Já está na fila do grupo."
+      : noTargets
+        ? " Nenhum grupo de WhatsApp cadastrado para esse público: ficou só no portal."
+        : " Nada mudou para o grupo, então não reenviei.";
+  return `✅ ${d.titulo} ${verb} em Matéria das provas${starts_at ? " e na agenda" : ""}.${whatsapp}${base ? `\n${base}/${lists.semester.code}/provas` : ""}`;
 }

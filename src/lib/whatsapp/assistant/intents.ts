@@ -8,6 +8,7 @@ export type FastIntent =
   | { tool: "cambio" }
   | { tool: "ponte" }
   | { tool: "valores" }
+  | { tool: "provas" }
   | { tool: "agenda"; tipo: "prova" | "todos" }
   | { tool: "horario"; dia: "hoje" | "amanha" | "semana" };
 
@@ -46,6 +47,8 @@ export function detectFastIntent(text: string): FastIntent | null {
   if (only(["ponte", "fila", "camera", "transito", "amizade", "aduana"]) && has("ponte", "aduana")) return { tool: "ponte" };
   if (only(["mensalidade", "mensalidades", "valor", "valores", "custa", "boleto"]) && has("mensalidade", "mensalidades"))
     return { tool: "valores" };
+  if (only(["materia", "materias", "conteudo", "conteudos", "cai", "caem", "prova", "provas", "das", "dos"]) && has("materia", "materias", "conteudo", "conteudos", "cai", "caem"))
+    return { tool: "provas" };
   if (only(["prova", "provas", "avaliacao", "avaliacoes"])) return { tool: "agenda", tipo: "prova" };
   if (only(["agenda", "calendario", "eventos", "datas"])) return { tool: "agenda", tipo: "todos" };
 
@@ -79,7 +82,7 @@ export function looksLikeStudyQuestion(text: string): boolean {
  */
 export function isPublishCommand(text: string): boolean {
   const t = norm(text);
-  return /^(aviso|avisa|avisar|publica|publicar|prova|provas|entrega|feriado|aula extra|evento|agenda|materia da prova|materia das provas|conteudo da prova)\b/.test(t) && t.split(" ").length >= 3;
+  return /^(aviso|avisa|avisar|publica|publicar|prova|provas|p1|p2|p3|pf|prova final|recuperatoria|entrega|feriado|aula extra|evento|agenda|materia d[ao]s? (prova|provas|p1|p2|p3|pf)|conteudo d[ao]s? (prova|p1|p2|p3|pf))\b/.test(t) && t.split(" ").length >= 3;
 }
 
 /** Resposta à prévia: "ok", "pode", "sim, publica" → ok; "cancela", "não" → cancel. */
@@ -111,6 +114,14 @@ export function routeWithoutAi(text: string): Route | null {
   if (has(/\b(aula|aulas|horario|horarios|sala|grade)\b/)) {
     const dia = has(/\bamanha\b/) ? "amanha" : has(/\bsemana\b/) ? "semana" : "hoje";
     return { tool: "horario", args: { dia } };
+  }
+  if (has(/\b(o que cai|que vai cair|cai na|caem|materia d[ao]s? (prova|p1|p2|p3|pf|final)|conteudo d[ao]s? (prova|p1|p2|p3|pf|final))\b/)) {
+    const prova = t.match(/\b(p ?[123]|pf|final|recupera\w*)\b/)?.[1];
+    const materia = t
+      .replace(/\b(o|a|os|as|que|vai|cai|caem|cair|na|no|da|do|de|das|dos|materia|conteudo|prova|provas|p ?[123]|pf|final|recupera\w*|qual|quais|e)\b/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return { tool: "provas", args: { ...(prova ? { prova } : {}), ...(materia.length >= 3 ? { materia } : {}) } };
   }
   if (has(/\b(prova|provas|p1|p2|p3|pf|final|recuperacao|entrega|trabalho|feriado|agenda|calendario)\b/)) {
     const tipo = has(/\b(entrega|trabalho)\b/) ? "entrega" : has(/\bferiado\b/) ? "feriado" : has(/\b(prova|provas|p1|p2|p3|pf|final|recuperacao)\b/) ? "prova" : "todos";
