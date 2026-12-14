@@ -123,8 +123,8 @@ export const MORE_SECTIONS: {
       {
         path: "/mensalidades",
         tone: "indigo",
-        title: "Mensalidades",
-        subtitle: "Tabela da UCP em guaranis e reais",
+        title: "Mensalidade e taxas UCP",
+        subtitle: "Mensalidade e provas, em guaranis e reais",
         icon: Receipt,
       },
       {
@@ -138,7 +138,7 @@ export const MORE_SECTIONS: {
         path: "/ponte",
         tone: "coral",
         title: "Ponte ao vivo",
-        subtitle: "Veja o trânsito antes de atravessar",
+        subtitle: "Tempo de travessia e câmera ao vivo",
         icon: Video,
       },
     ],

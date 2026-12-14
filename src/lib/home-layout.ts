@@ -50,7 +50,7 @@ export const HOME_SHORTCUTS = {
   reunioes: { label: "Reuniões", path: "/reunioes", tone: "violet" },
   fronteira: { label: "Câmbio", path: "/cambio", tone: "green" },
   ponte: { label: "Ponte ao vivo", path: "/ponte", tone: "blue" },
-  mensalidades: { label: "Mensalidades", path: "/mensalidades", tone: "amber" },
+  mensalidades: { label: "Mensalidade e taxas", path: "/mensalidades", tone: "amber" },
   utilidades: { label: "Mais", path: "/utilidades", tone: "blue" },
 } as const satisfies Record<string, { label: string; path: string; tone: QuickActionTone }>;
 

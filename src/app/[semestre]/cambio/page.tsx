@@ -4,9 +4,8 @@ import { ChevronRight, Receipt, Video } from "lucide-react";
 
 import { PageHeader } from "@/components/brand/page-header";
 import { PageTransition } from "@/components/brand/page-transition";
-import { SectionHeading } from "@/components/brand/section-heading";
 import { CambioHero } from "@/components/fronteira/cambio-hero";
-import { Conversor } from "@/components/fronteira/conversor";
+import { CalculadoraSection } from "@/components/fronteira/calculadora-section";
 import { getCambio } from "@/lib/fronteira/cambio";
 import { toFeePreset } from "@/lib/fronteira/fees";
 import { createClient } from "@/lib/supabase/server";
@@ -36,7 +35,7 @@ export default async function CambioPage({ params }: PageProps<"/[semestre]/camb
     getCambio(),
     supabase.from("fee_presets").select("id, label, amount, currency, note").order("sort_order").order("created_at"),
   ]);
-  const { fronteira, bras } = cambio;
+  const { fronteira } = cambio;
   const presets = (feeRows ?? []).map(toFeePreset);
 
   return (
@@ -48,18 +47,7 @@ export default async function CambioPage({ params }: PageProps<"/[semestre]/camb
           <>
             <CambioHero cambio={cambio} />
 
-            <section id="calculadora" className="flex scroll-mt-20 flex-col gap-3" aria-label="Quanto dá">
-              <SectionHeading title="Quanto dá?" />
-              <Conversor
-                presets={presets}
-                brlPerPygOverride={bras?.transferencia ?? null}
-                perUsd={{
-                  BRL: fronteira.usd.brl.value,
-                  PYG: fronteira.usd.pyg.value,
-                  ...(fronteira.usd.ars ? { ARS: fronteira.usd.ars.value } : {}),
-                }}
-              />
-            </section>
+            <CalculadoraSection cambio={cambio} presets={presets} title="Quanto dá?" />
           </>
         ) : (
           <div className="surface squircle flex flex-col gap-1 rounded-3xl p-5">
@@ -73,15 +61,15 @@ export default async function CambioPage({ params }: PageProps<"/[semestre]/camb
             href={`/${semestre}/mensalidades`}
             icon={<Receipt aria-hidden />}
             tone="bg-warning/12 text-warning"
-            title="Mensalidades"
-            subtitle="A tabela da UCP em reais de hoje"
+            title="Mensalidade e taxas UCP"
+            subtitle="A tabela da UCP e as taxas de provas em reais de hoje"
           />
           <NavRow
             href={`/${semestre}/ponte`}
             icon={<Video aria-hidden />}
             tone="bg-destructive/10 text-destructive"
             title="Ponte ao vivo"
-            subtitle="Veja o trânsito antes de atravessar"
+            subtitle="Tempo de travessia e câmera ao vivo"
           />
         </div>
 

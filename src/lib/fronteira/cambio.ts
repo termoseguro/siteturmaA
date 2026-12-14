@@ -108,9 +108,20 @@ export function parseBrasCambio(html: string): BrasRates {
   if (i < 0) throw new Error("Brás Câmbio: cartão do guarani não encontrado");
   // Os dois valores do cartão (transferência, retirada/delivery) vêm logo depois do título.
   const card = html.slice(i, i + 2_500);
-  const values = [...card.matchAll(/font-mono[^>]*>\s*([\d.,]+)\s*</g)].map((m) => parseLocaleNumber(m[1]));
-  const [transferencia = null, retirada = null] = values.map((v) => (inRange(v, 300, 5_000) ? v : null));
-  if (transferencia == null && retirada == null) throw new Error("Brás Câmbio: valores não encontrados");
+  let values = [...card.matchAll(/font-mono[^>]*>\s*([\d.,]+)\s*</g)]
+    .map((m) => parseLocaleNumber(m[1]))
+    .filter((v) => inRange(v, 300, 5_000));
+  // Plano B: o HTML do servidor às vezes vem sem a classe font-mono; lê os números do texto do cartão.
+  const cardText = card.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  if (values.length === 0) {
+    values = [...cardText.matchAll(/(?<![\d.,])(\d{1}\.\d{3}|\d{3,4})(?:,\d+)?(?![\d.,])/g)]
+      .map((m) => parseLocaleNumber(m[0]))
+      .filter((v) => inRange(v, 300, 5_000));
+  }
+  const [transferencia = null, retirada = null] = values;
+  if (transferencia == null && retirada == null) {
+    throw new Error(`Brás Câmbio: valores não encontrados. Trecho: ${cardText.slice(0, 300)}`);
+  }
   const updated = html.match(/A[CT]{1,2}UALIZADA\s+(\d{2}\/\d{2}\s+\d{2}:\d{2})/i)?.[1] ?? null;
   return { transferencia, retirada, updatedAt: updated };
 }
@@ -125,7 +136,7 @@ const cachedFronteira = unstable_cache(
 
 const cachedBras = unstable_cache(
   async () => parseBrasCambio(await fetchHtml(CAMBIO_SOURCES.brasCambio.url)),
-  ["cambio-bras-v1"],
+  ["cambio-bras-v2"],
   { revalidate: REVALIDATE_S, tags: ["cambio"] },
 );
 
