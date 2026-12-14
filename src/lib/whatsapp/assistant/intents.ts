@@ -89,3 +89,38 @@ export function parseConfirm(text: string): "ok" | "cancel" | null {
   if (/^(0|menu|cancela|cancelar|nao|n|desiste|deixa|deixa pra la|esquece|para)$/.test(t)) return "cancel";
   return null;
 }
+
+export type Route = { tool: string; args: Record<string, string> };
+
+/**
+ * Plano B sem IA (todos os provedores fora do ar ou cota estourada): escolhe a
+ * consulta pelo assunto da pergunta. Sempre responde com dado do portal, nunca
+ * com texto inventado.
+ */
+export function routeWithoutAi(text: string): Route | null {
+  const t = norm(text);
+  const has = (re: RegExp) => re.test(t);
+  if (has(/\b(justific\w*|atestado|abon\w*)\b/)) return { tool: "links", args: { busca: text } };
+  if (has(/\b(minhas? faltas?|quantas faltas|faltas? (eu )?tenho|faltei|posso faltar)\b/)) return { tool: "minhas_faltas", args: {} };
+  if (has(/\b(cambio|cotacao|dolar|guarani|reais?)\b/)) return { tool: "cambio", args: {} };
+  if (has(/\b(ponte|aduana|travessia|fila)\b/)) return { tool: "ponte", args: {} };
+  if (has(/\b(mensalidade|boleto|matricula|valor|valores|quanto custa)\b/)) return { tool: "valores", args: {} };
+  if (has(/\b(vaquinha|pix|contribuicao)\b/)) return { tool: "vaquinhas", args: {} };
+  if (has(/\b(compra|lote|jaleco)\b/)) return { tool: "compras", args: {} };
+  if (has(/\b(reuniao|assembleia|pauta)\b/)) return { tool: "reunioes", args: {} };
+  if (has(/\b(aula|aulas|horario|horarios|sala|grade)\b/)) {
+    const dia = has(/\bamanha\b/) ? "amanha" : has(/\bsemana\b/) ? "semana" : "hoje";
+    return { tool: "horario", args: { dia } };
+  }
+  if (has(/\b(prova|provas|p1|p2|p3|pf|final|recuperacao|entrega|trabalho|feriado|agenda|calendario)\b/)) {
+    const tipo = has(/\b(entrega|trabalho)\b/) ? "entrega" : has(/\bferiado\b/) ? "feriado" : has(/\b(prova|provas|p1|p2|p3|pf|final|recuperacao)\b/) ? "prova" : "todos";
+    const materia = t
+      .replace(/\b(quando|qual|quais|e|a|o|as|os|de|da|do|que|dia|data|hora|vai|ser|tem|prova|provas|entrega|trabalho|feriado|agenda|calendario|proxima|proximas|proximo)\b/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return { tool: "agenda", args: { tipo, ...(materia.length >= 3 ? { materia } : {}) } };
+  }
+  if (has(/\b(aviso|avisos|comunicado|recado|novidade)\b/)) return { tool: "avisos", args: {} };
+  if (has(/\b(link|links|secretaria|atestado|documento|formulario|site)\b/)) return { tool: "links", args: { busca: text } };
+  return { tool: "perguntas_frequentes", args: { busca: text } };
+}

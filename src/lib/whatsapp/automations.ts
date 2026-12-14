@@ -26,7 +26,6 @@ export const AUTOMATIONS = {
   calendar: { label: "Agenda atualizada", hint: "Prova, entrega, feriado ou aula extra criada, alterada ou cancelada." },
   meeting: { label: "Reuniões", hint: "Quando uma reunião é marcada e às 8h do dia dela." },
   fund: { label: "Vaquinhas", hint: "Quando abre e na véspera do prazo." },
-  materials: { label: "Materiais novos", hint: "Às 20h, um resumo do que entrou no dia." },
   birthday: { label: "Aniversariantes", hint: "Às 8h, uma mensagem com todos do dia." },
 } as const;
 export type AutomationKind = keyof typeof AUTOMATIONS;
@@ -191,7 +190,6 @@ export async function runAutomations(db: Db, now = new Date()): Promise<Automati
     ["fund", minute % 5 === 0 || (hour >= 18 && hour < 21), funds],
     ["eve", hour >= 18 && hour < 21, eveOfExam],
     ["weekly", wd === 0 && hour >= 19 && hour < 21, weekly],
-    ["materials", hour >= 20 && hour < 22, materials],
   ];
   for (const [kind, due, job] of jobs) {
     if (!settings[kind] || !due) continue;
@@ -392,24 +390,6 @@ async function funds({ db, now, poster, semester, groups }: Ctx) {
       }
     }
   }
-}
-
-/** 20h: materiais publicados nas últimas 24 h, numa mensagem só. */
-async function materials({ db, now, poster, semester, groups }: Ctx) {
-  const key = `materials:${localYmd(now)}`;
-  const { data } = await db
-    .from("materials")
-    .select("title, subjects(name)")
-    .eq("semester_id", semester.id)
-    .eq("status", "publicado")
-    .gte("updated_at", new Date(now.getTime() - 24 * 3600_000).toISOString())
-    .order("created_at")
-    .limit(15);
-  if (!data?.length) return;
-  if (!(await claim(db, key, "materials"))) return;
-  const lines = data.map((m) => `• ${clip(m.title, 90)}${m.subjects?.name ? ` _(${m.subjects.name})_` : ""}`);
-  const msg = withLink(["📚 *Material novo no portal*", ...lines], portal(semester, "/materiais"), "Baixe aqui");
-  for (const g of generals(groups)) await poster.post(g, "materials", msg, [key]);
 }
 
 /** 8h: aniversariantes do dia (só dia/mês; nunca a idade). */

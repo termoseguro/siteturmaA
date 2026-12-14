@@ -5,7 +5,7 @@ import { stripPersonalData } from "@/lib/ai/sanitize";
 import { checkGrounding } from "@/lib/ai/verify";
 import { BOT_TIMEZONE } from "../config";
 import { clip } from "../rules";
-import { detectFastIntent, looksLikeStudyQuestion } from "./intents";
+import { detectFastIntent, looksLikeStudyQuestion, routeWithoutAi } from "./intents";
 import { fmtWhen, runTool, toolsFor, type AssistantCtx } from "./tools";
 
 /**
@@ -32,7 +32,7 @@ export type Answer = {
 export type HistoryTurn = { q: string; a: string };
 
 export const OUT_OF_SCOPE_TEXT =
-  "Sou só a secretária da turma 🙂 Respondo sobre provas, aulas, avisos, valores, câmbio, materiais, reuniões e vaquinhas. Dúvida de conteúdo não é comigo: vale perguntar ao professor ou à turma.";
+  "Sou só a secretária da turma 🙂 Respondo sobre provas, aulas, avisos, valores, câmbio, reuniões e vaquinhas. Dúvida de conteúdo não é comigo: vale perguntar ao professor ou à turma.";
 
 function unknownText(isPrivate: boolean): string {
   return isPrivate
@@ -98,7 +98,7 @@ function userBlock(question: string, quoted: string | null): string {
   return `(A pessoa respondeu a esta mensagem sua: "${clip(stripPersonalData(quoted), 400)}")\n\n${q}`;
 }
 
-const AI_DEADLINE_MS = 18_000;
+const AI_DEADLINE_MS = 22_000;
 const MAX_ROUNDS = 4;
 
 /**
@@ -117,7 +117,7 @@ export async function answerQuestion(
     return { text: out.text, mode: "fast", tools: [tool] };
   }
   if (looksLikeStudyQuestion(question)) return { text: OUT_OF_SCOPE_TEXT, mode: "out_of_scope", tools: [] };
-  if (!opts.useAi || !aiConfigured()) return null;
+  if (!opts.useAi || !aiConfigured()) return answerWithoutAi(ctx, question);
 
   const deadline = Date.now() + AI_DEADLINE_MS;
   const tools = [...toolsFor(ctx), RESPONDER];
@@ -132,10 +132,11 @@ export async function answerQuestion(
   const outputs: { tool: string; text: string; empty: boolean }[] = [];
   let provider: string | undefined;
   let final: { texto: string; tipo: string } | null = null;
+  const skip = new Set<string>();
 
   try {
     for (let round = 0; round < MAX_ROUNDS && !final; round++) {
-      const res = await chat(messages, tools, { deadline });
+      const res = await chat(messages, tools, { deadline, skip });
       provider = res.provider;
       const calls = res.message.tool_calls ?? [];
       if (!calls.length) {
@@ -159,8 +160,8 @@ export async function answerQuestion(
   } catch (e) {
     if (e instanceof LlmUnavailableError) {
       console.warn("[ia] sem provedor disponível:", e.message);
-      // Se já consultou o portal, entrega o que achou; senão o menu assume.
-      return outputs.length ? portalFallback(outputs, ctx, provider, []) : null;
+      // Se já consultou o portal, entrega o que achou; senão escolhe a consulta sem IA.
+      return outputs.length ? portalFallback(outputs, ctx, provider, []) : answerWithoutAi(ctx, question);
     }
     throw e;
   }
@@ -184,6 +185,20 @@ export async function answerQuestion(
   return outputs.length
     ? portalFallback(outputs, ctx, provider, check.unsupported)
     : { text: unknownText(ctx.isPrivate), mode: "unknown", provider, tools: toolsUsed, rejected: check.unsupported };
+}
+
+/** Sem IA: consulta escolhida pelo assunto. Só responde se o portal tiver o dado. */
+async function answerWithoutAi(ctx: AssistantCtx, question: string): Promise<Answer | null> {
+  const route = routeWithoutAi(question);
+  if (!route) return null;
+  if (route.tool === "minhas_faltas" && !(ctx.isPrivate && ctx.studentId)) return null;
+  const out = await runTool(ctx, route.tool, route.args);
+  if (out.empty) {
+    // Nada nas perguntas frequentes: provavelmente conversa ("oi", "obrigado"); o menu responde melhor.
+    if (route.tool === "perguntas_frequentes") return null;
+    return { text: unknownText(ctx.isPrivate), mode: "unknown", tools: [route.tool] };
+  }
+  return { text: clip2(["Achei isto no portal:", "", out.text].join("\n")), mode: "ai_fallback", tools: [route.tool] };
 }
 
 function portalFallback(
