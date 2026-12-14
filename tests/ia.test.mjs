@@ -118,3 +118,15 @@ test("publicação pelo privado: comando e confirmação", () => {
   assert.equal(parseConfirm("não"), "cancel");
   assert.equal(parseConfirm("troca a hora pra 9h"), null);
 });
+
+import { routeWithoutAi } from "../src/lib/whatsapp/assistant/intents.ts";
+
+test("plano B sem IA escolhe a consulta pelo assunto", () => {
+  assert.deepEqual(routeWithoutAi("quando é a prova de anatomia?"), { tool: "agenda", args: { tipo: "prova", materia: "anatomia" } });
+  assert.deepEqual(routeWithoutAi("que horas é a aula amanhã?"), { tool: "horario", args: { dia: "amanha" } });
+  assert.deepEqual(routeWithoutAi("quanto tá o dólar"), { tool: "cambio", args: {} });
+  assert.deepEqual(routeWithoutAi("quantas faltas eu tenho?"), { tool: "minhas_faltas", args: {} });
+  assert.equal(routeWithoutAi("como justifico uma falta")?.tool, "links");
+  assert.equal(routeWithoutAi("onde pego o atestado")?.tool, "links");
+  assert.equal(routeWithoutAi("tem trote esse ano?")?.tool, "perguntas_frequentes");
+});

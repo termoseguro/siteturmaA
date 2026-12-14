@@ -82,7 +82,7 @@ export function CambioHero({ cambio, compact = false }: { cambio: Cambio; compac
                 {bras?.retirada ? <> · retirada {formatPYG(bras.retirada)}</> : null}
               </>
             ) : (
-              "Calculado pelo dólar da fronteira"
+              `Calculado pelo dólar (${fronteira.source})`
             )}
           </p>
         </div>

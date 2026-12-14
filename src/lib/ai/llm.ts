@@ -39,19 +39,30 @@ export type ChatResult = { message: { content: string | null; tool_calls?: ToolC
 
 export class LlmUnavailableError extends Error {}
 
+/**
+ * Provedor que acabou de falhar (demora, cota, fora do ar) fica de molho por um
+ * minuto nesta instância: as próximas perguntas vão direto para o seguinte,
+ * sem esperar o mesmo tempo de novo.
+ */
+const COOLDOWN_MS = 60_000;
+const coolingUntil = new Map<string, number>();
+
 export function aiProviders(): Provider[] {
   const env = process.env;
   const list: Provider[] = [];
   if (env.GEMINI_API_KEY) {
     const base = "https://generativelanguage.googleapis.com/v1beta/openai";
     const main = env.GEMINI_MODEL || "gemini-flash-lite-latest";
-    list.push({ name: `gemini:${main}`, baseUrl: base, apiKey: env.GEMINI_API_KEY, model: main, timeoutMs: 12_000 });
+    // Gemini 3+ sempre "pensa" antes de responder; "minimal" deixa rápido (aqui não precisa raciocínio longo).
+    const effort = env.GEMINI_REASONING_EFFORT ?? "minimal";
+    const extra = effort ? { reasoning_effort: effort } : undefined;
+    list.push({ name: `gemini:${main}`, baseUrl: base, apiKey: env.GEMINI_API_KEY, model: main, extra, timeoutMs: 9_000 });
     const fb = env.GEMINI_FALLBACK_MODEL ?? "gemini-flash-latest";
-    if (fb && fb !== main) list.push({ name: `gemini:${fb}`, baseUrl: base, apiKey: env.GEMINI_API_KEY, model: fb, timeoutMs: 15_000 });
+    if (fb && fb !== main) list.push({ name: `gemini:${fb}`, baseUrl: base, apiKey: env.GEMINI_API_KEY, model: fb, extra, timeoutMs: 9_000 });
   }
   if (env.GROQ_API_KEY) {
     const model = env.GROQ_MODEL || "openai/gpt-oss-120b";
-    list.push({ name: `groq:${model}`, baseUrl: "https://api.groq.com/openai/v1", apiKey: env.GROQ_API_KEY, model, timeoutMs: 12_000 });
+    list.push({ name: `groq:${model}`, baseUrl: "https://api.groq.com/openai/v1", apiKey: env.GROQ_API_KEY, model, timeoutMs: 8_000 });
   }
   if (env.NVIDIA_API_KEY) {
     const model = env.NVIDIA_MODEL || "nvidia/nemotron-3-ultra-550b-a55b";
@@ -61,7 +72,7 @@ export function aiProviders(): Provider[] {
       apiKey: env.NVIDIA_API_KEY,
       model,
       extra: { chat_template_kwargs: { enable_thinking: false } },
-      timeoutMs: 20_000,
+      timeoutMs: 15_000,
     });
   }
   return list;
@@ -82,24 +93,48 @@ export async function chat(
   opts: { deadline: number; toolChoice?: "auto" | "required"; skip?: Set<string> },
 ): Promise<ChatResult> {
   const errors: string[] = [];
-  for (const p of aiProviders()) {
+  const providers = aiProviders();
+  const now = Date.now();
+  // Todos de molho? Tenta mesmo assim (melhor arriscar do que não responder).
+  const available = providers.filter((p) => (coolingUntil.get(p.name) ?? 0) <= now);
+  for (const p of available.length ? available : providers) {
     if (opts.skip?.has(p.name)) continue;
     const left = opts.deadline - Date.now();
     if (left < 1_500) break;
     try {
+      const t0 = Date.now();
       const message = await callProvider(p, messages, tools, opts.toolChoice ?? "required", Math.min(p.timeoutMs, left));
+      coolingUntil.delete(p.name);
+      console.info(`[ia] ${p.name} respondeu em ${Date.now() - t0} ms`);
       return { message, provider: p.name };
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       errors.push(`${p.name}: ${msg}`);
       console.warn(`[ia] ${p.name} falhou: ${msg}`);
-      // Não marca no `skip`: na próxima rodada o provedor pode ter voltado.
+      coolingUntil.set(p.name, Date.now() + COOLDOWN_MS);
+      opts.skip?.add(p.name); // nas próximas rodadas desta pergunta, pula
     }
   }
   throw new LlmUnavailableError(errors.join(" | ") || "nenhum provedor de IA configurado");
 }
 
-async function callProvider(
+async function callProvider(p: Provider, messages: ChatMessage[], tools: ToolSpec[], toolChoice: "auto" | "required", timeoutMs: number) {
+  const started = Date.now();
+  try {
+    return await callOnce(p, messages, tools, toolChoice, timeoutMs);
+  } catch (e) {
+    // Modelo que não aceita algum parâmetro opcional (reasoning_effort, tool_choice "required"):
+    // tenta uma vez no formato mais simples.
+    const msg = e instanceof Error ? e.message : "";
+    const left = timeoutMs - (Date.now() - started);
+    if (/HTTP 400/.test(msg) && left > 1_500) {
+      return callOnce({ ...p, extra: undefined }, messages, tools, "auto", left);
+    }
+    throw e;
+  }
+}
+
+async function callOnce(
   p: Provider,
   messages: ChatMessage[],
   tools: ToolSpec[],

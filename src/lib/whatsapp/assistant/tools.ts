@@ -299,7 +299,7 @@ async function cambio(ctx: AssistantCtx): Promise<ToolOutput> {
     const f = c.fronteira;
     lines.push(`• Dólar: ${formatBRL(f.usd.brl.value)} | ${formatPYG(f.usd.pyg.value)}${f.usd.ars ? ` | ${formatARS(f.usd.ars.value)}` : ""}`);
     const stamp = formatSourceStamp(f.updatedAt);
-    if (stamp) lines.push(`  _Compras Paraguai, atualizado ${stamp}_`);
+    lines.push(`  _${f.source}${stamp ? `, atualizado ${stamp}` : ""}_`);
   }
   if (c.bras && (c.bras.transferencia || c.bras.retirada)) {
     const parts = [
@@ -324,36 +324,6 @@ async function ponte(ctx: AssistantCtx): Promise<ToolOutput> {
     lines.push("Não consegui ler o tempo de travessia agora. Confira na câmera.");
   }
   return { text: withLink(lines, ctx, "/ponte", "Câmera ao vivo") };
-}
-
-const MATERIAL_KIND: Record<string, string> = {
-  resumo: "resumo",
-  slides: "slides",
-  lista: "lista",
-  prova_antiga: "prova antiga",
-  livro: "livro",
-  video: "vídeo",
-  outro: "material",
-};
-
-async function materiais(ctx: AssistantCtx, args: { materia?: string }): Promise<ToolOutput> {
-  if (!ctx.semester) return noSemester;
-  const { data } = await ctx.db
-    .from("materials")
-    .select("title, kind, created_at, subjects(name)")
-    .eq("semester_id", ctx.semester.id)
-    .eq("status", "publicado")
-    .order("created_at", { ascending: false })
-    .limit(80);
-  let rows = data ?? [];
-  const ts = terms(args.materia);
-  if (ts.length) rows = rows.filter((m) => matchScore(`${m.title} ${m.subjects?.name ?? ""}`, ts) > 0);
-  rows = rows.slice(0, 10);
-  if (!rows.length) {
-    return { text: withLink([ts.length ? "Não achei material com esse nome no banco de materiais." : "O banco de materiais ainda está vazio."], ctx, "/materiais"), empty: true };
-  }
-  const lines = rows.map((m) => `• ${clip(m.title, 90)} _(${MATERIAL_KIND[m.kind] ?? "material"}${m.subjects?.name ? `, ${m.subjects.name}` : ""})_`);
-  return { text: withLink(["*Materiais da turma*", ...lines], ctx, "/materiais", "Baixe no portal") };
 }
 
 async function reunioes(ctx: AssistantCtx): Promise<ToolOutput> {
@@ -523,12 +493,6 @@ export const TOOLS: Record<string, ToolDef> = {
   valores: def("valores", "Mensalidade da faculdade (tabela oficial) e outros valores cadastrados (recuperação, prova final etc.).", {}, (ctx) => valores(ctx)),
   cambio: def("cambio", "Cotação do dia na fronteira: dólar em real/guarani/peso e real em guarani.", {}, (ctx) => cambio(ctx)),
   ponte: def("ponte", "Câmera ao vivo da Ponte da Amizade.", {}, (ctx) => ponte(ctx)),
-  materiais: def(
-    "materiais",
-    "Banco de materiais da turma (resumos, slides, listas, provas antigas).",
-    { materia: { type: "string", description: "Matéria ou assunto (opcional)." } },
-    (ctx, a) => materiais(ctx, { materia: str(a.materia) }),
-  ),
   reunioes: def("reunioes", "Próximas reuniões/assembleias da turma e a pauta.", {}, (ctx) => reunioes(ctx)),
   vaquinhas: def("vaquinhas", "Vaquinhas abertas (valor por pessoa e prazo).", {}, (ctx) => vaquinhas(ctx)),
   compras: def("compras", "Compras em grupo abertas (lotes de jaleco, livros etc.).", {}, (ctx) => compras(ctx)),
