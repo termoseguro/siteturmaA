@@ -24,6 +24,10 @@ const USER_AGENT = "Mozilla/5.0 (compatible; PortalDaTurma/1.0; cotacao a cada 3
 export const CAMBIO_SOURCES = {
   comprasParaguai: { name: "Compras Paraguai", url: "https://www.comprasparaguai.com.br/historico-cotacao/" },
   brasCambio: { name: "Brás Câmbio", url: "https://brascambio.com.py/es" },
+  /** Plano B: quadro de Ciudad del Este da Maxicambios (XML público, guaranis por moeda). */
+  maxiCde: { name: "Maxicambios (Ciudad del Este)", url: "http://cotizext.maxicambios.com.py/cotiza_cde.xml" },
+  /** Plano C: câmbio internacional de referência, API aberta (não é o da fronteira, mas evita tela vazia). */
+  erApi: { name: "câmbio internacional", url: "https://open.er-api.com/v6/latest/USD" },
 } as const;
 
 export type Rate = { value: number; variation: number | null };
@@ -33,6 +37,8 @@ export type FronteiraRates = {
   usd: { brl: Rate; pyg: Rate; ars: Rate | null };
   /** Data/hora da cotação como a fonte publica (horário local da fronteira, sem fuso). */
   updatedAt: string | null;
+  /** Nome da fonte que respondeu (o Compras Paraguai é a principal). */
+  source: string;
 };
 
 export type BrasRates = {
@@ -93,7 +99,91 @@ export function parseComprasParaguai(html: string): FronteiraRates {
       ars: ars && inRange(ars.value, 50, 20_000) ? { value: ars.value, variation: ars.variation } : null,
     },
     updatedAt: brl.date,
+    source: CAMBIO_SOURCES.comprasParaguai.name,
   };
+}
+
+// ----- Plano B: Maxicambios CDE ---------------------------------------------------
+
+/** "7210" / "6,70" → número (no quadro de CDE a vírgula é o decimal). */
+function parseMaxiNumber(s: string) {
+  return Number(s.trim().replace(/\./g, "").replace(",", "."));
+}
+
+/** Lê o XML `<cotizaciones><moneda><tipo>EFECTIVO</tipo><pais>EEUU</pais><compra>…` (guaranis por moeda). */
+export function parseMaxiCde(xml: string): FronteiraRates {
+  const mid: Record<string, number> = {};
+  for (const block of xml.match(/<moneda>[\s\S]*?<\/moneda>/g) ?? []) {
+    const tag = (t: string) => block.match(new RegExp(`<${t}>([^<]*)</${t}>`))?.[1]?.trim() ?? "";
+    if (tag("tipo") !== "EFECTIVO") continue;
+    const compra = parseMaxiNumber(tag("compra"));
+    const venta = parseMaxiNumber(tag("venta"));
+    if (compra > 0 && venta > 0) mid[tag("pais")] = (compra + venta) / 2;
+  }
+  const usdPyg = mid["EEUU"];
+  const brlPyg = mid["Brasil"];
+  const arsPyg = mid["Argentina"];
+  if (!inRange(usdPyg, 2_000, 20_000)) throw new Error("Maxicambios: dólar não encontrado");
+  if (!inRange(brlPyg, 300, 5_000)) throw new Error("Maxicambios: real não encontrado");
+  const ars = arsPyg > 0 ? usdPyg / arsPyg : NaN;
+  return {
+    usd: {
+      brl: { value: usdPyg / brlPyg, variation: null },
+      pyg: { value: usdPyg, variation: null },
+      ars: inRange(ars, 50, 20_000) ? { value: ars, variation: null } : null,
+    },
+    updatedAt: null, // o quadro usa "dd/mm/aaaa - hh:mm"; a tela mostra a fonte em vez da hora
+    source: CAMBIO_SOURCES.maxiCde.name,
+  };
+}
+
+// ----- Plano C: câmbio internacional ----------------------------------------------
+
+export function parseErApi(json: unknown): FronteiraRates {
+  const data = json as { result?: string; rates?: Record<string, number> };
+  const r = data.rates ?? {};
+  if (data.result !== "success" || !inRange(r.BRL, 1, 30) || !inRange(r.PYG, 2_000, 20_000)) {
+    throw new Error("câmbio internacional: resposta inválida");
+  }
+  return {
+    usd: {
+      brl: { value: r.BRL, variation: null },
+      pyg: { value: r.PYG, variation: null },
+      ars: inRange(r.ARS, 50, 20_000) ? { value: r.ARS, variation: null } : null,
+    },
+    updatedAt: null,
+    source: CAMBIO_SOURCES.erApi.name,
+  };
+}
+
+async function fetchJson(url: string): Promise<unknown> {
+  const res = await fetch(url, {
+    cache: "no-store",
+    headers: { "user-agent": USER_AGENT, accept: "application/json" },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`${url} respondeu ${res.status}`);
+  return res.json();
+}
+
+/** Dólar da fronteira: Compras Paraguai; se recusar, Maxicambios de CDE; por último, o internacional. */
+async function fetchFronteira(): Promise<FronteiraRates> {
+  const attempts: [string, () => Promise<FronteiraRates>][] = [
+    ["Compras Paraguai", async () => parseComprasParaguai(await fetchHtml(CAMBIO_SOURCES.comprasParaguai.url))],
+    ["Maxicambios", async () => parseMaxiCde(await fetchHtml(CAMBIO_SOURCES.maxiCde.url))],
+    ["internacional", async () => parseErApi(await fetchJson(CAMBIO_SOURCES.erApi.url))],
+  ];
+  const errors: string[] = [];
+  for (const [label, run] of attempts) {
+    try {
+      const rates = await run();
+      if (errors.length) console.warn(`[cambio] usando ${label}; antes falharam: ${errors.join(" | ")}`);
+      return rates;
+    } catch (err) {
+      errors.push(`${label}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  throw new Error(errors.join(" | "));
 }
 
 // ----- Brás Câmbio --------------------------------------------------------------
@@ -129,8 +219,8 @@ export function parseBrasCambio(html: string): BrasRates {
 // ----- Cache --------------------------------------------------------------------
 
 const cachedFronteira = unstable_cache(
-  async () => parseComprasParaguai(await fetchHtml(CAMBIO_SOURCES.comprasParaguai.url)),
-  ["cambio-compras-paraguai-v1"],
+  fetchFronteira,
+  ["cambio-fronteira-v2"],
   { revalidate: REVALIDATE_S, tags: ["cambio"] },
 );
 
@@ -152,7 +242,7 @@ async function safe<T>(label: string, fn: () => Promise<T>): Promise<T | null> {
 /** Cotações do dia (cada fonte pode faltar sozinha; a tela mostra o que tiver). */
 export async function getCambio(): Promise<Cambio> {
   const [fronteira, bras] = await Promise.all([
-    safe("Compras Paraguai", cachedFronteira),
+    safe("dólar da fronteira", cachedFronteira),
     safe("Brás Câmbio", cachedBras),
   ]);
   return { fronteira, bras };

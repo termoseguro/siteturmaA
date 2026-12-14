@@ -74,8 +74,9 @@ export default async function CambioPage({ params }: PageProps<"/[semestre]/camb
         </div>
 
         <p className="text-muted-foreground px-1 text-xs text-pretty">
-          Valores de referência das casas de câmbio Brás Câmbio e Compras Paraguai, atualizados a cada 30 minutos. No
-          balcão o valor pode variar (dinheiro, cartão ou Pix).
+          Valores de referência ({fronteira ? `dólar: ${fronteira.source}` : "dólar indisponível"}
+          {cambio.bras ? "; real em guarani: Brás Câmbio" : ""}), atualizados a cada 30 minutos. No balcão o valor pode
+          variar (dinheiro, cartão ou Pix).
         </p>
       </div>
     </PageTransition>

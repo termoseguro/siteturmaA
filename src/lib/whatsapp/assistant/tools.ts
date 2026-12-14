@@ -299,7 +299,7 @@ async function cambio(ctx: AssistantCtx): Promise<ToolOutput> {
     const f = c.fronteira;
     lines.push(`• Dólar: ${formatBRL(f.usd.brl.value)} | ${formatPYG(f.usd.pyg.value)}${f.usd.ars ? ` | ${formatARS(f.usd.ars.value)}` : ""}`);
     const stamp = formatSourceStamp(f.updatedAt);
-    if (stamp) lines.push(`  _Compras Paraguai, atualizado ${stamp}_`);
+    lines.push(`  _${f.source}${stamp ? `, atualizado ${stamp}` : ""}_`);
   }
   if (c.bras && (c.bras.transferencia || c.bras.retirada)) {
     const parts = [
