@@ -8,7 +8,7 @@ import {
   CalendarRange,
   ClipboardList,
   Coins,
-  FolderOpen,
+  BookOpenCheck,
   Gift,
   GraduationCap,
   HandCoins,
@@ -34,7 +34,7 @@ const tabs: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/contato", label: "Caixa de entrada", icon: Inbox },
   { href: "/admin/demandas", label: "Demandas", icon: ClipboardList },
   { href: "/admin/reunioes", label: "Reuniões e atas", icon: ScrollText },
-  { href: "/admin/materiais", label: "Materiais", icon: FolderOpen },
+  { href: "/admin/provas", label: "Matéria das provas", icon: BookOpenCheck },
   { href: "/admin/fotos", label: "Fotos", icon: Images },
   { href: "/admin/avisos", label: "Avisos", icon: Megaphone },
   { href: "/admin/calendario", label: "Calendário", icon: CalendarDays },
@@ -52,19 +52,19 @@ const tabs: { href: string; label: string; icon: LucideIcon }[] = [
 export function AdminNav({
   pendingCount = 0,
   inboxCount = 0,
-  review = { reunioes: 0, materiais: 0, fotos: 0 },
+  review = { reunioes: 0, fotos: 0 },
   teacherCount = 0,
 }: {
   /** Professores esperando liberação. */
   teacherCount?: number;
   pendingCount?: number;
   inboxCount?: number;
-  /** Sugestões de pauta, materiais e fotos esperando a representação. */
-  review?: { reunioes: number; materiais: number; fotos: number };
+  /** Sugestões de pauta e fotos esperando a representação. */
+  review?: { reunioes: number; fotos: number };
 }) {
   const pathname = usePathname();
   const reviewCount = (href: string) =>
-    href === "/admin/reunioes" ? review.reunioes : href === "/admin/materiais" ? review.materiais : href === "/admin/fotos" ? review.fotos : 0;
+    href === "/admin/reunioes" ? review.reunioes : href === "/admin/fotos" ? review.fotos : 0;
   return (
     <nav aria-label="Seções do painel" className="mx-auto max-w-4xl overflow-x-auto px-2">
       <ul className="flex gap-1">

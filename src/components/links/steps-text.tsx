@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { cn } from "@/lib/utils";
+
 /**
  * Renderiza o "passo a passo" (body_md) com um subconjunto seguro de Markdown,
  * sem HTML cru: listas numeradas (1.), listas com hífen (-), títulos (#),
@@ -81,10 +83,10 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
   });
 }
 
-export function StepsText({ text }: { text: string }) {
+export function StepsText({ text, className }: { text: string; className?: string }) {
   const blocks = parseBlocks(text);
   return (
-    <div className="text-muted-foreground flex max-w-prose flex-col gap-3 text-sm leading-relaxed text-pretty">
+    <div className={cn("text-muted-foreground flex max-w-prose flex-col gap-3 text-sm leading-relaxed text-pretty", className)}>
       {blocks.map((b, i) => {
         const k = `b${i}`;
         if (b.type === "h") {

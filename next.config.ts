@@ -18,6 +18,13 @@ const nextConfig: NextConfig = {
   experimental: {
     staleTimes: { dynamic: 30 },
   },
+  // "Materiais" virou "Matéria das provas" (dez/2026): links antigos continuam funcionando.
+  async redirects() {
+    return [
+      { source: "/admin/materiais", destination: "/admin/provas", permanent: true },
+      { source: "/:semestre/materiais", destination: "/:semestre/provas", permanent: true },
+    ];
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/**" }],
   },

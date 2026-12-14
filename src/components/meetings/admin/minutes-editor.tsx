@@ -7,11 +7,11 @@ import { useIdempotentAction } from "@/components/admin/use-idempotent-action";
 import { Field } from "@/components/forms/field";
 import { FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { FilePicker } from "@/components/materials/file-picker";
+import { FilePicker } from "@/components/common/file-picker";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { MINUTES_ACCEPT, MINUTES_MAX_BYTES, MINUTES_MIME_TYPES } from "@/lib/materials";
+import { MINUTES_ACCEPT, MINUTES_MAX_BYTES, MINUTES_MIME_TYPES } from "@/lib/files";
 import { toast } from "@/lib/toast";
 import { saveMinutes } from "@/server/actions/meetings";
 

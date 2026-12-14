@@ -1216,6 +1216,178 @@ export type Database = {
           },
         ];
       };
+      exam_files: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          exam_id: string;
+          file_name: string | null;
+          file_path: string | null;
+          file_size: number | null;
+          id: string;
+          mime_type: string | null;
+          title: string;
+          url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          exam_id: string;
+          file_name?: string | null;
+          file_path?: string | null;
+          file_size?: number | null;
+          id?: string;
+          mime_type?: string | null;
+          title: string;
+          url?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          exam_id?: string;
+          file_name?: string | null;
+          file_path?: string | null;
+          file_size?: number | null;
+          id?: string;
+          mime_type?: string | null;
+          title?: string;
+          url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exam_files_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exam_files_exam_id_fkey";
+            columns: ["exam_id"];
+            isOneToOne: false;
+            referencedRelation: "exams";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      exams: {
+        Row: {
+          all_day: boolean;
+          calendar_event_id: string | null;
+          content_md: string | null;
+          created_at: string;
+          created_by: string | null;
+          ends_at: string | null;
+          id: string;
+          kind: string;
+          label: string | null;
+          location: string | null;
+          practical_group_id: string | null;
+          published_at: string | null;
+          semester_id: string;
+          source: string;
+          starts_at: string | null;
+          status: string;
+          subject_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          all_day?: boolean;
+          calendar_event_id?: string | null;
+          content_md?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          id?: string;
+          kind: string;
+          label?: string | null;
+          location?: string | null;
+          practical_group_id?: string | null;
+          published_at?: string | null;
+          semester_id: string;
+          source?: string;
+          starts_at?: string | null;
+          status?: string;
+          subject_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          all_day?: boolean;
+          calendar_event_id?: string | null;
+          content_md?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          id?: string;
+          kind?: string;
+          label?: string | null;
+          location?: string | null;
+          practical_group_id?: string | null;
+          published_at?: string | null;
+          semester_id?: string;
+          source?: string;
+          starts_at?: string | null;
+          status?: string;
+          subject_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exams_calendar_event_id_fkey";
+            columns: ["calendar_event_id"];
+            isOneToOne: true;
+            referencedRelation: "calendar_events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exams_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exams_practical_group_id_fkey";
+            columns: ["practical_group_id"];
+            isOneToOne: false;
+            referencedRelation: "practical_groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exams_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exams_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "absence_summary";
+            referencedColumns: ["subject_id"];
+          },
+          {
+            foreignKeyName: "exams_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "subjects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exams_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       fee_presets: {
         Row: {
           amount: number;
@@ -3317,6 +3489,10 @@ export type Database = {
       crush_secret_admirers: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      exam_display_name: {
+        Args: { p_kind: string; p_label: string };
+        Returns: string;
       };
       get_decisions: {
         Args: { p_semester_id: string };
