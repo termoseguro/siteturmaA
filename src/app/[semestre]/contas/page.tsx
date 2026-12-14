@@ -182,10 +182,16 @@ export default async function ContasPage({ params }: PageProps<"/[semestre]/cont
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className={cn("leading-snug font-semibold", voided && "text-muted-foreground line-through")}>{e.description}</span>
-                          <span className="text-muted-foreground flex flex-wrap gap-x-2 text-xs">
-                            <span>{dayLabel(e.occurred_on)}</span>
-                            <span>{cat.label}</span>
-                            {e.fund_id && fundTitle.get(e.fund_id) ? <span>· {fundTitle.get(e.fund_id)}</span> : null}
+                          <span className="text-muted-foreground text-xs">
+                            {[
+                              dayLabel(e.occurred_on),
+                              cat.label.replace(/ \(.*\)$/, ""),
+                              e.fund_id ? fundTitle.get(e.fund_id) : null,
+                              staff && e.created_by ? `lançou: ${e.created_by === me.id ? "você" : names.get(e.created_by) || "representação"}` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                            {" · "}
                             {receipt ? (
                               <a href={receipt} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold underline-offset-2 hover:underline">
                                 ver comprovante
@@ -193,7 +199,6 @@ export default async function ContasPage({ params }: PageProps<"/[semestre]/cont
                             ) : (
                               <span>sem comprovante</span>
                             )}
-                            {staff && e.created_by ? <span>· lançou: {e.created_by === me.id ? "você" : names.get(e.created_by) || "representação"}</span> : null}
                           </span>
                           {voided ? (
                             <span className="text-destructive mt-0.5 text-xs font-medium">Anulado: {e.void_reason}</span>

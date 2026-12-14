@@ -288,7 +288,7 @@ export function StatementLineActions({ lineId, candidates }: { lineId: string; c
   if (!candidates.length) return null;
   const [fundId, studentId] = choice.split(":");
   return (
-    <div className="flex w-full flex-wrap items-center gap-2">
+    <div className={cn("flex flex-wrap items-center gap-2", candidates.length > 1 && "w-full")}>
       {candidates.length > 1 ? (
         <NativeSelect aria-label="Quem pagou" value={choice} onChange={(e) => setChoice(e.target.value)} className="min-w-48 flex-1">
           {candidates.map((c) => (
