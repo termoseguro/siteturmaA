@@ -15,7 +15,7 @@ export default async function NovaVaquinhaPage({ params }: PageProps<"/[semestre
       <div className="flex flex-col gap-6">
         <PageHeader title="Abrir vaquinha" description="A turma paga direto para a chave Pix e avisa aqui. Você confere e marca como pago." />
         <FundForm
-          initial={{ title: "", description: "", amountPerPerson: "", currency: "BRL", goal: "", pixKey: "", pixName: "", pixCity: "Foz do Iguaçu", otherPayment: "", deadline: "" }}
+          initial={{ title: "", description: "", amountPerPerson: "", currency: "BRL", goal: "", pixKey: "", pixName: "", pixCity: "Foz do Iguaçu", otherPayment: "", deadline: "", uniqueCents: true }}
           doneHref={`/${semestre}/vaquinhas/:id`}
         />
       </div>

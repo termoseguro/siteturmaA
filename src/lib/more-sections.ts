@@ -9,6 +9,7 @@ import {
   Gift,
   HandCoins,
   Heart,
+  Landmark,
   Images,
   MessageSquareText,
   Package,
@@ -90,6 +91,13 @@ export const MORE_SECTIONS: {
         title: "Vaquinhas",
         subtitle: "Pague pelo Pix e veja as contas",
         icon: HandCoins,
+      },
+      {
+        path: "/contas",
+        tone: "indigo",
+        title: "Prestação de contas",
+        subtitle: "Saldo da turma, entradas e saídas",
+        icon: Landmark,
       },
       {
         path: "/compras",

@@ -38,6 +38,7 @@ export default async function EditarVaquinhaPage({ params }: PageProps<"/[semest
             pixCity: f.pix_city ?? "",
             otherPayment: f.other_payment ?? "",
             deadline: deadlineInput(f.deadline),
+            uniqueCents: f.unique_cents,
           }}
           doneHref={`/${semestre}/vaquinhas/:id`}
         />

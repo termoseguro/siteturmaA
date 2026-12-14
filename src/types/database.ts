@@ -362,6 +362,84 @@ export type Database = {
           },
         ];
       };
+      bank_statement_lines: {
+        Row: {
+          amount: number;
+          batch_id: string;
+          description: string;
+          fingerprint: string;
+          id: string;
+          imported_at: string;
+          imported_by: string | null;
+          matched_fund_id: string | null;
+          matched_student_id: string | null;
+          posted_on: string;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          batch_id: string;
+          description?: string;
+          fingerprint: string;
+          id?: string;
+          imported_at?: string;
+          imported_by?: string | null;
+          matched_fund_id?: string | null;
+          matched_student_id?: string | null;
+          posted_on: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: string;
+        };
+        Update: {
+          amount?: number;
+          batch_id?: string;
+          description?: string;
+          fingerprint?: string;
+          id?: string;
+          imported_at?: string;
+          imported_by?: string | null;
+          matched_fund_id?: string | null;
+          matched_student_id?: string | null;
+          posted_on?: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bank_statement_lines_imported_by_fkey";
+            columns: ["imported_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bank_statement_lines_matched_fund_id_fkey";
+            columns: ["matched_fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bank_statement_lines_matched_student_id_fkey";
+            columns: ["matched_student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bank_statement_lines_resolved_by_fkey";
+            columns: ["resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       birthday_greetings: {
         Row: {
           sent_at: string;
@@ -679,6 +757,90 @@ export type Database = {
             columns: ["subject_id"];
             isOneToOne: false;
             referencedRelation: "subjects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cash_entries: {
+        Row: {
+          amount: number;
+          category: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          description: string;
+          direction: string;
+          fund_id: string | null;
+          id: string;
+          occurred_on: string;
+          receipt_path: string | null;
+          statement_line_id: string | null;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          category?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          description: string;
+          direction: string;
+          fund_id?: string | null;
+          id?: string;
+          occurred_on?: string;
+          receipt_path?: string | null;
+          statement_line_id?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Update: {
+          amount?: number;
+          category?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          description?: string;
+          direction?: string;
+          fund_id?: string | null;
+          id?: string;
+          occurred_on?: string;
+          receipt_path?: string | null;
+          statement_line_id?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cash_entries_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cash_entries_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cash_entries_statement_line_id_fkey";
+            columns: ["statement_line_id"];
+            isOneToOne: false;
+            referencedRelation: "bank_statement_lines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cash_entries_voided_by_fkey";
+            columns: ["voided_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -1445,6 +1607,7 @@ export type Database = {
           method: Database["public"]["Enums"]["fund_method"] | null;
           note: string | null;
           proof_path: string | null;
+          ref_cents: number | null;
           reported_at: string | null;
           status: Database["public"]["Enums"]["fund_payment_state"];
           student_id: string;
@@ -1459,6 +1622,7 @@ export type Database = {
           method?: Database["public"]["Enums"]["fund_method"] | null;
           note?: string | null;
           proof_path?: string | null;
+          ref_cents?: number | null;
           reported_at?: string | null;
           status?: Database["public"]["Enums"]["fund_payment_state"];
           student_id: string;
@@ -1472,6 +1636,7 @@ export type Database = {
           method?: Database["public"]["Enums"]["fund_method"] | null;
           note?: string | null;
           proof_path?: string | null;
+          ref_cents?: number | null;
           reported_at?: string | null;
           status?: Database["public"]["Enums"]["fund_payment_state"];
           student_id?: string;
@@ -1518,6 +1683,7 @@ export type Database = {
           semester_id: string;
           status: Database["public"]["Enums"]["fund_status"];
           title: string;
+          unique_cents: boolean;
           updated_at: string;
         };
         ComputedFields: never;
@@ -1538,6 +1704,7 @@ export type Database = {
           semester_id: string;
           status?: Database["public"]["Enums"]["fund_status"];
           title: string;
+          unique_cents?: boolean;
           updated_at?: string;
         };
         Update: {
@@ -1557,6 +1724,7 @@ export type Database = {
           semester_id?: string;
           status?: Database["public"]["Enums"]["fund_status"];
           title?: string;
+          unique_cents?: boolean;
           updated_at?: string;
         };
         Relationships: [
@@ -3318,6 +3486,7 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      fund_free_cents: { Args: { p_fund: string }; Returns: number };
       get_decisions: {
         Args: { p_semester_id: string };
         Returns: {

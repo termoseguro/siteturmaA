@@ -4,6 +4,7 @@ import { startTransition, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { useIdempotentAction } from "@/components/admin/use-idempotent-action";
+import { CheckboxField } from "@/components/forms/checkbox-field";
 import { Field } from "@/components/forms/field";
 import { FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -26,6 +27,7 @@ export type FundFormValues = {
   pixCity: string;
   otherPayment: string;
   deadline: string; // AAAA-MM-DD
+  uniqueCents: boolean;
 };
 
 export function FundForm({ initial, doneHref }: { initial: FundFormValues; doneHref: string }) {
@@ -101,9 +103,19 @@ export function FundForm({ initial, doneHref }: { initial: FundFormValues; doneH
               </Field>
             </div>
           </>
-        ) : (
+        ) : null}
+        {currency !== "PYG" ? (
+          <CheckboxField
+            id="unique_cents"
+            name="unique_cents"
+            defaultChecked={initial.uniqueCents}
+            label="Centavos de identificação"
+            description="Cada pessoa paga o valor com centavos só dela (ex.: R$ 50,37). Assim, ao subir o extrato do banco em Prestação de contas, o portal mostra quem pagou. Só vale com valor por pessoa."
+          />
+        ) : null}
+        {currency !== "BRL" ? (
           <p className="text-muted-foreground text-xs">Pix só funciona em reais. Explique abaixo como pagar (dinheiro em mãos, transferência no Paraguai…).</p>
-        )}
+        ) : null}
         <Field id="other_payment" label={currency === "BRL" ? "Outra forma de pagar" : "Como pagar"} optional={currency === "BRL"} error={err.other_payment}>
           <Input id="other_payment" name="other_payment" defaultValue={initial.otherPayment} maxLength={300} placeholder="Ex.: Dinheiro ou guarani em mãos com o Rafael, no intervalo" />
         </Field>
