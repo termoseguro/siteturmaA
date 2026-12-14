@@ -27,6 +27,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { isAdminOnlyPath } from "@/lib/auth/admin-only";
 import { cn } from "@/lib/utils";
 
 const tabs: { href: string; label: string; icon: LucideIcon }[] = [
@@ -58,7 +59,10 @@ export function AdminNav({
   inboxCount = 0,
   review = { reunioes: 0, fotos: 0 },
   teacherCount = 0,
+  isAdmin = false,
 }: {
+  /** Admin máximo vê também WhatsApp e Semestres. */
+  isAdmin?: boolean;
   /** Professores esperando liberação. */
   teacherCount?: number;
   pendingCount?: number;
@@ -72,7 +76,7 @@ export function AdminNav({
   return (
     <nav aria-label="Seções do painel" className="mx-auto max-w-4xl overflow-x-auto px-2">
       <ul className="flex gap-1">
-        {tabs.map((t) => {
+        {tabs.filter((t) => isAdmin || !isAdminOnlyPath(t.href)).map((t) => {
           const active = t.href === "/admin" ? pathname === "/admin" : pathname.startsWith(t.href);
           const Icon = t.icon;
           return (

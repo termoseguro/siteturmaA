@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { List, ListItem } from "@/components/ui/list";
 import { formatDateTime } from "@/lib/dates";
 import { publicEnv } from "@/lib/env";
+import { requireAdmin } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { BOT_TIMEZONE, sendLimits } from "@/lib/whatsapp/config";
@@ -49,6 +50,7 @@ function hourLabel(h: number) {
 }
 
 export default async function AdminWhatsAppPage({ searchParams }: PageProps<"/admin/whatsapp">) {
+  await requireAdmin();
   const params = await searchParams;
   const tab: QueueTab = QUEUE_TABS.some((t) => t.value === params.fila) ? (params.fila as QueueTab) : "pending";
   const limits = sendLimits();

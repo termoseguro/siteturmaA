@@ -4,7 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { CommandMenu } from "@/components/admin/command-menu";
 import { Toaster } from "@/components/ui/toaster";
-import { requireStaff } from "@/lib/auth/guards";
+import { isAdmin, requireStaff } from "@/lib/auth/guards";
 import { getActiveSemester } from "@/lib/semesters";
 import { createClient } from "@/lib/supabase/server";
 
@@ -52,13 +52,14 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
               <span className="hidden sm:inline">, olá {firstName}</span>
             </p>
           </div>
-          <CommandMenu />
+          <CommandMenu isAdmin={isAdmin(staff)} />
         </div>
         <AdminNav
           pendingCount={pending ?? 0}
           inboxCount={(openQuestions ?? 0) + (newFeedback ?? 0)}
           review={{ reunioes: newSuggestions ?? 0, fotos: newPhotos ?? 0 }}
           teacherCount={pendingTeachers ?? 0}
+          isAdmin={isAdmin(staff)}
         />
       </header>
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 pt-6 pb-16">{children}</main>

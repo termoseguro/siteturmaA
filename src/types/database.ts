@@ -3713,6 +3713,7 @@ export type Database = {
         }[];
       };
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_teacher: { Args: Record<PropertyKey, never>; Returns: boolean };
       match_kb_chunks: {
