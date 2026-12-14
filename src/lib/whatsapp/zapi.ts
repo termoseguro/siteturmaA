@@ -97,6 +97,8 @@ export type SendTextInput = {
   delayTyping?: number;
   /** Atraso antes do envio (1-15 s). Sem ele a Z-API usa 1-3 s. */
   delayMessage?: number;
+  /** Responde citando esta mensagem (o balão aparece "em resposta a"). */
+  replyToMessageId?: string;
 };
 
 export type SendResult = { messageId: string; zaapId: string | null };
@@ -111,6 +113,7 @@ export async function sendZapiText(cfg: ZapiConfig, input: SendTextInput, timeou
       message: input.message,
       ...(input.delayTyping ? { delayTyping: clamp(input.delayTyping) } : {}),
       ...(input.delayMessage ? { delayMessage: clamp(input.delayMessage) } : {}),
+      ...(input.replyToMessageId ? { messageId: input.replyToMessageId } : {}),
     },
     timeoutMs,
   });

@@ -36,29 +36,42 @@ export function parseMenuChoice(text: string): MenuChoice | null {
 
 export type GroupTrigger = { called: false } | { called: true; command: string };
 
+function escapeRe(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /**
  * Em grupo o bot só fala quando chamado:
- *   "!provas", "! 1", "!menu"      → prefixo "!" seguido de algo
- *   "bot", "bot provas", "Bot, 2"  → começa com a palavra "bot"
- *   "@5595981123456 provas"        → menção ao número do bot
- * "!!!" ou "que bot chato" não chamam.
+ *   "!provas", "! 1", "!menu"            → prefixo "!" seguido de algo
+ *   "bot", "bot provas", "Bot, 2"        → começa com um dos nomes do bot (padrão "bot")
+ *   "@5595981123456 quando é a prova?"   → menção ao número do bot (como a Meta AI)
+ * "!!!" ou "que bot chato" não chamam. Responder a uma mensagem do bot também
+ * chama, mas isso é conferido no banco (bot.ts), não aqui.
  */
-export function parseGroupTrigger(text: string, botPhone?: string | null, mentioned?: string[] | null): GroupTrigger {
+export function parseGroupTrigger(
+  text: string,
+  botPhone?: string | null,
+  mentioned?: string[] | null,
+  names: string[] = ["bot"],
+): GroupTrigger {
   const raw = text.trim();
   if (!raw) return { called: false };
 
   const bang = raw.match(/^!\s*([\p{L}\p{N}][\s\S]*)$/u);
   if (bang) return { called: true, command: bang[1].trim() };
 
-  const word = raw.match(/^bot(?![\p{L}\p{N}])[\s,.:!-]*([\s\S]*)$/iu);
-  if (word) return { called: true, command: word[1].trim() };
+  for (const name of names) {
+    if (!name.trim()) continue;
+    const word = raw.match(new RegExp(`^@?${escapeRe(name.trim())}(?![\\p{L}\\p{N}])[\\s,.:!-]*([\\s\\S]*)$`, "iu"));
+    if (word) return { called: true, command: word[1].trim() };
+  }
 
   const botDigits = (botPhone ?? "").replace(/\D/g, "");
   if (botDigits) {
     const mentionedBot = (mentioned ?? []).some((m) => m.replace(/\D/g, "") === botDigits);
-    const tag = new RegExp(`@${botDigits}\\b`);
+    const tag = new RegExp(`@${botDigits}\\b`, "g");
     if (mentionedBot || tag.test(raw)) {
-      return { called: true, command: raw.replace(tag, "").trim() };
+      return { called: true, command: raw.replace(tag, "").replace(/^[\s,.:!-]+/, "").trim() };
     }
   }
   return { called: false };
@@ -77,15 +90,21 @@ export function menuText(opts: { firstName?: string | null; intro?: string; grou
   const hello = opts.firstName ? `Oi, ${opts.firstName}!` : "Oi!";
   if (opts.group) {
     return [
-      `${hello} Sou o bot da turma. Me chame assim:`,
-      "*!provas*: próximas provas",
-      "*!links*: links úteis",
-      "*!delegado*: como falar com o delegado",
+      `${hello} Sou a secretária da turma. Me marque (ou comece com *bot,*) e pergunte:`,
+      "_bot, quando é a próxima prova?_",
+      "_bot, que aula tem amanhã?_",
+      "_bot, quanto tá o câmbio?_",
+      "",
+      "Atalhos: *!provas*, *!links*, *!delegado*",
     ].join("\n");
   }
   return [
-    opts.intro ?? `${hello} Sou o bot da turma. Responda com o número:`,
+    opts.intro ?? `${hello} Sou a secretária da turma. Pode escrever sua dúvida do jeito que quiser, por exemplo:`,
+    "_quando é a prova de anatomia?_",
+    "_que aula tenho amanhã?_",
+    "_quanto tá o dólar hoje?_",
     "",
+    "Ou responda com o número:",
     "*1* Próximas provas",
     "*2* Links úteis",
     "*3* Falar com o delegado",
@@ -130,4 +149,4 @@ export const CANCELLED_TEXT = "Tudo bem, cancelado. Mande *0* para ver o menu.";
 
 export const ONLY_TEXT = "Por enquanto eu só entendo mensagens de texto. Mande *0* para ver o menu.";
 
-export const FALLBACK_INTRO = "Ainda não sei responder perguntas livres. Escolha uma opção:";
+export const FALLBACK_INTRO = "Não consegui entender agora. Escolha uma opção:";

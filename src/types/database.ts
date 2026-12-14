@@ -3348,6 +3348,17 @@ export type Database = {
           url: string;
         }[];
       };
+      search_kb_any: {
+        Args: { p_limit?: number; p_query: string };
+        Returns: {
+          chunk_id: string;
+          content: string;
+          document_id: string;
+          rank: number;
+          title: string;
+          url: string;
+        }[];
+      };
       teaches_subject: { Args: { p_subject_id: string }; Returns: boolean };
     };
     Enums: {

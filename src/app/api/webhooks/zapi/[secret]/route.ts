@@ -14,7 +14,7 @@ import { receivedCallbackSchema } from "@/lib/whatsapp/webhook-schema";
  * As respostas do bot entram na whatsapp_outbox; depois de responder 200, um
  * "empurrão" tenta drenar só as respostas (mesmos limites do cron).
  */
-export const maxDuration = 30;
+export const maxDuration = 60; // IA (até ~18 s) + empurrão da fila (até 22 s)
 
 const MAX_BODY_BYTES = 256 * 1024;
 

@@ -3,7 +3,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database, Json } from "@/types/database";
-import { BOT_TIMEZONE, isBotEnabled } from "./config";
+import { answerQuestion, type Answer, type HistoryTurn } from "./assistant/engine";
+import { buildContext } from "./assistant/tools";
+import { BOT_TIMEZONE, aiLimits, botCallNames, isAiEnabled, isBotEnabled } from "./config";
 import {
   CANCELLED_TEXT,
   DELEGATE_IN_GROUP,
@@ -40,6 +42,7 @@ export type BotOutcome =
   | "ignored:duplicate"
   | "ignored:bot_disabled"
   | "ignored:fallback_cooldown"
+  | "ignored:ai_limit"
   | "replied";
 
 /** Conversa no privado: sem mensagem por 30 min, volta ao início. */
@@ -80,45 +83,100 @@ async function handleGroup(db: Db, evt: ReceivedCallback, groupId: string): Prom
   if (!group) return "ignored:group_not_registered";
 
   const text = evt.text?.message ?? "";
-  const trigger = parseGroupTrigger(text, evt.connectedPhone, evt.mentioned);
+  let trigger = parseGroupTrigger(text, evt.connectedPhone, evt.mentioned, botCallNames());
+  // Respondeu a uma mensagem do bot (como na Meta AI): também é chamado.
+  let quoted: string | null = null;
+  if (evt.referenceMessageId && text.trim()) {
+    quoted = await botMessageText(db, groupId, evt.referenceMessageId);
+    if (!trigger.called && quoted !== null) trigger = { called: true, command: text.trim() };
+  }
   if (!trigger.called) return "ignored:group_not_called"; // conversa da turma não é gravada
 
   const author = evt.participantPhone || evt.participantLid || groupId;
   if (!(await logIncoming(db, evt, author, null, "text", text))) return "ignored:duplicate";
   if (!(await isBotEnabled(db))) return "ignored:bot_disabled";
 
-  const choice = parseGroupCommand(trigger.command);
-
-  // Cooldown por grupo e comando: dez pessoas mandando "!provas" geram uma resposta.
   const { data: session } = await db.from("bot_sessions").select("context").eq("phone", groupId).maybeSingle();
   const ctx = asRecord(session?.context);
-  const last = asRecord(ctx.last);
-  const lastAt = typeof last[choice] === "number" ? (last[choice] as number) : 0;
-  if (Date.now() - lastAt < GROUP_COOLDOWN_MS) return "ignored:group_cooldown";
-  await db.from("bot_sessions").upsert({
-    phone: groupId,
-    state: "group",
-    context: { ...ctx, last: { ...last, [choice]: Date.now() } } as NonNullable<Json>,
-    last_message_at: new Date().toISOString(),
-  });
+  const saveGroup = (extra: Record<string, unknown>) =>
+    db.from("bot_sessions").upsert({
+      phone: groupId,
+      state: "group",
+      context: { ...ctx, ...extra } as NonNullable<Json>,
+      last_message_at: new Date().toISOString(),
+    });
 
-  let reply: string;
-  if (choice === "exams") {
-    const scopeGroup = group.kind === "practical" ? group.practical_group_id : null;
-    reply = examsText(
-      await upcomingExams(db, group.semester_id, scopeGroup, group.kind === "general"),
-      group.kind === "practical" ? (group.practical_groups?.name ?? null) : "turma toda",
-    );
-  } else if (choice === "links") {
-    reply = linksText(await publishedLinks(db, group.semester_id), await portalLinksUrl(db, group.semester_id));
-  } else if (choice === "delegate") {
-    reply = DELEGATE_IN_GROUP;
-  } else {
-    reply = menuText({ group: true });
+  const exact = parseMenuChoice(trigger.command);
+  const isMenuCommand = !trigger.command || (exact !== null && exact !== "cancel");
+
+  if (isMenuCommand) {
+    const choice = parseGroupCommand(trigger.command);
+    // Cooldown por grupo e comando: dez pessoas mandando "!provas" geram uma resposta.
+    const last = asRecord(ctx.last);
+    const lastAt = typeof last[choice] === "number" ? (last[choice] as number) : 0;
+    if (Date.now() - lastAt < GROUP_COOLDOWN_MS) return "ignored:group_cooldown";
+    await saveGroup({ last: { ...last, [choice]: Date.now() } });
+
+    let reply: string;
+    if (choice === "exams") {
+      const scopeGroup = group.kind === "practical" ? group.practical_group_id : null;
+      reply = examsText(
+        await upcomingExams(db, group.semester_id, scopeGroup, group.kind === "general"),
+        group.kind === "practical" ? (group.practical_groups?.name ?? null) : "turma toda",
+      );
+    } else if (choice === "links") {
+      reply = linksText(await publishedLinks(db, group.semester_id), await portalLinksUrl(db, group.semester_id));
+    } else if (choice === "delegate") {
+      reply = DELEGATE_IN_GROUP;
+    } else {
+      reply = menuText({ group: true });
+    }
+    await sendReply(db, groupId, null, reply, `bot:group:${choice}`, "menu", evt.messageId);
+    return "replied";
   }
 
-  await sendReply(db, groupId, null, reply, `bot:group:${choice}`);
+  // Pergunta livre: anti-flood por pessoa e por grupo, e teto diário da IA.
+  const limits = aiLimits();
+  const authors = asRecord(ctx.authors);
+  const lastAsk = typeof authors[author] === "number" ? (authors[author] as number) : 0;
+  if (Date.now() - lastAsk < limits.groupAuthorCooldown * 1000) return "ignored:group_cooldown";
+  const prunedAuthors = Object.fromEntries(
+    Object.entries(authors).filter(([, t]) => typeof t === "number" && Date.now() - t < 3600_000),
+  );
+  await saveGroup({ authors: { ...prunedAuthors, [author]: Date.now() } });
+  if ((await aiCount(db, { phone: groupId, sinceMs: 3600_000 })) >= limits.maxPerGroupHour) return "ignored:ai_limit";
+
+  const digits = evt.participantPhone && /^\d{8,15}$/.test(evt.participantPhone) ? evt.participantPhone : null;
+  const lid = evt.participantLid && LID.test(evt.participantLid) ? evt.participantLid : null;
+  const student = digits || lid ? await findApprovedStudent(db, digits, lid) : null;
+
+  const actx = await buildContext(db, {
+    semesterId: group.semester_id,
+    studentId: student?.id ?? null,
+    practicalGroupId: group.kind === "practical" ? group.practical_group_id : (student?.groupId ?? null),
+    practicalGroupName: group.kind === "practical" ? (group.practical_groups?.name ?? null) : (student?.groupName ?? null),
+    allGroups: group.kind === "general" && !student?.groupId,
+    isPrivate: false,
+  });
+  const useAi = (await isAiEnabled(db)) && (await withinDailyAi(db, student?.id ?? null));
+  const answer = await answerQuestion(actx, trigger.command, { quoted, useAi });
+  const reply = answer?.text ?? menuText({ group: true });
+  await sendReply(db, groupId, student?.id ?? null, reply, `bot:group:ai:${answer?.mode ?? "menu"}`, answer ? "ai" : "menu", evt.messageId);
+  logAnswer("grupo", answer);
   return "replied";
+}
+
+/** Texto de uma mensagem que o bot mandou neste grupo (null = não foi o bot). */
+async function botMessageText(db: Db, groupId: string, messageId: string): Promise<string | null> {
+  const { data } = await db
+    .from("whatsapp_outbox")
+    .select("payload")
+    .eq("to_id", groupId)
+    .eq("zapi_message_id", messageId)
+    .maybeSingle();
+  if (!data) return null;
+  const msg = asRecord(data.payload).message;
+  return typeof msg === "string" ? msg : "";
 }
 
 // ---------------------------------------------------------------------------
@@ -180,6 +238,28 @@ async function handlePrivate(db: Db, evt: ReceivedCallback, chatId: string): Pro
     await save("idle");
     await sendReply(db, chatId, student.id, reply, "bot:dm:delegate");
     return "replied";
+  }
+
+  // Texto livre: a secretária (IA + dados do portal) responde.
+  if (!choice) {
+    const history = Array.isArray(ctx.history) ? (ctx.history as HistoryTurn[]).slice(-3) : [];
+    const actx = await buildContext(db, {
+      semesterId: student.semesterId,
+      studentId: student.id,
+      practicalGroupId: student.groupId,
+      practicalGroupName: student.groupName,
+      allGroups: false,
+      isPrivate: true,
+    });
+    const useAi = (await isAiEnabled(db)) && (await withinDailyAi(db, student.id));
+    const answer = await answerQuestion(actx, text, { history, useAi });
+    if (answer) {
+      const turn: HistoryTurn = { q: text.slice(0, 400), a: answer.text.slice(0, 600) };
+      await save("menu", { history: [...history, turn].slice(-3) });
+      await sendReply(db, chatId, student.id, answer.text, `bot:dm:ai:${answer.mode}`, "ai");
+      logAnswer("privado", answer);
+      return "replied";
+    }
   }
 
   if (!choice || choice === "cancel") {
@@ -384,16 +464,58 @@ async function logIncoming(
   return true;
 }
 
-async function sendReply(db: Db, toId: string, studentId: string | null, message: string, source: string) {
-  const queued = await enqueueReply(db, toId, message, source);
+async function sendReply(
+  db: Db,
+  toId: string,
+  studentId: string | null,
+  message: string,
+  source: string,
+  kind: "menu" | "ai" = "menu",
+  replyTo?: string | null,
+) {
+  const queued = await enqueueReply(db, toId, message, source, replyTo);
   if (!queued) return;
   await db.from("bot_messages").insert({
     phone: toId,
     student_id: studentId,
     direction: "out",
-    kind: "menu",
+    kind,
     body: message.slice(0, 2000),
   });
+}
+
+// ---------------------------------------------------------------------------
+// IA: contexto, tetos e log
+// ---------------------------------------------------------------------------
+
+/** Respostas da IA já dadas (bot_messages kind 'ai'). */
+async function aiCount(db: Db, f: { phone?: string; studentId?: string; sinceMs: number }): Promise<number> {
+  let q = db
+    .from("bot_messages")
+    .select("id", { count: "exact", head: true })
+    .eq("direction", "out")
+    .eq("kind", "ai")
+    .gte("created_at", new Date(Date.now() - f.sinceMs).toISOString());
+  if (f.phone) q = q.eq("phone", f.phone);
+  if (f.studentId) q = q.eq("student_id", f.studentId);
+  const { count } = await q;
+  return count ?? 0;
+}
+
+/** Dentro do teto diário geral e do aluno? Fora dele, o bot usa só atalhos e menu. */
+async function withinDailyAi(db: Db, studentId: string | null): Promise<boolean> {
+  const limits = aiLimits();
+  const day = 24 * 3600_000;
+  if ((await aiCount(db, { sinceMs: day })) >= limits.maxPerDay) return false;
+  if (studentId && (await aiCount(db, { studentId, sinceMs: day })) >= limits.maxPerStudentDay) return false;
+  return true;
+}
+
+function logAnswer(where: string, a: Answer | null) {
+  if (!a) return console.info(`[ia] ${where}: sem IA, menu`);
+  console.info(
+    `[ia] ${where}: modo=${a.mode} provedor=${a.provider ?? "-"} ferramentas=${a.tools.join(",") || "-"}${a.rejected?.length ? ` barrado=${a.rejected.join(",")}` : ""}`,
+  );
 }
 
 function asRecord(v: unknown): Record<string, unknown> {

@@ -65,6 +65,7 @@ const NAV_ITEMS: Item[] = [
   { id: "nav-subjects", group: "Seções", label: "Matérias e horários", href: "/admin/materias", icon: BookOpen, keywords: "disciplina grade aula sala faltas carga horaria" },
   { id: "nav-links", group: "Seções", label: "Links", href: "/admin/links", icon: Link2, keywords: "utilidades atalhos" },
   { id: "nav-whatsapp", group: "Seções", label: "WhatsApp", href: "/admin/whatsapp", icon: MessageCircle, keywords: "bot zap grupos fila envio z-api" },
+  { id: "nav-ia", group: "Seções", label: "IA da turma", href: "/admin/ia", icon: MessageCircle, keywords: "ia secretaria bot perguntas frequentes faq gemini testar" },
   { id: "nav-invites", group: "Seções", label: "Convites", href: "/admin/convites", icon: Ticket, keywords: "codigo" },
   { id: "nav-semesters", group: "Seções", label: "Semestres e grupos", href: "/admin/semestres", icon: CalendarRange, keywords: "grupo pratico" },
   { id: "act-invite", group: "Atalhos", label: "Gerar convite", href: "/admin/convites#novo-convite", icon: Ticket, keywords: "novo codigo" },

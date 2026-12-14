@@ -19,6 +19,7 @@ import {
   Link2,
   Megaphone,
   MessageCircle,
+  Sparkles,
   ScrollText,
   Ticket,
   Users,
@@ -45,6 +46,7 @@ const tabs: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/crush", label: "Crush (denúncias)", icon: HeartCrack },
   { href: "/admin/beneficios", label: "Benefícios", icon: Gift },
   { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle },
+  { href: "/admin/ia", label: "IA da turma", icon: Sparkles },
   { href: "/admin/convites", label: "Convites", icon: Ticket },
   { href: "/admin/semestres", label: "Semestres e grupos", icon: CalendarRange },
 ];
