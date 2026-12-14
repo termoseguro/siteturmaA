@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { answerQuestion, type AnswerMode } from "@/lib/whatsapp/assistant/engine";
 import { buildContext } from "@/lib/whatsapp/assistant/tools";
+import { AUTOMATIONS, automationSettings, type AutomationKind } from "@/lib/whatsapp/automations";
 
 // Toda action confere o papel de novo: Server Actions são endpoints públicos.
 
@@ -156,4 +157,22 @@ export async function deleteFaq(faqId: string): Promise<ActionState> {
   await audit(staff.id, "faq.delete", "kb_documents", id.data);
   revalidatePath(PATH);
   return { ok: true, message: "Pergunta apagada. A IA não usa mais essa resposta." };
+}
+
+// ---------------------------------------------------------------------------
+// Disparos automáticos (app_settings.bot_automations)
+// ---------------------------------------------------------------------------
+
+export async function setAutomation(kind: string, enabled: boolean): Promise<ActionState> {
+  const staff = await requireStaff();
+  if (!(kind in AUTOMATIONS) || typeof enabled !== "boolean") return { message: "Pedido inválido." };
+  const supabase = await createClient();
+  const current = await automationSettings(supabase);
+  const next = { ...current, [kind]: enabled };
+  const { error } = await supabase.from("app_settings").upsert({ key: "bot_automations", value: next, updated_at: new Date().toISOString() });
+  if (error) return { message: "Não foi possível mudar. Tente de novo." };
+  await audit(staff.id, enabled ? "automation.enable" : "automation.disable", "app_settings", kind);
+  revalidatePath(PATH);
+  const label = AUTOMATIONS[kind as AutomationKind].label;
+  return { ok: true, message: enabled ? `${label}: ligado.` : `${label}: desligado.` };
 }

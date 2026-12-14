@@ -139,7 +139,7 @@ export const DELEGATE_IN_GROUP =
   "Para falar com o delegado, me chame no privado e escolha a opção *3*. Assim sua dúvida não fica exposta no grupo.";
 
 export function delegateConfirmText(shortId: string): string {
-  return `Pronto, encaminhei sua dúvida ao delegado (protocolo *${shortId}*). Ele responde assim que puder.\n\nMande *0* para ver o menu.`;
+  return `Pronto, encaminhei sua dúvida ao delegado (protocolo *${shortId}*). A resposta chega aqui mesmo assim que a representação responder.\n\nMande *0* para ver o menu.`;
 }
 
 export const QUESTION_LIMIT_TEXT =

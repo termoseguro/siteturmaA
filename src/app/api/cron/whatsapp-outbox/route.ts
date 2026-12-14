@@ -1,5 +1,6 @@
 import { queueTeacherNotes } from "@/lib/announcements/fanout";
 import { createServiceClient } from "@/lib/supabase/service";
+import { runAutomations } from "@/lib/whatsapp/automations";
 import { isBotEnabled } from "@/lib/whatsapp/config";
 import { drainOutbox } from "@/lib/whatsapp/sender";
 import { zapiConfig } from "@/lib/whatsapp/zapi";
@@ -29,6 +30,8 @@ async function handle(request: Request) {
     const db = createServiceClient();
     if (zapiConfig() && (await isBotEnabled(db))) {
       await queueTeacherNotes(db).catch((e) => console.error("[cron/whatsapp-outbox] recados:", e instanceof Error ? e.message : e));
+      // Disparos automáticos (resumo da semana, véspera de prova, agenda atualizada...).
+      await runAutomations(db).catch((e) => console.error("[cron/whatsapp-outbox] disparos:", e instanceof Error ? e.message : e));
     }
     const result = await drainOutbox({ budgetMs: BUDGET_MS, maxMessages: MAX_MESSAGES_PER_RUN });
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
