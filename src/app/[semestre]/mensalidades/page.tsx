@@ -1,18 +1,29 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Calculator, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 
 import { HeroCard, HeroInset } from "@/components/brand/hero-card";
 import { PageHeader } from "@/components/brand/page-header";
 import { PageTransition } from "@/components/brand/page-transition";
 import { SectionHeading } from "@/components/brand/section-heading";
+import { CalculadoraSection } from "@/components/fronteira/calculadora-section";
 import { Button } from "@/components/ui/button";
 import { getCambio } from "@/lib/fronteira/cambio";
-import { formatPYG } from "@/lib/fronteira/format";
+import { toFeePreset, type FeePreset } from "@/lib/fronteira/fees";
+import { formatBRL, formatPYG, formatUSD } from "@/lib/fronteira/format";
 import { MENSALIDADES, MENSALIDADES_FONTE, semesterNumber } from "@/lib/fronteira/mensalidades";
+import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Mensalidades" };
+export const metadata: Metadata = { title: "Mensalidade e taxas UCP" };
+
+/** Provas pagas à parte. O valor vem de "Valores da faculdade" (admin), pelo nome. */
+const PROVAS = [
+  { key: "recuperat", title: "Prova recuperatória" },
+  { key: "final", title: "Prova final" },
+  { key: "extraordin", title: "Prova extraordinária" },
+] as const;
+
+const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 const brInt = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 
@@ -21,7 +32,18 @@ const approxBRL = (n: number) => `R$ ${brInt.format(Math.round(n))}`;
 
 export default async function MensalidadesPage({ params }: PageProps<"/[semestre]/mensalidades">) {
   const { semestre } = await params;
-  const cambio = await getCambio();
+  const supabase = await createClient();
+  const [cambio, { data: feeRows }] = await Promise.all([
+    getCambio(),
+    supabase.from("fee_presets").select("id, label, amount, currency, note").order("sort_order").order("created_at"),
+  ]);
+  const presets = (feeRows ?? []).map(toFeePreset);
+  const provas = PROVAS.map((p) => ({
+    ...p,
+    fee: presets.find((f) => fold(f.label).includes(p.key)) ?? null,
+  }));
+  const feeText = (f: FeePreset) =>
+    f.currency === "PYG" ? formatPYG(f.amount) : f.currency === "BRL" ? formatBRL(f.amount) : formatUSD(f.amount);
   // Guaranis por R$ 1: a Brás (o que o aluno paga) ou, sem ela, o dólar da fronteira.
   const pygPorReal =
     cambio.bras?.transferencia ??
@@ -36,8 +58,8 @@ export default async function MensalidadesPage({ params }: PageProps<"/[semestre
     <PageTransition>
       <div className="flex flex-col gap-7">
         <PageHeader
-          title="Mensalidades"
-          description="A tabela oficial da UCP. O valor é fixo em guaranis e o real muda com o câmbio do dia."
+          title="Mensalidade e taxas UCP"
+          description="A tabela oficial da UCP e as taxas de provas. O valor é fixo em guaranis; o real muda com o câmbio do dia."
         />
 
         {atual ? (
@@ -167,12 +189,44 @@ export default async function MensalidadesPage({ params }: PageProps<"/[semestre
           </div>
         </section>
 
+        <section className="flex flex-col gap-3" aria-label="Taxas de provas">
+          <SectionHeading title="Taxas de provas" />
+          <ul className="surface squircle flex flex-col divide-y rounded-3xl">
+            {provas.map((p) => (
+              <li key={p.key} className="flex min-h-14 items-center justify-between gap-3 px-4 py-3">
+                <span className="min-w-0">
+                  <span className="block font-semibold">{p.title}</span>
+                  {p.fee?.note ? <span className="text-muted-foreground block text-xs">{p.fee.note}</span> : null}
+                </span>
+                {p.fee ? (
+                  <span className="shrink-0 text-right">
+                    <span data-numeric className="block font-bold">
+                      {feeText(p.fee)}
+                    </span>
+                    {p.fee.currency === "PYG" && emReais(p.fee.amount) ? (
+                      <span data-numeric className="text-muted-foreground block text-xs">
+                        ≈ {emReais(p.fee.amount)}
+                      </span>
+                    ) : null}
+                  </span>
+                ) : (
+                  <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold">
+                    A confirmar
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {provas.some((p) => !p.fee) ? (
+            <p className="text-muted-foreground px-1 text-xs text-pretty">
+              A UCP não publica esses valores no site. A representação confirma com a secretaria e atualiza aqui.
+            </p>
+          ) : null}
+        </section>
+
+        <CalculadoraSection cambio={cambio} presets={presets} />
+
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link href={`/${semestre}/cambio#calculadora`}>
-              <Calculator aria-hidden /> Fazer contas na calculadora
-            </Link>
-          </Button>
           <Button asChild variant="ghost">
             <a href={MENSALIDADES_FONTE.driveUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink aria-hidden /> Ver a tabela original

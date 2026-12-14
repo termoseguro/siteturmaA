@@ -2832,6 +2832,36 @@ export type Database = {
           },
         ];
       };
+      relationship_status: {
+        Row: {
+          status: string;
+          student_id: string;
+          updated_at: string;
+          visibility: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          status: string;
+          student_id: string;
+          updated_at?: string;
+          visibility?: string;
+        };
+        Update: {
+          status?: string;
+          student_id?: string;
+          updated_at?: string;
+          visibility?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "relationship_status_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       semester_members: {
         Row: {
           joined_at: string;
@@ -3262,9 +3292,13 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           avatar_path: string;
+          bio: string;
           intent: string;
+          interests: string[];
+          joined_at: string;
           name: string;
           poked: boolean;
+          relationship: string;
           student_id: string;
         }[];
       };
@@ -3279,6 +3313,7 @@ export type Database = {
           student_id: string;
         }[];
       };
+      crush_pokes_left: { Args: Record<PropertyKey, never>; Returns: number };
       crush_secret_admirers: {
         Args: Record<PropertyKey, never>;
         Returns: number;

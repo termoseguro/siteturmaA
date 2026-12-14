@@ -9,6 +9,7 @@ import { FormMessage } from "@/components/forms/form-message";
 import { PhoneInput } from "@/components/forms/phone-input";
 import { TagInput } from "@/components/forms/tag-input";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { RelationshipPicker } from "@/components/social/relationship-picker";
 import { AvatarUpload } from "@/components/students/avatar-upload";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -17,6 +18,7 @@ import { BRIDGE_CITY } from "@/lib/cities";
 import { initialActionState } from "@/lib/forms";
 import type { PhoneCountry } from "@/lib/phone-countries";
 import type { MyPracticalGroup } from "@/lib/practical-groups";
+import { isRelationshipStatus, type RelationshipStatus, type RelationshipVisibility } from "@/lib/relationship";
 import { LANGUAGES, LANGUAGE_LABEL, TAG_LIMITS } from "@/lib/social";
 import { cn } from "@/lib/utils";
 import { updateMyProfile } from "@/server/actions/profile";
@@ -37,6 +39,8 @@ type Defaults = {
   canHelp: string[];
   needsHelp: string[];
   interests: string[];
+  relationshipStatus: string;
+  relationshipVisibility: RelationshipVisibility;
 };
 
 const HELP_SUGGESTIONS = ["Anatomia", "Espanhol", "Português", "Resumos", "Excel", "Inglês"];
@@ -58,6 +62,10 @@ export function ProfileForm({
   const [city, setCity] = useState(defaults.city);
   const [caption, setCaption] = useState(defaults.displayName || defaults.fullName);
   const err = state.fieldErrors ?? {};
+  const [rel, setRel] = useState<{ status: RelationshipStatus | ""; visibility: RelationshipVisibility }>({
+    status: isRelationshipStatus(defaults.relationshipStatus) ? defaults.relationshipStatus : "",
+    visibility: defaults.relationshipVisibility,
+  });
 
   /** Envia sem deixar o React limpar o formulário: num erro, o que foi digitado continua lá. */
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -168,6 +176,16 @@ export function ProfileForm({
         <Field id="instagram" label="Instagram" optional error={err.instagram}>
           <Input id="instagram" name="instagram" defaultValue={defaults.instagram} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="@seu.usuario" />
         </Field>
+      </Group>
+
+      <Group title="Relacionamento">
+        <RelationshipPicker
+          idPrefix="rel"
+          status={rel.status}
+          visibility={rel.visibility}
+          onChange={(status, visibility) => setRel({ status, visibility })}
+          names={{ status: "relationship_status", visibility: "relationship_visibility" }}
+        />
       </Group>
 
       <Group title="Contato">
