@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database, Json } from "@/types/database";
 import { answerQuestion, type Answer, type HistoryTurn } from "./assistant/engine";
+import { isPublishCommand, parseConfirm } from "./assistant/intents";
+import { makeDraft, previewText, publishDraft, type Draft } from "./assistant/publish";
 import { buildContext } from "./assistant/tools";
 import { BOT_TIMEZONE, aiLimits, botCallNames, isAiEnabled, isBotEnabled } from "./config";
 import {
@@ -183,7 +185,16 @@ async function botMessageText(db: Db, groupId: string, messageId: string): Promi
 // Privado
 // ---------------------------------------------------------------------------
 
-type Student = { id: string; firstName: string; semesterId: string | null; groupId: string | null; groupName: string | null; phone: string };
+type Student = {
+  id: string;
+  firstName: string;
+  semesterId: string | null;
+  groupId: string | null;
+  groupName: string | null;
+  phone: string;
+  /** Delegado(a) ou admin: pode publicar pelo privado. */
+  isStaff: boolean;
+};
 
 async function handlePrivate(db: Db, evt: ReceivedCallback, chatId: string): Promise<BotOutcome> {
   const lidCandidate = [evt.senderLid, evt.chatLid, chatId].find((v) => v && LID.test(v)) ?? null;
@@ -223,6 +234,27 @@ async function handlePrivate(db: Db, evt: ReceivedCallback, chatId: string): Pro
     await save(state === "awaiting_question" ? "awaiting_question" : "idle");
     await sendReply(db, chatId, student.id, ONLY_TEXT, "bot:dm:only_text");
     return "replied";
+  }
+
+  // Representação publicando pelo privado: prévia → "OK" → portal + grupo.
+  if (student.isStaff) {
+    if (state === "awaiting_publish_ok" && ctx.draft) {
+      const confirm = parseConfirm(text);
+      if (confirm === "ok") {
+        const reply = await publishDraft(db, student.id, ctx.draft as Draft);
+        await save("idle", { draft: null });
+        await sendReply(db, chatId, student.id, reply, "bot:dm:publish");
+        return "replied";
+      }
+      if (confirm === "cancel") {
+        await save("idle", { draft: null });
+        await sendReply(db, chatId, student.id, "Tudo bem, não publiquei nada.", "bot:dm:publish_cancel");
+        return "replied";
+      }
+      // Qualquer outro texto: é a versão corrigida (vira nova prévia).
+      return draftReply(db, chatId, student, text, save);
+    }
+    if (isPublishCommand(text)) return draftReply(db, chatId, student, text, save);
   }
 
   const choice = parseMenuChoice(text);
@@ -279,6 +311,45 @@ async function handlePrivate(db: Db, evt: ReceivedCallback, chatId: string): Pro
   return "replied";
 }
 
+const STAFF_PUBLISH_HINT = [
+  "*Representação:* publique daqui mesmo, por exemplo:",
+  "_aviso: amanhã não tem aula de Bioquímica_",
+  "_prova de Anatomia dia 20/12 às 8h, matéria: membros superiores_",
+  "Eu mostro uma prévia e só publico depois do seu *OK*.",
+].join("\n");
+
+type SaveFn = (next: string, extra?: Record<string, unknown>) => PromiseLike<unknown>;
+
+async function draftReply(db: Db, chatId: string, student: Student, text: string, save: SaveFn): Promise<BotOutcome> {
+  const res = await makeDraft(db, text);
+  if (!res.ok) {
+    if (res.reason === "pergunta") {
+      await save("idle", { draft: null });
+      // Era uma pergunta: segue o fluxo normal de resposta.
+      const actx = await buildContext(db, {
+        semesterId: student.semesterId,
+        studentId: student.id,
+        practicalGroupId: student.groupId,
+        practicalGroupName: student.groupName,
+        allGroups: false,
+        isPrivate: true,
+      });
+      const answer = await answerQuestion(actx, text, { useAi: await isAiEnabled(db) });
+      await sendReply(db, chatId, student.id, answer?.text ?? menuText({ firstName: student.firstName }), "bot:dm:ai:staff", "ai");
+      return "replied";
+    }
+    const msg =
+      res.reason === "sem_semestre"
+        ? "Não há semestre ativo no portal, então não dá para publicar."
+        : (res.message ?? "Não consegui montar a publicação. Tente escrever de novo ou use o painel.");
+    await sendReply(db, chatId, student.id, msg, "bot:dm:publish_error");
+    return "replied";
+  }
+  await save("awaiting_publish_ok", { draft: res.draft });
+  await sendReply(db, chatId, student.id, previewText(res.draft), "bot:dm:publish_preview");
+  return "replied";
+}
+
 async function answerChoice(db: Db, choice: MenuChoice, s: Student): Promise<string> {
   switch (choice) {
     case "exams":
@@ -289,7 +360,7 @@ async function answerChoice(db: Db, choice: MenuChoice, s: Student): Promise<str
     case "delegate":
       return DELEGATE_PROMPT;
     default:
-      return menuText({ firstName: s.firstName });
+      return s.isStaff ? `${menuText({ firstName: s.firstName })}\n\n${STAFF_PUBLISH_HINT}` : menuText({ firstName: s.firstName });
   }
 }
 
@@ -343,7 +414,7 @@ async function findApprovedStudent(db: Db, digits: string | null, lid: string | 
 
   const { data: profile } = await db
     .from("profiles")
-    .select("id, full_name, display_name, status")
+    .select("id, full_name, display_name, status, role")
     .eq("id", row.student_id)
     .maybeSingle();
   if (!profile || profile.status !== "approved") return null;
@@ -374,6 +445,7 @@ async function findApprovedStudent(db: Db, digits: string | null, lid: string | 
     groupId,
     groupName,
     phone: row.phone_e164 ?? (digits ? `+${digits}` : (lid ?? "")),
+    isStaff: profile.role === "delegate" || profile.role === "admin",
   };
 }
 

@@ -102,3 +102,19 @@ test("chamada no grupo: nome, menção e '!'", () => {
   assert.deepEqual(parseGroupTrigger("que bot chato"), { called: false });
   assert.deepEqual(parseGroupTrigger("botafogo ganhou"), { called: false });
 });
+
+import { isPublishCommand, parseConfirm } from "../src/lib/whatsapp/assistant/intents.ts";
+
+test("publicação pelo privado: comando e confirmação", () => {
+  assert.equal(isPublishCommand("aviso: amanhã não tem aula de Bioquímica"), true);
+  assert.equal(isPublishCommand("Prova de Anatomia dia 20/12 às 8h"), true);
+  assert.equal(isPublishCommand("matéria da prova de fisio: capítulos 1 a 4"), true);
+  assert.equal(isPublishCommand("provas"), false);
+  assert.equal(isPublishCommand("quando é a prova de anatomia?"), false);
+  assert.equal(parseConfirm("OK"), "ok");
+  assert.equal(parseConfirm("pode publicar"), "ok");
+  assert.equal(parseConfirm("sim, publica"), "ok");
+  assert.equal(parseConfirm("cancelar"), "cancel");
+  assert.equal(parseConfirm("não"), "cancel");
+  assert.equal(parseConfirm("troca a hora pra 9h"), null);
+});

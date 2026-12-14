@@ -69,3 +69,23 @@ export function looksLikeStudyQuestion(text: string): boolean {
     t,
   ) && !/\b(portal|bot|turma|delegad|vaquinha|aviso|prova|aula|reuniao|mensalidade|cambio|ponte|material|materiais|link|secretaria)\b/.test(t);
 }
+
+/**
+ * Pedido de publicação pela representação no privado do bot. Começa com uma
+ * destas palavras: "aviso", "publicar", "prova", "entrega", "feriado",
+ * "aula extra", "evento", "agenda", "matéria da prova". Ex.:
+ *   "aviso: amanhã não tem aula de Bioquímica"
+ *   "prova de Anatomia dia 20/12 às 8h, matéria: membros superiores"
+ */
+export function isPublishCommand(text: string): boolean {
+  const t = norm(text);
+  return /^(aviso|avisa|avisar|publica|publicar|prova|provas|entrega|feriado|aula extra|evento|agenda|materia da prova|materia das provas|conteudo da prova)\b/.test(t) && t.split(" ").length >= 3;
+}
+
+/** Resposta à prévia: "ok", "pode", "sim, publica" → ok; "cancela", "não" → cancel. */
+export function parseConfirm(text: string): "ok" | "cancel" | null {
+  const t = norm(text);
+  if (/^(ok|okay|sim|pode|pode publicar|publica|publique|manda|confirmo|confirmar|isso|beleza|blz|s)( (pode|publica|publicar|manda|isso))?$/.test(t)) return "ok";
+  if (/^(0|menu|cancela|cancelar|nao|n|desiste|deixa|deixa pra la|esquece|para)$/.test(t)) return "cancel";
+  return null;
+}
