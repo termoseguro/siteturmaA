@@ -45,7 +45,7 @@ export const HOME_SHORTCUTS = {
   compras: { label: "Compras em grupo", path: "/compras", tone: "amber" },
   beneficios: { label: "Benefícios", path: "/beneficios", tone: "pink" },
   crush: { label: "Crush secreto", path: "/crush", tone: "coral" },
-  materiais: { label: "Materiais", path: "/materiais", tone: "blue" },
+  provas: { label: "Matéria das provas", path: "/provas", tone: "blue" },
   fotos: { label: "Fotos", path: "/fotos", tone: "pink" },
   reunioes: { label: "Reuniões", path: "/reunioes", tone: "violet" },
   fronteira: { label: "Câmbio", path: "/cambio", tone: "green" },
@@ -67,7 +67,7 @@ export type HomeLayout = {
 
 export const DEFAULT_HOME_LAYOUT: HomeLayout = {
   blocks: HOME_BLOCK_IDS.map((id) => ({ id, visible: true })),
-  shortcuts: ["horarios", "faltas", "materiais", "carometro", "vaquinhas", "contato", "classificados", "demandas"],
+  shortcuts: ["horarios", "faltas", "provas", "carometro", "vaquinhas", "contato", "classificados", "demandas"],
 };
 
 const isBlockId = (v: unknown): v is HomeBlockId => typeof v === "string" && Object.hasOwn(HOME_BLOCKS, v);
@@ -96,7 +96,9 @@ export function normalizeHomeLayout(raw: unknown): HomeLayout {
 
   let shortcuts: HomeShortcutId[] = DEFAULT_HOME_LAYOUT.shortcuts;
   if (Array.isArray(obj.shortcuts)) {
-    shortcuts = [...new Set(obj.shortcuts.filter(isShortcutId))].slice(0, MAX_SHORTCUTS);
+    // "materiais" virou "provas" (dez/2026): quem já tinha o atalho continua com ele.
+    const ids = obj.shortcuts.map((id) => (id === "materiais" ? "provas" : id));
+    shortcuts = [...new Set(ids.filter(isShortcutId))].slice(0, MAX_SHORTCUTS);
   }
   return { blocks, shortcuts };
 }

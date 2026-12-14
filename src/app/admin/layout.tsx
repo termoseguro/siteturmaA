@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const staff = await requireStaff();
   const supabase = await createClient();
-  const [semester, { count: pending }, { count: openQuestions }, { count: newFeedback }, { count: newSuggestions }, { count: newMaterials }, { count: pendingTeachers }, { count: newPhotos }] = await Promise.all([
+  const [semester, { count: pending }, { count: openQuestions }, { count: newFeedback }, { count: newSuggestions }, { count: pendingTeachers }, { count: newPhotos }] = await Promise.all([
     getActiveSemester(),
     supabase
       .from("profiles")
@@ -25,7 +25,6 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       .select("id, meeting:meetings!inner(status)", { count: "exact", head: true })
       .eq("status", "sugerido")
       .eq("meeting.status", "agendada"),
-    supabase.from("materials").select("id", { count: "exact", head: true }).eq("status", "pendente"),
     supabase
       .from("profiles")
       .select("id", { count: "exact", head: true })
@@ -58,7 +57,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <AdminNav
           pendingCount={pending ?? 0}
           inboxCount={(openQuestions ?? 0) + (newFeedback ?? 0)}
-          review={{ reunioes: newSuggestions ?? 0, materiais: newMaterials ?? 0, fotos: newPhotos ?? 0 }}
+          review={{ reunioes: newSuggestions ?? 0, fotos: newPhotos ?? 0 }}
           teacherCount={pendingTeachers ?? 0}
         />
       </header>

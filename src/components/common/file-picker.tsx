@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { FileUp, Loader2, Paperclip, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { formatBytes, safeFileName } from "@/lib/materials";
+import { formatBytes, safeFileName } from "@/lib/files";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +48,7 @@ export function FilePicker({
   current,
   onChange,
 }: {
-  bucket: "materials" | "atas";
+  bucket: "provas" | "atas";
   folder: string;
   accept: string;
   mimeTypes: readonly string[];

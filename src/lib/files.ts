@@ -1,31 +1,12 @@
-// Banco de materiais: tipos, rótulos e limites de arquivo.
+// Arquivos enviados ao Storage (anexos de prova, atas): limites, tipos e rótulos.
 
-export const MATERIAL_KINDS = ["resumo", "slides", "lista", "prova_antiga", "livro", "video", "outro"] as const;
-export type MaterialKind = (typeof MATERIAL_KINDS)[number];
-
-export const MATERIAL_KIND_LABEL: Record<string, string> = {
-  resumo: "Resumo",
-  slides: "Slides da aula",
-  lista: "Lista de exercícios",
-  prova_antiga: "Prova antiga",
-  livro: "Livro / artigo",
-  video: "Vídeo",
-  outro: "Outro",
-};
-
-export const MATERIAL_STATUS_LABEL: Record<string, string> = {
-  pendente: "Em revisão",
-  publicado: "Publicado",
-  recusado: "Recusado",
-};
-
-/** 25 MB, igual ao limite do bucket 'materials'. */
-export const MATERIAL_MAX_BYTES = 25 * 1024 * 1024;
+/** 25 MB, igual ao limite do bucket 'provas'. */
+export const ATTACHMENT_MAX_BYTES = 25 * 1024 * 1024;
 /** 15 MB, igual ao limite do bucket 'atas'. */
 export const MINUTES_MAX_BYTES = 15 * 1024 * 1024;
 
 /** Tipos aceitos pelo bucket (o Storage recusa o resto). */
-export const MATERIAL_MIME_TYPES = [
+export const ATTACHMENT_MIME_TYPES = [
   "application/pdf",
   "image/jpeg",
   "image/png",
@@ -42,7 +23,7 @@ export const MATERIAL_MIME_TYPES = [
 export const MINUTES_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
 
 /** Atributo `accept` do <input type="file">. */
-export const MATERIAL_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.txt,.doc,.docx,.ppt,.pptx,.xls,.xlsx";
+export const ATTACHMENT_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.txt,.doc,.docx,.ppt,.pptx,.xls,.xlsx";
 export const MINUTES_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp";
 
 /** "PDF", "Word", "PowerPoint"... para a etiqueta do arquivo. */
