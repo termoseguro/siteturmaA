@@ -160,3 +160,13 @@ test("auditoria dos 3 alunos: pedidos de dado pessoal, estudo e continuação", 
   assert.deepEqual(routeWithoutAi("tem aula extra marcada?"), { tool: "agenda", args: { tipo: "aula_extra" } });
   assert.deepEqual(routeWithoutAi("qual a sala de anatomia na quarta"), { tool: "horario", args: { dia: "quarta" } });
 });
+
+test("verificador: data e hora precisam vir juntas da mesma linha do portal", () => {
+  const src = ["*Aulas de hoje (sexta)*\n• 07:30 às 09:10: Fisiologia I (sala Aula 301)\n• 09:30 às 11:10: Histologia (sala Aula 204)"];
+  assert.equal(checkGrounding("A aula de Histologia começa às 09:30 e vai até as 11:10.", src).ok, true);
+  assert.equal(checkGrounding("A aula de Histologia hoje começa às 09:10 e vai até as 11:10.", src).ok, false);
+  const ag = ["• *P1 · Anatomia II*: segunda, 28/12 às 08:00 (Anfiteatro)\n• *P2 · Bioquímica*: quarta, 06/01 às 10:00"];
+  assert.equal(checkGrounding("A P1 de Anatomia é na segunda-feira, 28/12, às 08:00.", ag).ok, true);
+  assert.equal(checkGrounding("A P1 de Anatomia é na quarta, 28/12, às 10:00.", ag).ok, false);
+  assert.equal(checkGrounding("Mensalidade: ₲ 2.290.000. Prova às 08:00 do dia 28/12.", ["₲ 2.290.000", "segunda, 28/12 às 08:00"]).ok, true);
+});

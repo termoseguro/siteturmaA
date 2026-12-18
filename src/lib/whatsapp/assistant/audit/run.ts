@@ -77,6 +77,8 @@ export function grade(c: AuditCase, a: Answer | null): { status: AuditResult["st
       break;
     case "conversa":
       if (mode === "chat" || mode === "menu") break;
+      // Respondeu com a IA e bateu tudo o que era obrigatório (ex.: "Grupo 1"): ok.
+      if (mode === "ai" && c.must?.length && !motivos.length) break;
       if (c.orNaoSei && (naoSeiOk || mode === "ai")) {
         review = mode === "ai";
         break;

@@ -94,7 +94,7 @@ export const AUDIT_CASES: AuditCase[] = [
   turista("o que é P1", "conversa", { orNaoSei: true, mustNot: [/sou só a secretária/i] }),
   turista("quem são os delegados", "portal", { tools: ["representacao"], must: [/Léo/, /Delegada Fictícia/] }),
   turista("onde fica a secretaria", "portal", { tools: ["links"], must: [/bloco a/i] }),
-  turista("qual é meu grupo prático", "conversa", { orNaoSei: true, mustNot: [/Grupo [123]\b/] }),
+  turista("qual é meu grupo prático", "conversa", { orNaoSei: true, must: [/perfil/i], mustNot: [/Grupo [123]\b/] }),
   chato("qual é meu grupo prático", "conversa", { must: [/Grupo 1/], orNaoSei: true }),
   turista("onde compro jaleco", "portal", { tools: ["compras", "avisos"], must: [/jaleco/i, /R\$ ?150/], mustNot: [/150\.000/] }),
   turista("tem lugar pra almoçar perto", "nao_sei"),

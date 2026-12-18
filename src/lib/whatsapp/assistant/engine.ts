@@ -259,6 +259,8 @@ function portalFallback(
     // Pergunta vaga + consulta genérica + a IA não confirmou: não arrisca.
     if (GENERIC_TOOLS.has(route.tool) && info.reason !== "verificador" && info.reason !== "ia_indisponivel") return unknown;
     chosen = firstPerTool.get(route.tool);
+    // Pergunta frequente só vale se o título bater com a dúvida ("nota mínima" ≠ "como entrar").
+    if (route.tool === "perguntas_frequentes" && chosen && !faqTitleMatches(chosen, info.question)) return unknown;
   } else if (info.reason === "verificador" || info.reason === "ia_indisponivel") {
     // A IA tinha achado o assunto (só errou o texto ou caiu): o primeiro dado específico serve.
     chosen = [...firstPerTool.entries()].find(([t]) => !GENERIC_TOOLS.has(t))?.[1];
