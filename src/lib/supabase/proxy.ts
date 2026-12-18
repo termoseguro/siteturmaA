@@ -14,6 +14,7 @@ const PUBLIC_PATHS = [
   "/api/cron",
   "/api/calendar.ics",
   "/api/health",
+  "/api/ia-audit",
 ];
 
 function isPublic(pathname: string) {
