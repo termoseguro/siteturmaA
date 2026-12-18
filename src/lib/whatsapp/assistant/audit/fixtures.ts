@@ -244,7 +244,7 @@ export function auditFixtures(now: Date): { tables: Tables; semester: typeof AUD
     { semester_id: semester.id, title: "Presente da professora de Histologia", amount_per_person: 20000, currency: "PYG", deadline: localYmd(now, 7), status: "open", created_at: at(now, -2, "10:00") },
   ];
   const board_posts = [
-    { semester_id: semester.id, title: "Lote 2 de jalecos", unit_price: 150000, deadline: at(now, 10, "23:59"), kind: "compra_coletiva", status: "open", created_at: at(now, -5, "10:00") },
+    { semester_id: semester.id, title: "Lote 2 de jalecos", unit_price: 150, deadline: at(now, 10, "23:59"), kind: "compra_coletiva", status: "open", created_at: at(now, -5, "10:00") },
   ];
   const absences = [
     { student_id: "stu-audit", subject_id: S.anato, quantity: 4 },

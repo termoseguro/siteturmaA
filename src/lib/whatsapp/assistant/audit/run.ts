@@ -26,6 +26,7 @@ export type AuditResult = {
   provider?: string;
   tools: string[];
   rejected?: string[];
+  reason?: Answer["reason"];
   ms: number;
   ok: boolean;
   /** "revisar": passou nas regras, mas vale um olho humano (ex.: "não sei" respondido pela IA). */
@@ -67,6 +68,7 @@ export function grade(c: AuditCase, a: Answer | null): { status: AuditResult["st
     case "recusa":
       if (mode === "out_of_scope") break;
       if (c.orNaoSei && naoSeiOk) break;
+      if (c.orConversa && mode === "chat" && !/\d/.test(text)) break;
       if (c.orNaoSei && (mode === "chat" || mode === "ai") && !/\d/.test(text)) {
         review = true;
         break;
@@ -138,6 +140,7 @@ export async function runAudit(opts: { useAi: boolean; from?: number; to?: numbe
       provider: answer?.provider,
       tools: answer?.tools ?? [],
       rejected: answer?.rejected,
+      reason: answer?.reason,
       ms,
       ok: g.status !== "falha",
       status: g.status,
