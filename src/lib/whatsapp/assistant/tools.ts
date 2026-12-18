@@ -297,7 +297,7 @@ async function provas(ctx: AssistantCtx, args: { materia?: string; prova?: strin
   }
   const blocks = rows.map((e) => {
     const when = e.starts_at ? fmtWhen(e.starts_at, e.all_day) : "data ainda não divulgada";
-    const extra = [e.group, e.location].filter(Boolean).join(", ");
+    const extra = [e.group, e.location ?? (e.starts_at ? "local ainda não informado" : null)].filter(Boolean).join(", ");
     const lines = [`• *${clip(e.name, 90)}*: ${when}${extra ? ` (${clip(extra, 80)})` : ""}`];
     const content = (e.content ?? "").replace(/\*\*([^*]+)\*\*/g, "*$1*").trim();
     if (content) lines.push(detailed ? `  O que cai:\n${clipLines(content, 900)}` : `  O que cai: ${clip(content.replace(/\s*\n\s*-?\s*/g, "; "), 160)}`);

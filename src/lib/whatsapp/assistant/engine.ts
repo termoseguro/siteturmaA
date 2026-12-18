@@ -27,7 +27,11 @@ export type Answer = {
   tools: string[];
   /** O que o verificador barrou (para o painel de teste). */
   rejected?: string[];
+  /** Por que a resposta da IA não foi usada como veio (painel de teste e auditoria). */
+  reason?: FallbackReason;
 };
+
+type FallbackReason = "sem_resposta" | "nao_sei" | "verificador" | "ia_indisponivel";
 
 export type HistoryTurn = { q: string; a: string };
 
@@ -35,7 +39,9 @@ export const PRIVACY_TEXT =
   "Não passo telefone, WhatsApp, e-mail nem outros dados pessoais de ninguém 🙂 Os colegas aparecem no Carômetro do portal (aba Turma), com login.";
 
 export const OUT_OF_SCOPE_TEXT =
-  "Sou só a secretária da turma 🙂 Respondo sobre provas, aulas, avisos, valores, câmbio, reuniões e vaquinhas. Dúvida de conteúdo não é comigo: vale perguntar ao professor ou à turma.";
+  "Isso foge do que eu faço 🙂 Sou só a secretária da turma: respondo sobre provas, aulas, avisos, valores, câmbio, reuniões e vaquinhas. Dúvida de conteúdo vale perguntar ao professor ou à turma.";
+
+export const GROUP_PRIVATE_TEXT = "Faltas são só suas 🙂 Me chame no privado que eu mostro o seu contador de faltas.";
 
 function unknownText(isPrivate: boolean): string {
   return isPrivate
@@ -97,7 +103,11 @@ Regras (obrigatórias):
 12. Telefone, WhatsApp, e-mail, endereço ou dado pessoal de qualquer pessoa: tipo "fora_do_escopo". Nomes da representação: ferramenta "representacao".
 13. Provocação ou xingamento: tipo "conversa", com leveza, sem revidar, oferecendo ajuda com a turma.
 14. Glossário da faculdade (pode explicar sem ferramenta, sem datas nem números): P1, P2 e P3 são as provas parciais do semestre; PF é a prova final; recuperatória e extraordinária são as provas de recuperação; o portal é o site da turma; a representação são os delegados da turma.
-15. Se não souber, diga que não encontrou no portal e, no privado, que a pessoa pode mandar *3* para falar com o delegado.`;
+15. Se não souber, diga que não encontrou no portal e, no privado, que a pessoa pode mandar *3* para falar com o delegado.
+16. Copie nomes de sala, local, matéria e evento exatamente como vieram (ex.: "Aula 204" continua "Aula 204", nunca "Sala 204").
+17. Ao listar a agenda, diga o período que a ferramenta trouxe (ex.: "nos próximos 45 dias"); nunca chame de "calendário completo".
+18. "Qual é meu grupo prático?": responda com o grupo da linha de contexto acima; se estiver "não informado", diga que a pessoa escolhe em Editar perfil, no portal.
+19. Como fazer algo (entrar no portal, justificar falta, documentos, procedimentos da faculdade): consulte "perguntas_frequentes" e "links".`;
 }
 
 /** Envolve a pergunta para a IA (texto do aluno, sem dados pessoais). */
@@ -128,6 +138,7 @@ export async function answerQuestion(
   if (isPersonalDataRequest(question)) return { text: PRIVACY_TEXT, mode: "out_of_scope", tools: [] };
   if (looksLikeStudyQuestion(question)) return { text: OUT_OF_SCOPE_TEXT, mode: "out_of_scope", tools: [] };
   const previous = opts.history?.at(-1)?.q;
+  if (!ctx.isPrivate && routeWithoutAi(question, previous)?.tool === "minhas_faltas") return { text: GROUP_PRIVATE_TEXT, mode: "chat", tools: [] };
   if (!opts.useAi || !aiConfigured()) return answerWithoutAi(ctx, question, previous);
 
   const deadline = Date.now() + AI_DEADLINE_MS;
@@ -147,7 +158,8 @@ export async function answerQuestion(
 
   try {
     for (let round = 0; round < MAX_ROUNDS && !final; round++) {
-      const res = await chat(messages, tools, { deadline, skip });
+      // Última rodada: só pode responder (assim a IA não fica consultando até acabar o tempo).
+      const res = await chat(messages, round === MAX_ROUNDS - 1 ? [RESPONDER] : tools, { deadline, skip });
       provider = res.provider;
       const calls = res.message.tool_calls ?? [];
       if (!calls.length) {
@@ -172,20 +184,23 @@ export async function answerQuestion(
     if (e instanceof LlmUnavailableError) {
       console.warn("[ia] sem provedor disponível:", e.message);
       // Se já consultou o portal, entrega o que achou; senão escolhe a consulta sem IA.
-      return outputs.length ? portalFallback(outputs, ctx, provider, []) : answerWithoutAi(ctx, question, previous);
+      return outputs.length ? portalFallback(outputs, ctx, provider, [], { question, previous, reason: "ia_indisponivel" }) : answerWithoutAi(ctx, question, previous);
     }
     throw e;
   }
 
   const toolsUsed = outputs.map((o) => o.tool);
-  if (!final) return outputs.length ? portalFallback(outputs, ctx, provider, []) : { text: unknownText(ctx.isPrivate), mode: "unknown", provider, tools: toolsUsed };
+  if (!final)
+    return outputs.length
+      ? portalFallback(outputs, ctx, provider, [], { question, previous, reason: "sem_resposta" })
+      : { text: unknownText(ctx.isPrivate), mode: "unknown", provider, tools: toolsUsed, reason: "sem_resposta" };
 
   const texto = final.texto.trim();
   if (final.tipo === "fora_do_escopo") return { text: OUT_OF_SCOPE_TEXT, mode: "out_of_scope", provider, tools: toolsUsed };
   if (final.tipo === "nao_sei" || !texto) {
     return outputs.some((o) => !o.empty)
-      ? portalFallback(outputs, ctx, provider, [])
-      : { text: unknownText(ctx.isPrivate), mode: "unknown", provider, tools: toolsUsed };
+      ? portalFallback(outputs, ctx, provider, [], { question, previous, reason: "nao_sei" })
+      : { text: unknownText(ctx.isPrivate), mode: "unknown", provider, tools: toolsUsed, reason: "nao_sei" };
   }
 
   const check = checkGrounding(texto, sources);
@@ -194,8 +209,8 @@ export async function answerQuestion(
   }
   console.warn(`[ia] verificador barrou a resposta (${provider}): ${check.unsupported.join(", ")}`);
   return outputs.length
-    ? portalFallback(outputs, ctx, provider, check.unsupported)
-    : { text: unknownText(ctx.isPrivate), mode: "unknown", provider, tools: toolsUsed, rejected: check.unsupported };
+    ? portalFallback(outputs, ctx, provider, check.unsupported, { question, previous, reason: "verificador" })
+    : { text: unknownText(ctx.isPrivate), mode: "unknown", provider, tools: toolsUsed, rejected: check.unsupported, reason: "verificador" };
 }
 
 /** Sem IA: consulta escolhida pelo assunto. Só responde se o portal tiver o dado. */
@@ -209,6 +224,7 @@ async function answerWithoutAi(ctx: AssistantCtx, question: string, previous?: s
     // "e a de bioquímica?" depois de "P1 de anatomia": a de bioquímica pode ser outra prova.
     out = await runTool(ctx, route.tool, { ...route.args, prova: "" });
   }
+  if (!out.empty && route.tool === "perguntas_frequentes" && !faqTitleMatches(out.text, question)) return null;
   if (out.empty) {
     // Nada nas perguntas frequentes: provavelmente conversa ("oi", "obrigado"); o menu responde melhor.
     if (route.tool === "perguntas_frequentes") return null;
@@ -217,18 +233,57 @@ async function answerWithoutAi(ctx: AssistantCtx, question: string, previous?: s
   return { text: clip2(["Achei isto no portal:", "", out.text].join("\n")), mode: "ai_fallback", tools: [route.tool] };
 }
 
+/** Consultas genéricas: o que acham nem sempre é a resposta (a IA decide melhor). */
+const GENERIC_TOOLS = new Set(["perguntas_frequentes", "links"]);
+
+/**
+ * A IA não entregou uma resposta usável: manda o dado do portal como está, mas só
+ * o que tem a ver com a pergunta (a consulta que o plano B escolheria). Na dúvida,
+ * "não encontrei" é melhor que despejar uma consulta aleatória.
+ */
 function portalFallback(
   outputs: { tool: string; text: string; empty: boolean }[],
   ctx: AssistantCtx,
   provider: string | undefined,
   rejected: string[],
+  info: { question: string; previous?: string; reason: FallbackReason },
 ): Answer {
-  const useful = outputs.filter((o) => !o.empty);
-  const chosen = (useful.length ? useful : outputs).slice(0, 2);
-  const seen = new Set<string>();
-  const parts = chosen.map((o) => o.text).filter((t) => (seen.has(t) ? false : (seen.add(t), true)));
-  const text = useful.length ? ["Achei isto no portal:", "", ...parts].join("\n") : parts.join("\n\n") || unknownText(ctx.isPrivate);
-  return { text: clip2(text), mode: "ai_fallback", provider, tools: outputs.map((o) => o.tool), rejected };
+  const tools = outputs.map((o) => o.tool);
+  const firstPerTool = new Map<string, string>();
+  for (const o of outputs) if (!o.empty && !firstPerTool.has(o.tool)) firstPerTool.set(o.tool, o.text);
+  const route = routeWithoutAi(info.question, info.previous);
+  const unknown: Answer = { text: unknownText(ctx.isPrivate), mode: "unknown", provider, tools, rejected, reason: info.reason };
+
+  let chosen: string | undefined;
+  if (route && firstPerTool.has(route.tool)) {
+    // Pergunta vaga + consulta genérica + a IA não confirmou: não arrisca.
+    if (GENERIC_TOOLS.has(route.tool) && info.reason !== "verificador" && info.reason !== "ia_indisponivel") return unknown;
+    chosen = firstPerTool.get(route.tool);
+  } else if (info.reason === "verificador" || info.reason === "ia_indisponivel") {
+    // A IA tinha achado o assunto (só errou o texto ou caiu): o primeiro dado específico serve.
+    chosen = [...firstPerTool.entries()].find(([t]) => !GENERIC_TOOLS.has(t))?.[1];
+  }
+  if (!chosen) return unknown;
+  return { text: clip2(["Achei isto no portal:", "", chosen].join("\n")), mode: "ai_fallback", provider, tools, rejected, reason: info.reason };
+}
+
+const fold = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
+/**
+ * Sem IA, a busca nas perguntas frequentes acha qualquer coisa com uma palavra em
+ * comum ("ponte" → ônibus). Só vale se o título de alguma pergunta tiver uma
+ * palavra da dúvida (com o começo igual: "entro" ~ "entrar").
+ */
+function faqTitleMatches(toolText: string, question: string): boolean {
+  const titles = [...toolText.matchAll(/^• \*(.+?)\*/gm)].map((m) => fold(m[1]));
+  const words = fold(question)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 4 && !["como", "qual", "quais", "onde", "quando", "para", "isso", "essa", "esse", "aqui", "voce", "turma"].includes(w));
+  return titles.some((t) => words.some((w) => t.split(/[^a-z0-9]+/).some((tw) => tw.length >= 4 && tw.slice(0, 4) === w.slice(0, 4))));
 }
 
 function clip2(text: string): string {
