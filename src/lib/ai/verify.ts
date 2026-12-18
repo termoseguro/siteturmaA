@@ -119,5 +119,20 @@ export function checkGrounding(answer: string, sources: string[]): Grounding {
   for (const w of a.weekdays) if (!s.weekdays.has(w)) unsupported.push(w);
   for (const n of a.numbers) if (!numberSupported(n, s.numbers)) unsupported.push(String(n));
 
+  // Datas e horários que aparecem juntos na resposta precisam aparecer juntos numa
+  // mesma linha do portal. Pega a troca de itens: "Histologia começa às 09:10"
+  // quando 09:10 é o fim da aula de Fisiologia, na linha de cima.
+  const lines = sources.join("\n").split("\n").map(extract);
+  for (const clause of answer.split(/[\n!?;]|\.(?!\d)/)) {
+    const c = extract(clause);
+    const tokens = [...c.dates, ...c.times];
+    if (c.dates.size) tokens.push(...[...c.weekdays].map((w) => `wd:${w}`));
+    if (tokens.length < 2) continue;
+    const together = lines.some((l) =>
+      tokens.every((tk) => (tk.startsWith("wd:") ? l.weekdays.has(tk.slice(3)) : l.dates.has(tk) || l.times.has(tk))),
+    );
+    if (!together) unsupported.push(`juntos: ${tokens.map((tk) => tk.replace("wd:", "")).join(" + ")}`);
+  }
+
   return { ok: unsupported.length === 0, unsupported };
 }
