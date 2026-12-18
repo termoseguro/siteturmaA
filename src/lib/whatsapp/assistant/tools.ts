@@ -116,6 +116,16 @@ function withLink(lines: string[], ctx: AssistantCtx, path: string, label = "No 
   return [...lines, ...(url ? ["", `${label}: ${url}`] : [])].join("\n");
 }
 
+/** Como clip(), mas mantém as quebras de linha (listas de temas da prova). */
+function clipLines(text: string, max: number): string {
+  const t = text
+    .split("\n")
+    .map((l) => l.replace(/[ \t]+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}
+
 const noSemester: ToolOutput = { text: "Não há semestre ativo no portal agora.", empty: true };
 
 const EVENT_KIND_LABEL: Record<string, string> = {
@@ -154,6 +164,7 @@ async function agenda(ctx: AssistantCtx, args: { tipo?: string; materia?: string
   const { data } = await q;
   let rows = data ?? [];
   const ts = terms(args.materia);
+  const unfiltered = rows;
   if (ts.length) rows = rows.filter((e) => matchScore(`${e.title} ${e.subjects?.name ?? ""}`, ts) > 0);
   rows = rows.slice(0, 12);
 
@@ -161,7 +172,10 @@ async function agenda(ctx: AssistantCtx, args: { tipo?: string; materia?: string
   const scope = ctx.practicalGroupName ? ` (turma toda + ${ctx.practicalGroupName})` : "";
   const header = `*Agenda${scope}, próximos ${dias} dias${args.materia ? `, ${clip(args.materia, 40)}` : ""}*`;
   if (!rows.length) {
-    return { text: withLink([header, `Nada marcado ${what} no calendário do portal nesse período.`], ctx, "/calendario"), empty: true };
+    const lines = [header, `Nada marcado ${what} no calendário do portal nesse período${ts.length ? " para isso" : ""}.`];
+    const others = [...new Set(unfiltered.map((e) => e.subjects?.name).filter(Boolean))];
+    if (ts.length && others.length) lines.push(`Há datas nesse período de: ${others.join(", ")}.`);
+    return { text: withLink(lines, ctx, "/calendario"), empty: true };
   }
   const lines = rows.map((e) => {
     const extra = [e.subjects?.name, ctx.allGroups ? e.practical_groups?.name : null, e.location].filter(Boolean).join(", ");
@@ -195,50 +209,100 @@ function examKindOf(v: string | undefined): string | null {
   return null;
 }
 
-/** Matéria das provas (tabela exams): o que cai, data e local. Só o que está publicado. */
+type ExamView = {
+  name: string;
+  subject: string;
+  kind: string | null;
+  starts_at: string | null;
+  all_day: boolean;
+  location: string | null;
+  group: string | null;
+  content: string | null;
+  files: number;
+};
+
+/**
+ * Matéria das provas (tabela exams) + provas que só estão na agenda (sem matéria
+ * publicada ainda). Só o que está publicado e é do grupo prático de quem pergunta.
+ */
 async function provas(ctx: AssistantCtx, args: { materia?: string; prova?: string }): Promise<ToolOutput> {
   if (!ctx.semester) return noSemester;
-  let q = ctx.db
-    .from("exams")
-    .select("id, kind, label, starts_at, ends_at, all_day, location, content_md, practical_group_id, subjects(name), practical_groups(name), exam_files(id)")
-    .eq("semester_id", ctx.semester.id)
-    .eq("status", "publicado")
-    .order("starts_at", { ascending: true, nullsFirst: false })
-    .limit(80);
-  if (!ctx.allGroups) {
-    q = ctx.practicalGroupId
-      ? q.or(`practical_group_id.is.null,practical_group_id.eq.${ctx.practicalGroupId}`)
-      : q.is("practical_group_id", null);
-  }
+  const groupFilter = <T extends { or: (f: string) => T; is: (c: string, v: null) => T }>(q: T): T =>
+    ctx.allGroups ? q : ctx.practicalGroupId ? q.or(`practical_group_id.is.null,practical_group_id.eq.${ctx.practicalGroupId}`) : q.is("practical_group_id", null);
+  const since = new Date(ctx.now.getTime() - 6 * 3600_000).toISOString();
+  const [{ data: examRows }, { data: eventRows }] = await Promise.all([
+    groupFilter(
+      ctx.db
+        .from("exams")
+        .select("id, kind, label, starts_at, ends_at, all_day, location, content_md, practical_group_id, calendar_event_id, subjects(name), practical_groups(name), exam_files(id)")
+        .eq("semester_id", ctx.semester.id)
+        .eq("status", "publicado"),
+    ).limit(80),
+    groupFilter(
+      ctx.db
+        .from("calendar_events")
+        .select("id, title, starts_at, all_day, location, practical_group_id, subjects(name), practical_groups(name)")
+        .eq("semester_id", ctx.semester.id)
+        .eq("kind", "prova")
+        .is("canceled_at", null)
+        .gte("starts_at", since),
+    ).limit(80),
+  ]);
+  const linked = new Set((examRows ?? []).map((e) => e.calendar_event_id).filter(Boolean));
+  let rows: ExamView[] = [
+    ...(examRows ?? []).map((e) => ({
+      name: `${examLabel(e.kind, e.label)} · ${e.subjects?.name ?? "Matéria"}`,
+      subject: e.subjects?.name ?? "",
+      kind: e.kind,
+      starts_at: e.starts_at,
+      all_day: e.all_day,
+      location: e.location,
+      group: e.practical_groups?.name ?? null,
+      content: e.content_md,
+      files: e.exam_files?.length ?? 0,
+    })),
+    ...(eventRows ?? [])
+      .filter((ev) => !linked.has(ev.id))
+      .map((ev) => ({
+        name: ev.title,
+        subject: ev.subjects?.name ?? "",
+        kind: examKindOf(ev.title),
+        starts_at: ev.starts_at,
+        all_day: ev.all_day,
+        location: ev.location,
+        group: ev.practical_groups?.name ?? null,
+        content: null,
+        files: 0,
+      })),
+  ];
+  rows.sort((a, b) => (a.starts_at ?? "9999").localeCompare(b.starts_at ?? "9999"));
+
   const kind = examKindOf(args.prova);
-  if (kind) q = q.eq("kind", kind);
-  const { data } = await q;
-  let rows = data ?? [];
   const ts = terms(args.materia);
-  if (ts.length) rows = rows.filter((e) => matchScore(`${e.subjects?.name ?? ""} ${e.label ?? ""}`, ts) > 0);
+  const all = rows;
+  if (kind) rows = rows.filter((e) => e.kind === kind);
+  if (ts.length) rows = rows.filter((e) => matchScore(`${e.subject} ${e.name}`, ts) > 0);
   // Sem filtro: só as que ainda vão acontecer (ou sem data), para não listar o semestre todo.
-  if (!ts.length && !kind) rows = rows.filter((e) => !e.starts_at || Date.parse(e.starts_at) >= ctx.now.getTime() - 6 * 3600_000);
+  if (!ts.length && !kind) rows = rows.filter((e) => !e.starts_at || e.starts_at >= since);
   const detailed = rows.length <= 3;
   rows = rows.slice(0, 10);
 
   const filtro = [kind ? EXAM_KIND_NAME[kind] : null, args.materia ? clip(args.materia, 40) : null].filter(Boolean).join(", ");
-  const header = `*Matéria das provas${filtro ? ` (${filtro})` : ""}*`;
+  const header = `*Provas${filtro ? ` (${filtro})` : ""}*`;
   if (!rows.length) {
-    return {
-      text: withLink([header, "A representação ainda não publicou a matéria dessa prova no portal."], ctx, "/provas"),
-      empty: true,
-    };
+    const subjects = [...new Set(all.map((e) => e.subject).filter(Boolean))];
+    const lines = [header, filtro ? "Não achei essa prova no portal." : "Nenhuma prova publicada no portal ainda."];
+    if (filtro && subjects.length) lines.push(`Há provas cadastradas de: ${subjects.join(", ")}.`);
+    return { text: withLink(lines, ctx, "/provas"), empty: true };
   }
   const blocks = rows.map((e) => {
-    const name = `${examLabel(e.kind, e.label)} · ${e.subjects?.name ?? "Matéria"}`;
     const when = e.starts_at ? fmtWhen(e.starts_at, e.all_day) : "data ainda não divulgada";
-    const extra = [ctx.allGroups ? e.practical_groups?.name : null, e.location].filter(Boolean).join(", ");
-    const lines = [`• *${name}*: ${when}${extra ? ` (${clip(extra, 80)})` : ""}`];
-    const content = (e.content_md ?? "").replace(/\*\*([^*]+)\*\*/g, "*$1*").trim();
-    if (content) lines.push(detailed ? `  O que cai:\n${clip(content, 900)}` : `  O que cai: ${clip(content.replace(/\s*\n\s*-?\s*/g, "; "), 160)}`);
-    else lines.push("  O que cai: ainda não publicado.");
-    const files = e.exam_files?.length ?? 0;
-    if (files) lines.push(`  ${files === 1 ? "1 anexo" : `${files} anexos`} no portal.`);
+    const extra = [e.group, e.location].filter(Boolean).join(", ");
+    const lines = [`• *${clip(e.name, 90)}*: ${when}${extra ? ` (${clip(extra, 80)})` : ""}`];
+    const content = (e.content ?? "").replace(/\*\*([^*]+)\*\*/g, "*$1*").trim();
+    if (content) lines.push(detailed ? `  O que cai:\n${clipLines(content, 900)}` : `  O que cai: ${clip(content.replace(/\s*\n\s*-?\s*/g, "; "), 160)}`);
+    else lines.push("  O que cai: a matéria ainda não foi publicada.");
+    if (e.files) lines.push(`  ${e.files === 1 ? "1 anexo" : `${e.files} anexos`} no portal.`);
     return lines.join("\n");
   });
   return { text: withLink([header, ...blocks], ctx, "/provas") };
@@ -494,6 +558,28 @@ async function baseConhecimento(ctx: AssistantCtx, args: { busca?: string }): Pr
   return { text: ["*Perguntas frequentes da turma*", ...lines].join("\n") };
 }
 
+/** Quem é a representação da turma (só nomes; contato nunca). */
+async function representacao(ctx: AssistantCtx): Promise<ToolOutput> {
+  const { data } = await ctx.db
+    .from("profiles")
+    .select("full_name, display_name, role")
+    .in("role", ["delegate", "admin"])
+    .eq("status", "approved")
+    .order("full_name")
+    .limit(6);
+  const rows = data ?? [];
+  if (!rows.length) return { text: "A representação ainda não está cadastrada no portal.", empty: true };
+  const lines = rows.map((r) => `• ${clip(r.display_name || r.full_name, 60)}`);
+  return {
+    text: withLink(
+      ["*Representação da turma (delegados)*", ...lines, "", "Para falar com eles por aqui, mande *3* no privado do bot."],
+      ctx,
+      "/contato",
+      "Contato",
+    ),
+  };
+}
+
 async function minhasFaltas(ctx: AssistantCtx): Promise<ToolOutput> {
   if (!ctx.isPrivate || !ctx.studentId) return { text: "Faltas só no privado. Me chame lá.", empty: true };
   if (!ctx.semester) return noSemester;
@@ -553,7 +639,7 @@ export const TOOLS: Record<string, ToolDef> = {
   ),
   provas: def(
     "provas",
-    "Matéria das provas: o que cai em cada prova (P1, P2, P3, prova final, recuperatória), com data, local e anexos. Use para 'o que cai', 'matéria da prova', 'conteúdo da P1'.",
+    "Provas da turma: data, local e o que cai em cada prova (P1, P2, P3, prova final, recuperatória), inclusive as que ainda não têm data ou matéria publicada. Use para qualquer pergunta sobre provas.",
     {
       materia: { type: "string", description: "Nome (ou parte) da matéria, se a pessoa citou." },
       prova: { type: "string", description: "Qual prova, se citou: P1, P2, P3, PF/final, recuperatória." },
@@ -589,6 +675,12 @@ export const TOOLS: Record<string, ToolDef> = {
     "Perguntas frequentes e respostas que a representação cadastrou (regras da faculdade, procedimentos, dúvidas comuns).",
     { busca: { type: "string", description: "A dúvida em poucas palavras." } },
     (ctx, a) => baseConhecimento(ctx, { busca: str(a.busca) }),
+  ),
+  representacao: def(
+    "representacao",
+    "Quem são os delegados / a representação da turma (só os nomes) e como falar com eles.",
+    {},
+    (ctx) => representacao(ctx),
   ),
   minhas_faltas: def("minhas_faltas", "Faltas que o próprio aluno lançou no contador do portal (só no privado).", {}, (ctx) => minhasFaltas(ctx), true),
 };
